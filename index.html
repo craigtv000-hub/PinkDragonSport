@@ -782,14 +782,23 @@ async function svgPng(svg, w, h) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0);
   return await new Promise(r => c.toBlob(r, 'image/png'));
 }
-async function kitSave(item, btn) {
+/* save an image: phones and tablets get the share sheet ("Save Image" puts it in Photos); computers get a normal .png download */
+async function saveBlob(blob, name, btn) {
   try {
-    const blob = await svgPng(item.svg, item.w, item.h), name = `pinkdragon-${item.slug}-${item.kind}.png`;
     if (dl) { await dl.save({filename: name, data: blob}); btn.textContent = 'Saved'; return; }
-    const file = new File([blob], name, {type: 'image/png'});
-    if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file]}); btn.textContent = 'Shared'; return; }
+    const file = new File([blob], name, {type: 'image/png'}), touch = matchMedia('(pointer: coarse)').matches;
+    if (touch && navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file]}); btn.textContent = 'Saved'; return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); btn.textContent = 'Saved';
-  } catch (x) { if (x && x.name === 'AbortError') return; btn.textContent = 'Could not save'; }
+  } catch (x) { if (x && x.name === 'AbortError') { btn.textContent = 'Save image'; return; } btn.textContent = 'Could not save'; }
+}
+async function kitSave(item, btn) {
+  try { const blob = item.blob || (item.blob = await svgPng(item.svg, item.w, item.h)); await saveBlob(blob, `pinkdragon-${item.slug}-${item.kind}.png`, btn); }
+  catch (x) { btn.textContent = 'Could not save'; }
+}
+/* swap the drawn previews for real PNGs, so press-and-hold "Save to Photos" and right-click "Save image as" give a normal picture */
+async function kitPng(box, items) {
+  const imgs = box.querySelectorAll('figure.kit img');
+  for (let i = 0; i < items.length; i++) { try { const it = items[i]; it.blob = it.blob || await svgPng(it.svg, it.w, it.h); if (imgs[i] && imgs[i].isConnected) imgs[i].src = URL.createObjectURL(it.blob); } catch (x) {} }
 }
 let KITS = [];
 async function renderKit(box, sp, g) {
@@ -815,6 +824,7 @@ async function renderKit(box, sp, g) {
   const vid = shareM.find(m => /\.mp4(\?|$)/.test(m.file) && m.gid === g.id);
   if (vid) box.insertAdjacentHTML('beforeend', `<div class="panel" style="margin-top:14px"><h3 style="margin-bottom:10px">Sim replay video</h3><video controls playsinline preload="metadata" src="${esc(vid.file)}" style="width:100%;max-width:420px;border-radius:12px"></video><p class="note">${esc(vid.note || '')}</p><details><summary class="meta">Post text</summary><p style="white-space:pre-wrap;font-size:14px;margin:6px 0">${esc(vid.caption + '\n\n' + kitLink(sp, g))}</p></details><a class="btn ghost" href="${esc(vid.file)}" download style="display:inline-flex;align-items:center;text-decoration:none;margin-top:6px">Save video</a></div>`);
   box.querySelectorAll('[data-ks]').forEach(b => b.onclick = () => { b.textContent = 'Saving…'; kitSave(KITS[+b.dataset.ks], b); });
+  kitPng(box, items);
   box.querySelectorAll('[data-kc]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(KITS[+b.dataset.kc].text); b.textContent = 'Copied'; } catch (x) { b.textContent = 'Open “Post text” to copy'; } });
 }
 
@@ -1656,6 +1666,7 @@ async function renderFweek(box) {
       <figcaption><b>${esc(it.label)}</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn ghost" type="button" data-fs="${i}">Save image</button><button class="btn ghost" type="button" data-fc="${i}">Copy post text</button></div>
       <details style="margin-top:6px"><summary class="meta">Post text</summary><p style="white-space:pre-wrap;font-size:14px;margin:6px 0">${esc(it.text)}</p></details></figcaption></figure>`).join('')}</div>` : '<p class="note">No fantasy trend cards this week yet.</p>';
     box.querySelectorAll('[data-fs]').forEach(b => b.onclick = () => { b.textContent = 'Saving…'; kitSave(FWK[+b.dataset.fs], b); });
+    kitPng(box, items);
     box.querySelectorAll('[data-fc]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(FWK[+b.dataset.fc].text); b.textContent = 'Copied'; } catch (x) { b.textContent = 'Open “Post text” to copy'; } });
   } catch (x) { box.innerHTML = '<p class="note">The fantasy cards did not load.</p>'; }
 }
@@ -1673,7 +1684,7 @@ function renderShare() {
   $('gpick').innerHTML = games.length ? `<h2 style="margin-top:28px">Every game: the full set</h2><p class="note">Pick a game for its feed post, story, props card, parlay card and fantasy card (plus a replay video for NFL games), drawn from the latest numbers. Save each image and copy its post text.</p>
     <select id="gsel" aria-label="Game" style="font:500 16px Inter,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink);max-width:100%">${games.map((g, i) => `<option value="${i}" ${g === shareGame ? 'selected' : ''}>${esc(g.away)} @ ${esc(g.home)} · ${esc(fmtDay(g.date).split(',')[0])} ${esc(fmtTime(g.date))}</option>`).join('')}</select>
     <div id="gallery2" style="margin-top:12px"></div>` : `<p class="note" style="margin-top:20px">No upcoming ${esc(SNAME[sport])} games right now.</p>`;
-  const fig = m => `<figure><img src="${esc(m.file)}" alt="${esc(m.title)}" loading="lazy">${capBox(m)}<figcaption><span>${esc(m.title)}</span>${dl ? `<button class="btn ghost" data-dl="${esc(m.file)}" style="min-height:38px;padding:0 12px;font-size:14px">Save</button>` : `<a href="${esc(m.file)}" download class="btn ghost" style="min-height:38px;padding:0 12px;font-size:14px;display:inline-flex;align-items:center;text-decoration:none">Open</a>`}</figcaption></figure>`;
+  const fig = m => `<figure><img src="${esc(m.file)}" alt="${esc(m.title)}" loading="lazy">${capBox(m)}<figcaption><span>${esc(m.title)}</span><button class="btn ghost" type="button" data-dl="${esc(m.file)}" style="min-height:38px;padding:0 12px;font-size:14px">Save image</button></figcaption></figure>`;
   $('gallery').innerHTML = items.map(fig).join('');
   if (sport === 'nfl') { $('gpick').insertAdjacentHTML('afterbegin', `<h2 style="margin-top:28px">Fantasy this week</h2><p class="note">Who's heating up and cooling off, for the fantasy playoffs. Only players whose team plays this week.</p><div id="fweek"></div>`); renderFweek($('fweek')); }
   if (shareGame) { renderKit($('gallery2'), sport, shareGame); $('gsel').onchange = e => { shareGame = games[+e.target.value]; renderKit($('gallery2'), sport, shareGame); }; }
@@ -1806,8 +1817,9 @@ $('askf').addEventListener('submit', e => { e.preventDefault(); const q = $('ask
 $('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) ask(b.textContent); });
 $('v-share').addEventListener('click', async e => { const c = e.target.closest('[data-cp]'); if (!c) return; const m = shareM.find(x => x.file === c.dataset.cp);
   try { await navigator.clipboard.writeText(postText(m)); c.textContent = 'Copied'; } catch (x) { c.textContent = 'Select the text above to copy'; } });
-$('v-share').addEventListener('click', async e => { const b = e.target.closest('[data-dl]'); if (!b || !dl) return;
-  try { const blob = await fetch(b.dataset.dl).then(r => r.blob()); await dl.save({filename: 'pinkdragon-' + b.dataset.dl.split('/').pop().split('?')[0], data: blob}); } catch (x) { b.textContent = 'Not saved'; } });
+$('v-share').addEventListener('click', async e => { const b = e.target.closest('[data-dl]'); if (!b) return;
+  b.textContent = 'Saving…';
+  try { const r = await fetch(b.dataset.dl); const blob = new Blob([await r.arrayBuffer()], {type: 'image/png'}); await saveBlob(blob, 'pinkdragon-' + b.dataset.dl.split('/').pop().split('?')[0], b); } catch (x) { b.textContent = 'Could not save'; } });
 
 let MLB = null;
 Promise.all([fetch('data.json').then(r => r.json()), fetch('share/manifest.json').then(r => r.json()).catch(() => []), fetch('mlb_track.json').then(r => r.ok ? r.json() : null).catch(() => null)]).then(([d, m, mlb]) => {
