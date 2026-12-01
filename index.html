@@ -1132,6 +1132,9 @@ async function renderProps() {
 /* ---------- parlays ---------- */
 const PZ = {}, POP = new Uint8Array(256).map((_, i) => { let c = 0, x = i; while (x) { c += x & 1; x >>= 1; } return c; });
 let pzGame = null, slip = [], bLegs = 3, bStyle = 'safe', bScope = 'all';
+/* ready-made parlays use one day's games: today's, or the next day with games once today's have all started */
+const dayGames = G => { const up = G.filter(g => new Date(g.date) > new Date()); if (!up.length) return []; const d0 = up.map(g => etDay(g.date)).sort()[0]; return up.filter(g => etDay(g.date) === d0); };
+const dayName = G => { if (!G.length) return ''; const d = etDay(G[0].date); return d === todayET() ? 'tonight' : new Date(G[0].date).toLocaleDateString('en-US', {timeZone: TZ, weekday: 'long'}); };
 async function pz(sp) { if (!PZ[sp]) { PZ[sp] = await fetch(`parlay_${sp}.json`).then(r => r.json()); PZ[sp].games = PZ[sp].games.filter(g => gameUp(sp, g.gid)); PZ[sp].games.forEach(g => g.legs.forEach(l => { l.sp = sp; const b = atob(l.bits), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); l.u = u; l.gid = g.gid; l.game = g; })); } return PZ[sp]; }
 const sideP = (l, s) => s === 'a' ? l.p : 1 - l.p;
 const sideM = (l, s) => l.mkt == null ? null : s === 'a' ? l.mkt : 1 - l.mkt;
@@ -1291,7 +1294,7 @@ function refill(L) {
   return best;
 }
 async function renderLayups(fresh) {
-  const d = await pz(sport); LG = d.games; LC = layupCands(d.games);
+  const d = await pz(sport); LG = dayGames(d.games); LC = layupCands(LG);
   if (fresh || !LS[sport]) LS[sport] = [3, 4, 5, 6, 7].map((n, i) => makeLay(n, [0, 1, 3, 4, 7][i]));
   LAY = LS[sport]; drawLayups();
 }
@@ -1299,13 +1302,13 @@ function drawLayups() {
   const ok = LAY.filter(Boolean);
   if (!ok.length) { $('layups').innerHTML = `<h2>Ready-made parlays</h2><p class="note">Not enough likely legs priced yet for upcoming ${esc(SNAME[sport])} games. Prices usually post by late morning.</p>`; return; }
   const nx = removed().size;
-  $('layups').innerHTML = `<h2>Ready-made parlays</h2>
+  $('layups').innerHTML = `<h2>Ready-made parlays · ${esc(dayName(LG))}</h2>
     <p class="note">Each card is a different idea. Tap ↻ for a new one, or × to swap out a leg.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" type="button" data-lall="1">↻ New set</button>${nx ? `<button class="btn ghost" type="button" data-lreset="1">Bring back removed legs (${nx})</button>` : ''}</div>
     <div class="lays">${LAY.map((L, i) => { if (!L) return ''; const jp = joint(L), mk = mktJoint(L), T = TH(L.theme || 'safe');
       return `<div class="lay"><div class="lh"><b>${L.length}-leg · ${esc(T.n)}</b><span><b class="or">${pct(jp)}</b> to hit</span></div>
         <p class="meta" style="margin:2px 0 6px">${esc(T.d)}${L.theme === 'sgp' && L[0] ? ' ' + esc(L[0].l.game.away + ' @ ' + L[0].l.game.home) + '.' : ''}</p>
-        ${L.map((x, j) => `<div class="ll"><span>${esc(sideLbl(x.l, x.s))}<br><span class="meta">${esc(x.l.game.away)} @ ${esc(x.l.game.home)} · ${pct(sideP(x.l, x.s))}${L.theme === 'value' && sideM(x.l, x.s) != null ? ' · market ' + pct(sideM(x.l, x.s)) : ''}</span></span><button class="lx" type="button" data-lc="${i}" data-lj="${j}" aria-label="Remove ${esc(sideLbl(x.l, x.s))}">×</button></div>`).join('')}
+        ${L.map((x, j) => `<div class="ll"><span>${esc(sideLbl(x.l, x.s))}<br><span class="meta">${esc(x.l.game.away)} @ ${esc(x.l.game.home)} · ${esc(fmtTime(x.l.game.date))} · ${pct(sideP(x.l, x.s))}${L.theme === 'value' && sideM(x.l, x.s) != null ? ' · market ' + pct(sideM(x.l, x.s)) : ''}</span></span><button class="lx" type="button" data-lc="${i}" data-lj="${j}" aria-label="Remove ${esc(sideLbl(x.l, x.s))}">×</button></div>`).join('')}
         <p class="meta" style="margin:8px 0">Fair odds ${esc(amer(jp))}. Market prices put it at ${pct(mk)} (${esc(amer(mk))}); a book will usually pay a bit less.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" type="button" data-lnew="${i}">↻ New one</button><button class="btn ghost" type="button" data-lay="${i}">Open in builder</button><button class="btn ghost" type="button" data-limg="${i}">Save image</button><button class="btn ghost" type="button" data-ltxt="${i}">Copy post text</button></div></div>`; }).join('')}</div>`;
 }
@@ -1330,7 +1333,7 @@ async function renderParlay() {
   const d = await pz(sport);
   if (!d.games.length) { $('pgames').innerHTML = ''; $('plegs').innerHTML = '<p class="note">No games with priced legs right now.</p>'; $('slip').innerHTML = ''; return; }
   if (!pzGame || !d.games.includes(pzGame)) pzGame = d.games.find(g => new Date(g.date) > new Date()) || d.games[0];
-  $('pgames').innerHTML = d.games.map((g, i) => `<button data-g="${i}" aria-pressed="${g === pzGame}">${esc(g.away)} @ ${esc(g.home)}</button>`).join('');
+  $('pgames').innerHTML = d.games.map((g, i) => new Date(g.date) <= new Date() ? '' : `<button data-g="${i}" aria-pressed="${g === pzGame}">${esc(g.away)} @ ${esc(g.home)}${etDay(g.date) !== todayET() ? ` <small>${esc(new Date(g.date).toLocaleDateString('en-US', {timeZone: TZ, weekday: 'short'}))}</small>` : ''}</button>`).join('');
   const q = $('pq').value.trim().toLowerCase();
   // with a search, look through every game; otherwise show the selected game
   const pool = q ? d.games.filter(g => new Date(g.date) > new Date()).flatMap(g => g.legs) : pzGame.legs;
@@ -1364,7 +1367,7 @@ function checkOdds() {
   $('bo-r').innerHTML = `${ev >= 0 ? '<span class="w">Our sims say this price is good.</span>' : '<span class="l">Our sims say this price is short.</span>'} Expected return per $10: ${ev >= 0 ? '+' : '−'}$${Math.abs(ev).toFixed(2)}. Break-even odds: ${esc(amer(jp))}.`;
 }
 async function buildParlay() {
-  const d = await pz(sport), games = bScope === 'game' ? [pzGame] : d.games.filter(g => new Date(g.date) > new Date());
+  const d = await pz(sport), games = bScope === 'game' ? [pzGame] : dayGames(d.games);
   let C = [];
   if (bStyle === 'safe') C = layupCands(games);
   else { games.forEach(g => g.legs.forEach(l => ['a', 'b'].forEach(s => { const p = sideP(l, s), m = sideM(l, s); if (m == null || new Date(g.date) <= new Date()) return;
