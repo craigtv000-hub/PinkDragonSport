@@ -16,6 +16,11 @@
    TYPE Outfit display + Inter text
    LAYOUT sky band with nav + sport toggle; each view opens on its main picture; phone stacks */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#170610);--ink:light-dark(#22101a,#fbeaf2);--sky:light-dark(#ee1173,#7a0a3f);--sky2:light-dark(#fde8f2,#2a0b1c);--soft:light-dark(#6e5a66,#c9a9b9);--rule:light-dark(#f0dde6,#3a1729);--card:light-dark(#ffffff,#200a17);--or:light-dark(#c8005f,#ff6fb0);--home:light-dark(#22101a,#fbeaf2);--away:#ee1173;--ok:light-dark(#0a7a3d,#4fd18b);--bad:light-dark(#6b2fa3,#c9a2f0)}
+.sbar{display:flex;gap:8px;overflow-x:auto;margin:0 0 20px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.sbar button{flex:1 0 auto;min-width:88px;min-height:58px;border:1.5px solid var(--rule);border-radius:14px;background:var(--card);color:var(--ink);font:700 19px Outfit,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+.sbar button small{font:500 12px Inter,sans-serif;color:var(--soft)}
+.sbar button[aria-pressed=true]{background:var(--or);border-color:var(--or);color:#fff}.sbar button[aria-pressed=true] small{color:#fff;opacity:.9}
+.sbar button:disabled{opacity:.45;cursor:default}
 .signup{margin:22px 0 6px;padding:16px;border:1px solid var(--rule);border-radius:12px;background:var(--sky2);display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .signup b{font:700 17px Outfit,sans-serif;display:block}.signup span{font-size:14px;color:var(--soft)}
 .signup a{background:var(--or);color:#fff;text-decoration:none;font-weight:600;padding:10px 16px;border-radius:999px;white-space:nowrap}
@@ -323,6 +328,7 @@ html.web .needs-claude{display:none!important}
 
 <section class="view band" id="v-props">
   <div class="wrap">
+    <div class="sbar" data-sbar role="group" aria-label="Sport"></div>
     <h2 id="pr-h">Today's best props</h2>
     <div class="seg" id="prmode" role="group" aria-label="Props view"><button data-m="picks" aria-pressed="true">Worth a look</button><button data-m="hits" aria-pressed="false">Hit rates</button></div>
     <p class="note" id="pr-n"></p>
@@ -336,8 +342,9 @@ html.web .needs-claude{display:none!important}
 
 <section class="view band" id="v-parlay">
   <div class="wrap">
-    <h2>Parlay builder</h2>
-    <p class="note">Every leg is checked against the same 4,000 simulated games, so legs that help each other (a QB's yards and his team's points) are priced together, not multiplied as if unrelated. The builder only uses legs within 12 points of the market; bigger gaps usually mean news the model hasn't seen.</p>
+    <div class="sbar" data-sbar role="group" aria-label="Sport"></div>
+    <h2>Parlays</h2>
+    <p class="note">Every leg comes from the same simulated games, so legs that move together are priced together.</p>
     <div id="layups"></div>
     <h2 style="margin-top:28px">Build your own</h2>
     <p class="note">Search any player or team across every game, tap legs to add them (up to 12), and we price them together.</p>
@@ -1249,7 +1256,7 @@ function drawLayups() {
   if (!ok.length) { $('layups').innerHTML = `<h2>Ready-made parlays</h2><p class="note">Not enough likely legs priced yet for upcoming ${esc(SNAME[sport])} games. Prices usually post by late morning.</p>`; return; }
   const nx = removed().size;
   $('layups').innerHTML = `<h2>Ready-made parlays</h2>
-    <p class="note">Each card is built around a different idea: the safest legs, star props, one-game stacks, legs our sims like more than the market, and more. Tap ↻ for a new idea, or × to swap out a leg you don't like.</p>
+    <p class="note">Each card is a different idea. Tap ↻ for a new one, or × to swap out a leg.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" type="button" data-lall="1">↻ New set</button>${nx ? `<button class="btn ghost" type="button" data-lreset="1">Bring back removed legs (${nx})</button>` : ''}</div>
     <div class="lays">${LAY.map((L, i) => { if (!L) return ''; const jp = joint(L), mk = mktJoint(L), T = TH(L.theme || 'safe');
       return `<div class="lay"><div class="lh"><b>${L.length}-leg · ${esc(T.n)}</b><span><b class="or">${pct(jp)}</b> to hit</span></div>
@@ -1774,15 +1781,25 @@ function renderRecord() {
 }
 
 /* ---------- shell ---------- */
+/* big, simple sport switcher at the top of Props and Parlays */
+function drawSbar() {
+  if (!D) return; const now = new Date(), tday = todayET();
+  const html = TORDER.filter(k => D.sports[k]).map(k => { const up = D.sports[k].games.filter(g => new Date(g.date) > now), td = up.filter(g => etDay(g.date) === tday).length;
+    const sub = td ? `${td} today` : up.length ? `next: ${new Date(up[0].date).toLocaleDateString('en-US', {timeZone: TZ, weekday: 'short'})}` : 'no games';
+    return `<button type="button" data-sb="${k}" aria-pressed="${k === sport}" ${up.length ? '' : 'disabled'}>${SHORTN[k]}<small>${sub}</small></button>`; }).join('');
+  document.querySelectorAll('[data-sbar]').forEach(b => b.innerHTML = html);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-sb]'); if (!b || b.disabled) return; const p = document.querySelector(`.pills button[data-s="${b.dataset.sb}"]`); if (p) p.click(); });
 let sportPicked = false;
 async function render() {
-  if (view === 'games' && !sel && !sportPicked && D) { const has = k => D.sports[k] && D.sports[k].games.some(g => etDay(g.date) === todayET()); if (!has(sport)) { const k = TORDER.find(has); if (k) sport = k; } }
+  if ((view === 'games' && !sel || view === 'props' || view === 'parlay') && !sportPicked && D) { const has = k => D.sports[k] && D.sports[k].games.some(g => etDay(g.date) === todayET()); if (!has(sport)) { const k = TORDER.find(has); if (k) sport = k; } }
   ['nfl', 'nba', 'nhl', 'ncaaf', 'ncaab'].forEach(k => { const b = $('t-' + k); if (b) { b.setAttribute('aria-pressed', k === sport); b.style.display = D.sports[k] ? '' : 'none'; } });
   document.querySelectorAll('nav a').forEach(a => a.setAttribute('aria-current', a.dataset.v === view ? 'page' : 'false'));
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + view));
   const S = D.sports[sport], G = S.games;
   $('sub').textContent = `${G.length} ${SNAME[sport]} games, each played out ${D.n_sims.toLocaleString()} times${S.no_props ? '' : ' · ' + S.n_picks + (S.n_picks === 1 ? ' prop' : ' props') + ' worth a look'}.`;
-  document.querySelector('.pills').style.display = view === 'today' ? 'none' : '';
+  document.querySelector('.pills').style.display = ['today', 'props', 'parlay'].includes(view) ? 'none' : '';
+  if (['props', 'parlay'].includes(view)) drawSbar();
   if (view === 'today') { renderToday(); $('sub').textContent = 'Today across every sport: every game played out 10,000 times.'; }
   if (view === 'games') { if (!sel || !G.includes(sel)) sel = G.find(g => upNow(g) && new Date(g.date) > new Date()) || G.find(upNow) || G[0] || null; side(); drawHist(); slate(); }
   $('prmode').hidden = !!S.no_props; if (S.no_props) { $('trade').hidden = true; $('waiver').hidden = true; } if (S.no_props && view === 'props') { $('hits').hidden = true; $('prpicks').hidden = false; }
