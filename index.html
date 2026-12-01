@@ -579,11 +579,28 @@ function lineupRows(g) {
   one(g.away, g.notes_a); one(g.home, g.notes_h);
   return L.join('');
 }
+/* re-price a different total or spread from the same sims: shift from our posted-line numbers using the spread of outcomes */
+const SDS = {nfl: [13.5, 13.5], nba: [18, 12.5], ncaab: [16, 11], ncaaf: [16, 15]};
+const Phi = z => { const t = 1 / (1 + .2316419 * Math.abs(z)), d = .3989423 * Math.exp(-z * z / 2), p = d * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; };
+function nhlDist(g) { const P = (l, k) => { let f = 1; for (let i = 2; i <= k; i++) f *= i; return Math.exp(-l) * Math.pow(l, k) / f; }, out = [];
+  for (let h = 0; h <= 12; h++) for (let a = 0; a <= 12; a++) { const w = P(g.proj_home * .97, h) * P(g.proj_away * .97, a); if (h !== a) out.push([h - a, h + a, w]); else { out.push([1, h + a + 1, w * g.p_home]); out.push([-1, h + a + 1, w * (1 - g.p_home)]); } }
+  return out; }
+function bookLine(g, T, S) {
+  const t = parseFloat(String(T || '').replace(/[^\d.\-+]/g, '')), sp = parseFloat(String(S || '').replace(/[^\d.\-+]/g, '')), rows = [];
+  if (sport === 'nhl') { const Dd = nhlDist(g);
+    if (!isNaN(t)) { const o = Dd.reduce((a, [m, tt, w]) => a + (tt > t ? w : 0), 0), u = Dd.reduce((a, [m, tt, w]) => a + (tt < t ? w : 0), 0); rows.push([`Over ${t}`, o], [`Under ${t}`, u]); }
+    if (!isNaN(sp)) { const c = Dd.reduce((a, [m, tt, w]) => a + (m + sp > 0 ? w : 0), 0), c2 = Dd.reduce((a, [m, tt, w]) => a + (m + sp < 0 ? w : 0), 0); rows.push([`${g.home} ${sp > 0 ? '+' : ''}${sp}`, c], [`${g.away} ${-sp > 0 ? '+' : ''}${-sp}`, c2]); }
+  } else { const [sdT, sdM] = SDS[sport] || [15, 12];
+    if (!isNaN(t) && g.p_over != null) { const o = Math.min(.995, Math.max(.005, g.p_over + Phi((g.proj_total - t) / sdT) - Phi((g.proj_total - g.total) / sdT))); rows.push([`Over ${t}`, o], [`Under ${t}`, 1 - o]); }
+    if (!isNaN(sp) && g.p_home_cover != null) { const c = Math.min(.995, Math.max(.005, g.p_home_cover + Phi((g.margin + sp) / sdM) - Phi((g.margin + g.spread) / sdM))); rows.push([`${g.home} ${sp > 0 ? '+' : ''}${sp}`, c], [`${g.away} ${-sp > 0 ? '+' : ''}${-sp}`, 1 - c]); }
+  }
+  return rows.map(([k, v]) => `<div>${esc(k)}</div><b>${pct(v)}</b>`).join('');
+}
 function side() {
   const g = sel; if (!g) { $('side').innerHTML = '<p>No games scheduled in this window.</p>'; $('side2').innerHTML = ''; return; }
   const pa = 1 - g.p_home, fav = g.p_home >= .5 ? g.home : g.away;
   const line = lineTxt(g), tot = g.total;
-  const lineBit = g.anchored ? `<p class="lineq"><b>The line:</b> ${line ? esc(line) : esc(g.home_ml != null ? 'moneyline only' : '')}${tot != null ? ' · total ' + esc(tot) : ''}. Our sims start from it.</p>`
+  const lineBit = g.anchored ? `<p class="lineq"><b>The line (DraftKings):</b> ${line ? esc(line) : esc(g.home_ml != null ? 'moneyline only' : '')}${tot != null ? ' · total ' + esc(tot) : ''}. Our sims start from it.</p>`
     : `<p class="lineq">No betting line yet, so these numbers are our own ratings.</p>`;
 
   $('side').innerHTML = `<h3>${g.away_rank ? '#' + esc(g.away_rank) + ' ' : ''}${esc(g.away_name)} ${g.neutral ? 'vs' : 'at'} ${g.home_rank ? '#' + esc(g.home_rank) + ' ' : ''}${esc(g.home_name)}</h3>${g.note ? `<div class="meta">${esc(g.note)}</div>` : ''}
@@ -596,10 +613,15 @@ function side() {
     try { await navigator.clipboard.writeText(L); $('glink').textContent = 'Link copied'; } catch (x) { $('glink').textContent = L; } };
   let r = '';
   if (g.p_home_cover != null) r += `<div>${esc(g.home)} covers ${esc(line)}</div><b>${pct(g.p_home_cover)}</b>`;
-  if (g.p_over != null) r += `<div>Over ${esc(tot)} points</div><b>${pct(g.p_over)}</b>`;
+  if (g.p_over != null) r += `<div>Over ${esc(tot)} ${sport === 'nhl' ? 'goals' : 'points'}</div><b>${pct(g.p_over)}</b>`;
   if (g.p_ot) r += `<div>Goes to overtime</div><b>${pct(g.p_ot)}</b>`;
   const own = g.model_p_home != null ? `<p class="note" style="margin:12px 0 0">Our own ratings, without the line: ${esc(g.model_p_home >= .5 ? g.home : g.away)} ${pct(Math.max(g.model_p_home, 1 - g.model_p_home))}. When they disagree with the line, the line has usually been right.</p>` : '';
-  $('side2').innerHTML = `${r ? `<div class="kv2" style="margin-top:12px">${r}</div>` : ''}<div class="lineup">${lineupRows(g)}</div>${g.anchored ? own : ''}`;
+  const book = g.anchored && (g.total != null || g.spread != null) && new Date(g.date) > new Date() ? `<div class="panel" style="margin-top:12px;padding:12px 14px"><b>Different line at your book?</b>
+    <p class="note" style="margin:4px 0 8px">Our line comes from DraftKings. FanDuel and others can be a half point or more off. Type their number and we'll re-price it from the same sims.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${g.total != null ? `<label class="note">Total <input id="bk-t" type="text" inputmode="decimal" value="${esc(g.total)}" style="width:90px"></label>` : ''}${g.spread != null ? `<label class="note">${esc(g.home)} spread <input id="bk-s" type="text" inputmode="decimal" value="${esc(g.spread)}" style="width:90px"></label>` : ''}</div>
+    <div class="kv2" id="bk-r" style="margin-top:8px"></div></div>` : '';
+  $('side2').innerHTML = `${r ? `<div class="kv2" style="margin-top:12px">${r}</div>` : ''}${book}<div class="lineup">${lineupRows(g)}</div>${g.anchored ? own : ''}`;
+  if (book) { const go = () => { $('bk-r').innerHTML = bookLine(g, $('bk-t') && $('bk-t').value, $('bk-s') && $('bk-s').value); }; ['bk-t', 'bk-s'].forEach(id => $(id) && $(id).addEventListener('input', go)); go(); }
   gameTabs();
 }
 /* ---------- share kit: four images for any game, drawn in the browser ---------- */
