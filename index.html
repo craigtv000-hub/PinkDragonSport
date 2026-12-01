@@ -706,6 +706,35 @@ function kitParlayCard(A, sp, g, L) {
   s += `<text x="${x}" y="${H - 110}" font-size="24" fill="#fff">Legs that move together are priced together. A book will usually pay less than fair.</text>`;
   return kitFrame(A, W, H, sp, g, s);
 }
+/* any parlay (ready-made or your own) as a shareable image */
+function kitSlipCard(A, sp, L, t1, t2, sub, odds) {
+  const W = 1080, x = 56, w = W - 112, n = L.length, rh = n <= 7 ? 100 : 80, fs = n <= 7 ? 34 : 29, jp = joint(L);
+  const mk = L.every(c => sideM(c.l, c.s) != null) ? L.reduce((a, c) => a * sideM(c.l, c.s), 1) * (jp / L.reduce((a, c) => a * sideP(c.l, c.s), 1)) : null;
+  const y0 = 330, h = 40 + n * rh, y1 = y0 + h + 30, H = Math.max(1350, y1 + 230 + 150);
+  const first = L.map(c => c.l.game.date).sort()[0], g = {date: first, chip: `Parlay · ${SNAME[sp].toUpperCase()} · ${kday(first)}`};
+  let s = kitTitle(x, 230, t1, t2, 84);
+  s += `<text x="${x}" y="286" font-size="28" fill="#fff">${kx(kfit(sub, 66))}</text>` + kpanel(x, y0, w, h);
+  L.forEach((c, i) => { const yy = y0 + 20 + i * rh;
+    s += (i ? `<line x1="${x + 40}" x2="${x + w - 40}" y1="${yy}" y2="${yy}" stroke="${KC.rule}" stroke-width="2"/>` : '') +
+      `<text class="o" x="${x + 40}" y="${yy + rh * .5}" font-size="${fs}" font-weight="700" fill="${KC.ink}">${kx(kfit(sideLbl(c.l, c.s), 38))}</text>` +
+      `<text x="${x + 40}" y="${yy + rh * .5 + fs * .85}" font-size="20" fill="${KC.quiet}">${kx(c.l.game.away + ' @ ' + c.l.game.home + ' · ' + kday(c.l.game.date))}</text>` +
+      `<text class="o" x="${x + w - 40}" y="${yy + rh * .62}" text-anchor="end" font-size="${fs + 4}" font-weight="700" fill="${KC.accent}">${pct(sideP(c.l, c.s))}</text>`; });
+  s += `<rect x="${x}" y="${y1}" width="${w}" height="230" rx="26" fill="${KC.ink}"/>
+<text class="o" x="${x + 48}" y="${y1 + 130}" font-size="120" font-weight="800" fill="${KC.light}">${pct(jp)}</text>
+<text x="${x + 48}" y="${y1 + 190}" font-size="28" fill="#fff">all ${n} legs hit in our 10,000 sims</text>
+<text x="${x + w - 48}" y="${y1 + 70}" text-anchor="end" font-size="24" fill="${KC.soft}">Fair odds</text><text class="o" x="${x + w - 48}" y="${y1 + 128}" text-anchor="end" font-size="58" font-weight="700" fill="#fff">${kx(amer(jp))}</text>` +
+  (odds ? `<text x="${x + w - 48}" y="${y1 + 186}" text-anchor="end" font-size="24" fill="${KC.soft}">Book pays ${kx(odds)}</text>` : mk != null ? `<text x="${x + w - 48}" y="${y1 + 186}" text-anchor="end" font-size="24" fill="${KC.soft}">Market says ${pct(mk)}</text>` : '');
+  s += `<text x="${x}" y="${H - 100}" font-size="23" fill="#fff">Legs that move together are priced together. A book will usually pay less than fair.</text>`;
+  return kitFrame(A, W, H, sp, g, s);
+}
+const slipText = (sp, L, head) => `${head}\n\n` + L.map(c => `• ${sideLbl(c.l, c.s)} (${c.l.game.away} @ ${c.l.game.home}): ${pct(sideP(c.l, c.s))}`).join('\n') +
+  `\n\nAll ${L.length} hit in ${pct(joint(L))} of our 10,000 sims (fair odds ${amer(joint(L))}).\nResearch, not betting advice. 21+\nhttps://${kitHost()}/#parlay`;
+async function saveSlipImage(L, t1, t2, sub, odds, btn) {
+  btn.textContent = 'Saving…';
+  try { const A = await kitAssets(), H = 1350; const svg = kitSlipCard(A, sport, L, t1, t2, sub, odds), m = svg.match(/height="(\d+)"/);
+    await kitSave({svg, w: 1080, h: +m[1], slug: sport, kind: `${L.length}-leg-parlay`}, btn); } catch (x) { btn.textContent = 'Could not save'; }
+}
+async function copySlipText(text, btn) { try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; } catch (x) { btn.textContent = 'Could not copy'; } }
 /* fantasy cards: per-game start/sit and the weekly NFL trend cards */
 const FTAG_N = {QB: [12, 18], RB: [24, 36], WR: [30, 42], TE: [10, 14], 'WR/TE': [38, 52]};
 const nflWeekGames = () => { const now = Date.now(); return ((D.sports.nfl || {}).games || []).filter(g => { const t = new Date(g.date) - now; return t > -4 * 3600e3 && t < 7 * 864e5; }); };
@@ -1227,11 +1256,13 @@ function drawLayups() {
         <p class="meta" style="margin:2px 0 6px">${esc(T.d)}${L.theme === 'sgp' && L[0] ? ' ' + esc(L[0].l.game.away + ' @ ' + L[0].l.game.home) + '.' : ''}</p>
         ${L.map((x, j) => `<div class="ll"><span>${esc(sideLbl(x.l, x.s))}<br><span class="meta">${esc(x.l.game.away)} @ ${esc(x.l.game.home)} · ${pct(sideP(x.l, x.s))}${L.theme === 'value' && sideM(x.l, x.s) != null ? ' · market ' + pct(sideM(x.l, x.s)) : ''}</span></span><button class="lx" type="button" data-lc="${i}" data-lj="${j}" aria-label="Remove ${esc(sideLbl(x.l, x.s))}">×</button></div>`).join('')}
         <p class="meta" style="margin:8px 0">Fair odds ${esc(amer(jp))}. Market prices put it at ${pct(mk)} (${esc(amer(mk))}); a book will usually pay a bit less.</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" type="button" data-lnew="${i}">↻ New one</button><button class="btn ghost" type="button" data-lay="${i}">Open in builder</button></div></div>`; }).join('')}</div>`;
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" type="button" data-lnew="${i}">↻ New one</button><button class="btn ghost" type="button" data-lay="${i}">Open in builder</button><button class="btn ghost" type="button" data-limg="${i}">Save image</button><button class="btn ghost" type="button" data-ltxt="${i}">Copy post text</button></div></div>`; }).join('')}</div>`;
 }
 $('layups').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return; const D2 = t.dataset;
   if (D2.lay != null) { slip = [...LAY[+D2.lay]]; slipOdds = ''; renderParlay(); $('slip').scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
+  if (D2.limg != null) { const L = LAY[+D2.limg], T = TH(L.theme || 'safe'); saveSlipImage(L, `${L.length}-leg`, T.n.replace(/ on the board$/, ''), T.d, '', t); return; }
+  if (D2.ltxt != null) { const L = LAY[+D2.ltxt], T = TH(L.theme || 'safe'); copySlipText(slipText(sport, L, `${L.length}-leg parlay: ${T.n}`), t); return; }
   if (D2.lnew != null) { const i = +D2.lnew; LAY[i] = makeLay(LAY[i] ? LAY[i].length : i + 3) || LAY[i]; drawLayups(); return; }
   if (D2.lall) { const off = Math.floor(Math.random() * THEMES.length); LS[sport] = LAY = LAY.map((L, i) => makeLay(L ? L.length : i + 3, off + i * 2)); drawLayups(); return; }
   if (D2.lreset) { removed().clear(); drawLayups(); return; }
@@ -1270,7 +1301,9 @@ function renderSlip() {
     <label for="bo" class="note" style="display:block;margin-top:12px">Your sportsbook's odds for this parlay</label>
     <div class="ask"><input type="text" id="bo" inputmode="numeric" placeholder="e.g. +450" value="${esc(slipOdds)}"><button type="button" id="bo-go">Check</button></div>
     <p id="bo-r" style="margin:8px 0 0;font-weight:600"></p>
-    <button class="btn ghost" type="button" id="save-slip" style="margin-top:10px">Save to My slips</button>`;
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost" type="button" id="slip-img">Save as image</button><button class="btn ghost" type="button" id="slip-txt">Copy post text</button><button class="btn ghost" type="button" id="save-slip">Save to My slips</button></div>`;
+  $('slip-img').onclick = e => saveSlipImage(slip, 'My', `${slip.length}-leg parlay`, 'Built on Pink Dragon Sports. Every leg priced in 10,000 sims.', slipOdds ? String(slipOdds).trim() : '', e.currentTarget);
+  $('slip-txt').onclick = e => copySlipText(slipText(sport, slip, `My ${slip.length}-leg parlay, run through 10,000 sims`), e.currentTarget);
   if (slipOdds) checkOdds();
 }
 let slipOdds = '';
