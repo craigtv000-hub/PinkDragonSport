@@ -1138,6 +1138,9 @@ function layupCands(games) {
     } }
   return C.sort((a, b) => b.q - a.q).slice(0, 70);
 }
+/* owner preference: parlays lean on overs. At most one under per parlay, and an under has to be clearly better to get picked */
+const isUnder = c => c.s === 'b' && (c.l.kind === 'prop' || c.l.id === 'tot');
+const MAXU = 1, UPEN = .9;
 function bestCombo(C, n, score) {
   const cap = new Set(C.map(c => c.l.gid)).size >= 3 ? 2 : n;   // spread legs across games when there are enough
   let beam = [[]];
@@ -1146,7 +1149,8 @@ function bestCombo(C, n, score) {
     for (const b of beam) for (const c of C) {
       if (b.some(x => conflict(x, c) || (x.l.kind === 'prop' && c.l.kind === 'prop' && x.l.name === c.l.name))) continue;
       if (b.filter(x => x.l.gid === c.l.gid).length >= cap) continue;
-      const L = [...b, c]; nxt.push({L, sc: score(L)}); }
+      if (isUnder(c) && b.filter(isUnder).length >= MAXU) continue;
+      const L = [...b, c]; nxt.push({L, sc: score(L) * Math.pow(UPEN, L.filter(isUnder).length)}); }
     nxt.sort((a, b) => b.sc - a.sc); beam = []; const seen = new Set();
     for (const x of nxt) { const key = x.L.map(y => y.l.gid + y.l.id + y.s).sort().join('|'); if (seen.has(key)) continue; seen.add(key); beam.push(x.L); if (beam.length >= 12) break; }
     if (!beam.length) return null;
@@ -1204,7 +1208,8 @@ function topCombos(C, n, score, cap, width) {
     for (const b of beam) for (const c of C) {
       if (b.some(x => LKEY(x) === LKEY(c) || x.l === c.l || conflict(x, c) || (x.l.kind === 'prop' && c.l.kind === 'prop' && x.l.name === c.l.name))) continue;
       if (b.filter(x => x.l.gid === c.l.gid).length >= cap) continue;
-      const L = [...b, c]; nxt.push({L, sc: score(L)}); }
+      if (isUnder(c) && b.filter(isUnder).length >= MAXU) continue;
+      const L = [...b, c]; nxt.push({L, sc: score(L) * Math.pow(UPEN, L.filter(isUnder).length)}); }
     nxt.sort((a, b) => b.sc - a.sc); beam = []; const seen = new Set();
     for (const x of nxt) { const key = x.L.map(LKEY).sort().join('|'); if (seen.has(key)) continue; seen.add(key); beam.push(x.L); if (beam.length >= width) break; }
     if (!beam.length) return [];
@@ -1225,7 +1230,7 @@ function buildTheme(t, n) {
       tries = topCombos(C, n, L => joint(L) * fresh(L), n, 16); if (tries.length) { tries.gid = gid; break; } }
   } else if (t === 'spicy') {
     const k = n >= 6 ? 2 : 1, base = topCombos(themePool('spicy', A), n - k, L => joint(L) * fresh(L), games >= 3 ? 2 : n, 10);
-    const X = A.filter(c => c.m >= .45 && c.m < .66 && c.p >= c.m && (c.l.kind === 'prop' ? MAINST.has(c.l.stat) : true));
+    const X = A.filter(c => !isUnder(c) && c.m >= .45 && c.m < .66 && c.p >= c.m && (c.l.kind === 'prop' ? MAINST.has(c.l.stat) : true));
     for (const B of base) { const ext = topCombos(X, k, L => joint([...B, ...L]), 1, 6).map(E => [...B, ...E]).filter(L => new Set(L.map(LKEY)).size === L.length && !L.some((x, i) => L.some((y, j) => j > i && (x.l === y.l || conflict(x, y)))));
       tries.push(...ext); }
     tries.sort((a, b) => joint(b) * fresh(b) - joint(a) * fresh(a));
