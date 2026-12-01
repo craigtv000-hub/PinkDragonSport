@@ -1138,8 +1138,8 @@ function layupCands(games) {
     } }
   return C.sort((a, b) => b.q - a.q).slice(0, 70);
 }
-/* owner decision (Dec 1): no unders anywhere, player or game total */
-const isUnder = c => c.s === 'b' && (c.l.kind === 'prop' || c.l.id === 'tot');
+/* owner decision (Dec 1): no player unders anywhere. Game totals can still go either way */
+const isUnder = c => c.s === 'b' && c.l.kind === 'prop';   // player unders only; game-total unders are fine
 const MAXU = 0, UPEN = .9;   // owner decision: no unders, ever
 function bestCombo(C, n, score) {
   const cap = new Set(C.map(c => c.l.gid)).size >= 3 ? 2 : n;   // spread legs across games when there are enough
