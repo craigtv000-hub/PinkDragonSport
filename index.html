@@ -893,15 +893,31 @@ async function gameSection() {
   if (gTab === 'parlay') {
     const d = await pz(sport), pg = d.games.find(x => x.gid === g.id);
     if (!pg || new Date(g.date) <= new Date()) { box.innerHTML = later('Same-game parlays show up once this game’s props are priced, usually the day of the game.'); return; }
-    const C = layupCands([pg]), L = [3, 4, 5].map(n => C.length >= n ? bestCombo(C, n, joint) : null).filter(Boolean);
-    GL = L;
-    box.innerHTML = (L.length ? `<p class="note" style="margin-top:12px">Same-game layups: the most likely legs in this game, priced together because they move together.</p><div class="lays">${L.map((P2, i) => { const jp = joint(P2);
+    // a wider pool than the safest legs, so ↻ can keep finding new same-game parlays
+    const adj = sport === 'nhl' ? .14 : 0, GC = [];
+    for (const l of pg.legs) for (const sd of ['a', 'b']) { const p = sideP(l, sd), m = sideM(l, sd); if (m == null || m > .93) continue;
+      if (l.kind === 'prop' && !LAYUP_STATS.has(l.stat)) continue; if (Math.min(p, m) + adj < .62) continue; GC.push({l, s: sd, p, m, q: (p + m) / 2}); }
+    GC.sort((x, y) => y.q - x.q);
+    const seenG = GSEEN[g.id] || (GSEEN[g.id] = new Set()), recG = new Map();
+    const gNew = (n, best) => { const tries = topCombos(GC.slice(0, 60), n, L => joint(L) * L.reduce((a, x) => a * Math.pow(.88, recG.get(LKEY(x)) || 0), 1), n, 16);
+      let un = tries.filter(L => !seenG.has(comboKey(L))); if (!un.length) { seenG.clear(); un = tries; } if (!un.length) return null;
+      const L = best ? un[0] : un[Math.floor(Math.random() * Math.min(4, un.length))]; seenG.add(comboKey(L)); L.forEach(x => recG.set(LKEY(x), (recG.get(LKEY(x)) || 0) + 1)); return L; };
+    if (!GLS[g.id]) GLS[g.id] = [3, 4, 5].map(n => GC.length >= n + 1 ? gNew(n, true) : null);
+    const draw = () => { const L = GLS[g.id]; GL = L;
+      box.innerHTML = (L.some(Boolean) ? `<p class="note" style="margin-top:12px">Same-game parlays: likely legs in this game, priced together because they move together. Tap ↻ for a different one.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" type="button" data-gall="1">↻ New set</button></div>
+        <div class="lays">${L.map((P2, i) => { if (!P2) return ''; const jp = joint(P2);
         return `<div class="lay"><div class="lh"><b>${P2.length}-leg</b><span><b class="or">${pct(jp)}</b> to hit</span></div>${P2.map(x => `<div class="ll"><span>${esc(sideLbl(x.l, x.s))}</span><b>${pct(sideP(x.l, x.s))}</b></div>`).join('')}
-        <p class="meta" style="margin:8px 0">Fair odds ${esc(amer(jp))}</p><button class="btn ghost" type="button" data-gl="${i}">Open in builder</button></div>`; }).join('')}</div>`
-      : later('Not enough likely legs priced in this game for a layup parlay.')) +
-      `<button class="btn ghost" type="button" id="gown" style="margin-top:12px">Build your own for this game</button>`;
-    box.querySelectorAll('[data-gl]').forEach(b => b.onclick = () => { slip = [...GL[+b.dataset.gl]]; slipOdds = ''; pzGame = pg; location.hash = 'parlay'; });
-    $('gown').onclick = () => { pzGame = pg; slip = []; location.hash = 'parlay'; };
+        <p class="meta" style="margin:8px 0">Fair odds ${esc(amer(jp))}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" type="button" data-gnew="${i}">↻ New one</button><button class="btn ghost" type="button" data-gl="${i}">Open in builder</button><button class="btn ghost" type="button" data-gimg="${i}">Save image</button></div></div>`; }).join('')}</div>`
+        : later('Not enough likely legs priced in this game for a same-game parlay yet.')) +
+        `<button class="btn ghost" type="button" id="gown" style="margin-top:12px">Build your own for this game</button>`;
+      box.querySelectorAll('[data-gl]').forEach(b => b.onclick = () => { slip = [...GL[+b.dataset.gl]]; slipOdds = ''; pzGame = pg; location.hash = 'parlay'; });
+      box.querySelectorAll('[data-gnew]').forEach(b => b.onclick = () => { const i = +b.dataset.gnew; GLS[g.id][i] = gNew(GLS[g.id][i].length) || GLS[g.id][i]; draw(); });
+      box.querySelectorAll('[data-gall]').forEach(b => b.onclick = () => { GLS[g.id] = GLS[g.id].map((P2, i) => P2 ? gNew(P2.length) || P2 : null); draw(); });
+      box.querySelectorAll('[data-gimg]').forEach(b => b.onclick = () => { const P2 = GL[+b.dataset.gimg]; saveSlipImage(P2, `${P2.length}-leg`, 'same game', `${g.away_name} at ${g.home_name}`, '', b); });
+      $('gown').onclick = () => { pzGame = pg; slip = []; location.hash = 'parlay'; }; };
+    draw();
     return;
   }
   const d = await props(sport), PL = d.players.filter(P => P.gid === g.id);
@@ -940,6 +956,7 @@ async function gameSection() {
   }
 }
 let GL = [];
+const GSEEN = {}, GLS = {};
 $('gtabs').addEventListener('click', e => { const b = e.target.closest('[data-gt]'); if (!b) return; gTab = b.dataset.gt; gameTabs(); if (gTab === 'sims') drawHist(); });
 /* ---------- Today: every sport on one page ---------- */
 const etDay = d => new Date(d).toLocaleDateString('en-CA', {timeZone: TZ});
