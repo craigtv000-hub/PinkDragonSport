@@ -1095,31 +1095,114 @@ let LAY = [];
 // state for the ready-made parlays, kept per sport while the page is open
 const LKEY = x => x.l.gid + '|' + x.l.id + '|' + x.s;
 const LX = {}, LH = {}, LS = {};   // removed legs, legs already shown on each card, current cards
-let LC = [];
+let LC = [], LG = [];
 const removed = () => LX[sport] || (LX[sport] = new Set());
 const usable = () => LC.filter(c => !removed().has(LKEY(c)));
-function makeLay(n) {
-  const H = (LH[sport] = LH[sport] || {})[n] = LH[sport][n] || new Set();
-  let C = usable().filter(c => !H.has(LKEY(c))), wrapped = false;
-  if (C.length < n + 2) { H.clear(); C = usable(); wrapped = true; }   // ran out of fresh legs: start over from the best
-  const L = bestCombo(C, n, joint); if (L) L.forEach(x => H.add(LKEY(x)));
-  if (L) L.wrapped = wrapped;
+/* themed parlays: every refresh tries a different idea, never the exact same combo twice */
+const THEMES = [
+  {k: 'safe', n: 'Safest on the board', d: 'The most likely legs anywhere tonight.'},
+  {k: 'stars', n: 'Star props', d: 'Top players clearing lines they usually clear.'},
+  {k: 'fav', n: 'Favorites to win', d: 'Clear favorites, straight up.'},
+  {k: 'sgp', n: 'One-game stack', d: 'Every leg from one game. Legs that move together are priced together.'},
+  {k: 'value', n: 'Our sims like it more', d: 'Likely legs where our 10,000 sims are higher than the market.'},
+  {k: 'wide', n: 'One per game', d: 'Every leg from a different game, so one bad night can only hurt once.'},
+  {k: 'late', n: 'Night owl', d: 'Only tonight’s later games.'},
+  {k: 'spicy', n: 'Bigger payout', d: 'Mostly safe legs plus one closer call for a better price.'},
+];
+const TH = k => THEMES.find(t => t.k === k);
+const MAINST = new Set(['PTS', 'PRA', 'PYD', 'RYD', 'RECYD', 'SOG', 'REB', 'AST']);
+function allCands() {   // every priced side of every upcoming leg, with both chances
+  const now = new Date(), C = [];
+  for (const g of LG) { if (new Date(g.date) <= now) continue;
+    for (const l of g.legs) for (const s of ['a', 'b']) { const p = sideP(l, s), m = sideM(l, s); if (m == null || m > .93) continue;
+      if (l.kind === 'prop' && !LAYUP_STATS.has(l.stat)) continue;
+      C.push({l, s, p, m, q: (p + m) / 2}); } }
+  return C.filter(c => !removed().has(LKEY(c)));
+}
+function themePool(t, A, gid) {
+  const adj = sport === 'nhl' ? .14 : 0, ok = c => Math.min(c.p, c.m) + adj, gm = c => c.l.id === 'ml' || (sport === 'nhl' && c.l.id === 'tot');   // hockey is closer: favorites win 55-75%
+  let C;
+  switch (t) {
+    case 'safe': case 'wide': C = A.filter(c => ok(c) >= .70 && (c.l.kind === 'prop' ? c.s === 'a' : gm(c))); break;
+    case 'stars': C = A.filter(c => c.l.kind === 'prop' && c.s === 'a' && MAINST.has(c.l.stat) && ok(c) >= .66); break;
+    case 'fav': C = A.filter(c => c.l.kind === 'game' && c.l.id === 'ml' && ok(c) >= .62); break;
+    case 'sgp': C = A.filter(c => c.l.gid === gid && ok(c) >= .62); break;
+    case 'value': C = A.filter(c => ok(c) >= .62 && c.p - c.m >= .025); break;
+    case 'late': { const ts = [...new Set(A.map(c => +new Date(c.l.game.date)))].sort((a, b) => a - b), cut = ts[Math.floor(ts.length / 2)];
+      C = A.filter(c => +new Date(c.l.game.date) >= cut && ok(c) >= .68 && (c.l.kind === 'prop' ? c.s === 'a' : gm(c))); break; }
+    case 'spicy': C = A.filter(c => ok(c) >= .70 && (c.l.kind === 'prop' ? c.s === 'a' : gm(c))); break;
+  }
+  return C.sort((a, b) => b.q - a.q).slice(0, 80);
+}
+function topCombos(C, n, score, cap, width) {
+  let beam = [[]];
+  for (let k = 0; k < n; k++) {
+    const nxt = [];
+    for (const b of beam) for (const c of C) {
+      if (b.some(x => LKEY(x) === LKEY(c) || x.l === c.l || conflict(x, c) || (x.l.kind === 'prop' && c.l.kind === 'prop' && x.l.name === c.l.name))) continue;
+      if (b.filter(x => x.l.gid === c.l.gid).length >= cap) continue;
+      const L = [...b, c]; nxt.push({L, sc: score(L)}); }
+    nxt.sort((a, b) => b.sc - a.sc); beam = []; const seen = new Set();
+    for (const x of nxt) { const key = x.L.map(LKEY).sort().join('|'); if (seen.has(key)) continue; seen.add(key); beam.push(x.L); if (beam.length >= width) break; }
+    if (!beam.length) return [];
+  }
+  return beam;
+}
+const comboKey = L => L.map(LKEY).sort().join('|');
+const SEEN = {}, RECENT = {};   // combos already shown, and legs shown lately (per sport)
+function buildTheme(t, n) {
+  const A = allCands(), seen = SEEN[sport] || (SEEN[sport] = new Set()), rec = RECENT[sport] || (RECENT[sport] = new Map());
+  const games = new Set(A.map(c => c.l.gid)).size;
+  // a little variety pressure: legs shown recently count for less, so new names surface
+  const fresh = L => L.reduce((a, x) => a * Math.pow(.9, rec.get(LKEY(x)) || 0), 1);
+  let tries = [];
+  if (t === 'sgp') {
+    const G = [...new Set(A.map(c => c.l.gid))].sort(() => Math.random() - .5);
+    for (const gid of G) { const C = themePool('sgp', A, gid); if (C.length < n + 1) continue;
+      tries = topCombos(C, n, L => joint(L) * fresh(L), n, 16); if (tries.length) { tries.gid = gid; break; } }
+  } else if (t === 'spicy') {
+    const k = n >= 6 ? 2 : 1, base = topCombos(themePool('spicy', A), n - k, L => joint(L) * fresh(L), games >= 3 ? 2 : n, 10);
+    const X = A.filter(c => c.m >= .45 && c.m < .66 && c.p >= c.m && (c.l.kind === 'prop' ? MAINST.has(c.l.stat) : true));
+    for (const B of base) { const ext = topCombos(X, k, L => joint([...B, ...L]), 1, 6).map(E => [...B, ...E]).filter(L => new Set(L.map(LKEY)).size === L.length && !L.some((x, i) => L.some((y, j) => j > i && (x.l === y.l || conflict(x, y)))));
+      tries.push(...ext); }
+    tries.sort((a, b) => joint(b) * fresh(b) - joint(a) * fresh(a));
+  } else {
+    const C = themePool(t, A), cap = t === 'wide' ? 1 : (new Set(C.map(c => c.l.gid)).size >= 3 ? 2 : n);
+    if (C.length >= n) tries = topCombos(C, n, t === 'value' ? L => joint(L) / Math.max(mktJoint(L), .01) * fresh(L) : L => joint(L) * fresh(L), cap, 16);
+  }
+  const unseen = tries.filter(L => !seen.has(comboKey(L)));
+  if (!unseen.length) return null;
+  const L = unseen[Math.floor(Math.random() * Math.min(4, unseen.length))];   // one of the best few, not always the very best
+  seen.add(comboKey(L)); L.forEach(x => rec.set(LKEY(x), (rec.get(LKEY(x)) || 0) + 1));
+  L.theme = t; if (t === 'sgp') L.gid = L[0].l.gid;
   return L;
 }
+const TROT = {};   // per sport and size: where each card is in the theme rotation
+function makeLay(n, startAt) {
+  const R = (TROT[sport] = TROT[sport] || {});
+  let i = startAt != null ? startAt : ((R[n] ?? (n - 3)) + 1);
+  for (let k = 0; k < THEMES.length * 2; k++, i++) {
+    const t = THEMES[i % THEMES.length].k; let L = buildTheme(t, n);
+    if (!L && k >= THEMES.length) { (SEEN[sport] || new Set()).clear(); L = buildTheme(t, n); }   // shown everything: allow repeats
+    if (L) { R[n] = i % THEMES.length; return L; }
+  }
+  return null;
+}
 function refill(L) {
-  // best single leg to add back after a removal, avoiding removed legs and anything already on the card
-  const U = usable(), cap = new Set(U.map(c => c.l.gid)).size >= 3 ? 2 : 99;
+  // best single leg to add back after a removal, staying true to the card's idea
+  const A = allCands(), P = L.theme === 'sgp' ? themePool('sgp', A, L.gid) : L.theme === 'spicy' ? themePool('safe', A) : themePool(L.theme || 'safe', A);
+  const cap = L.theme === 'wide' ? 1 : L.theme === 'sgp' ? 99 : (new Set(P.map(c => c.l.gid)).size >= 3 ? 2 : 99);
   let best = null, bj = -1;
-  for (const c of U) {
-    if (L.some(y => LKEY(y) === LKEY(c) || conflict(y, c) || (y.l.kind === 'prop' && c.l.kind === 'prop' && y.l.name === c.l.name))) continue;
+  for (const c of P) {
+    if (L.some(y => LKEY(y) === LKEY(c) || y.l === c.l || conflict(y, c) || (y.l.kind === 'prop' && c.l.kind === 'prop' && y.l.name === c.l.name))) continue;
     if (L.filter(y => y.l.gid === c.l.gid).length >= cap) continue;
     const jp = joint([...L, c]); if (jp > bj) { bj = jp; best = c; }
   }
   return best;
 }
 async function renderLayups(fresh) {
-  const d = await pz(sport); LC = layupCands(d.games);
-  if (fresh || !LS[sport]) LS[sport] = [3, 4, 5, 6, 7].map(makeLay);
+  const d = await pz(sport); LG = d.games; LC = layupCands(d.games);
+  if (fresh || !LS[sport]) LS[sport] = [3, 4, 5, 6, 7].map((n, i) => makeLay(n, [0, 1, 3, 4, 7][i]));
   LAY = LS[sport]; drawLayups();
 }
 function drawLayups() {
@@ -1127,27 +1210,27 @@ function drawLayups() {
   if (!ok.length) { $('layups').innerHTML = `<h2>Ready-made parlays</h2><p class="note">Not enough likely legs priced yet for upcoming ${esc(SNAME[sport])} games. Prices usually post by late morning.</p>`; return; }
   const nx = removed().size;
   $('layups').innerHTML = `<h2>Ready-made parlays</h2>
-    <p class="note">Built from the most likely legs: stars clearing low lines and clear favorites, each at least 70% in both our sims and the market. Tap ↻ for a different parlay, or × to swap out a leg you don't like.</p>
+    <p class="note">Each card is built around a different idea: the safest legs, star props, one-game stacks, legs our sims like more than the market, and more. Tap ↻ for a new idea, or × to swap out a leg you don't like.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" type="button" data-lall="1">↻ New set</button>${nx ? `<button class="btn ghost" type="button" data-lreset="1">Bring back removed legs (${nx})</button>` : ''}</div>
-    <div class="lays">${LAY.map((L, i) => { if (!L) return ''; const jp = joint(L), mk = mktJoint(L);
-      return `<div class="lay"><div class="lh"><b>${L.length}-leg layup</b><span><b class="or">${pct(jp)}</b> to hit</span></div>
-        ${L.map((x, j) => `<div class="ll"><span>${esc(sideLbl(x.l, x.s))}<br><span class="meta">${esc(x.l.game.away)} @ ${esc(x.l.game.home)} · ${pct(sideP(x.l, x.s))}</span></span><button class="lx" type="button" data-lc="${i}" data-lj="${j}" aria-label="Remove ${esc(sideLbl(x.l, x.s))}">×</button></div>`).join('')}
-        <p class="meta" style="margin:8px 0">Fair odds ${esc(amer(jp))}. Market prices put it at ${pct(mk)} (${esc(amer(mk))}); a book will usually pay a bit less.${L.wrapped ? ' Shown every different combo, so starting over from the best.' : ''}</p>
+    <div class="lays">${LAY.map((L, i) => { if (!L) return ''; const jp = joint(L), mk = mktJoint(L), T = TH(L.theme || 'safe');
+      return `<div class="lay"><div class="lh"><b>${L.length}-leg · ${esc(T.n)}</b><span><b class="or">${pct(jp)}</b> to hit</span></div>
+        <p class="meta" style="margin:2px 0 6px">${esc(T.d)}${L.theme === 'sgp' && L[0] ? ' ' + esc(L[0].l.game.away + ' @ ' + L[0].l.game.home) + '.' : ''}</p>
+        ${L.map((x, j) => `<div class="ll"><span>${esc(sideLbl(x.l, x.s))}<br><span class="meta">${esc(x.l.game.away)} @ ${esc(x.l.game.home)} · ${pct(sideP(x.l, x.s))}${L.theme === 'value' && sideM(x.l, x.s) != null ? ' · market ' + pct(sideM(x.l, x.s)) : ''}</span></span><button class="lx" type="button" data-lc="${i}" data-lj="${j}" aria-label="Remove ${esc(sideLbl(x.l, x.s))}">×</button></div>`).join('')}
+        <p class="meta" style="margin:8px 0">Fair odds ${esc(amer(jp))}. Market prices put it at ${pct(mk)} (${esc(amer(mk))}); a book will usually pay a bit less.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" type="button" data-lnew="${i}">↻ New one</button><button class="btn ghost" type="button" data-lay="${i}">Open in builder</button></div></div>`; }).join('')}</div>`;
 }
 $('layups').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return; const D2 = t.dataset;
   if (D2.lay != null) { slip = [...LAY[+D2.lay]]; slipOdds = ''; renderParlay(); $('slip').scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
-  if (D2.lnew != null) { const i = +D2.lnew; LAY[i] = makeLay(LAY[i].length) || LAY[i]; drawLayups(); return; }
-  if (D2.lall) { LS[sport] = LAY = LAY.map((L, i) => makeLay(L ? L.length : i + 3)); drawLayups(); return; }
+  if (D2.lnew != null) { const i = +D2.lnew; LAY[i] = makeLay(LAY[i] ? LAY[i].length : i + 3) || LAY[i]; drawLayups(); return; }
+  if (D2.lall) { const off = Math.floor(Math.random() * THEMES.length); LS[sport] = LAY = LAY.map((L, i) => makeLay(L ? L.length : i + 3, off + i * 2)); drawLayups(); return; }
   if (D2.lreset) { removed().clear(); drawLayups(); return; }
   if (D2.lc != null) {
     const k = LKEY(LAY[+D2.lc][+D2.lj]); removed().add(k);
-    // take it off every card that has it, and refill each with the best remaining leg
+    // take it off every card that has it, and refill each with the best remaining leg that fits the card's idea
     LAY.forEach((L, i) => { if (!L || !L.some(x => LKEY(x) === k)) return;
-      const rest = L.filter(x => LKEY(x) !== k), add = refill(rest), N = add ? [...rest, add] : rest;
-      if (add) ((LH[sport] || {})[L.length] || new Set()).add(LKEY(add));
-      LAY[i] = N; });
+      const rest = L.filter(x => LKEY(x) !== k), add = refill(Object.assign(rest, {theme: L.theme, gid: L.gid})), N = add ? [...rest, add] : rest;
+      N.theme = L.theme; N.gid = L.gid; LAY[i] = N; });
     drawLayups();
   }
 });
