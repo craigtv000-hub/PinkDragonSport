@@ -185,6 +185,16 @@ footer{border-top:1px solid var(--rule)}
 .kitg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:12px}
 .kit{margin:0;border:1px solid var(--rule);border-radius:14px;background:var(--card);padding:10px}.kit img{width:100%;border-radius:8px;display:block}
 .kit figcaption{margin-top:8px;font-size:15px}
+a.brand{display:flex;text-decoration:none}
+.tstrip{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.tstrip div{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:12px 14px}
+.tstrip b{display:block;font:700 28px Outfit,sans-serif;color:var(--ink)}.tstrip span{font-size:13px;color:var(--muted)}
+.twatch{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:10px}
+.tw{display:block;text-align:left;border:1px solid var(--rule);border-radius:14px;background:var(--card);padding:14px;cursor:pointer;font:inherit;color:var(--ink)}
+.tw .tg{font:700 12px Inter,sans-serif;letter-spacing:.06em;color:var(--or)}.tw .tm{font:700 20px Outfit,sans-serif;margin:4px 0}.tw .tb{font-size:14px;color:var(--muted)}
+.tsp{margin-top:26px}.tsp h2{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.tsp h2 a{font:600 14px Inter,sans-serif;color:var(--or);text-decoration:none}
+.tr{display:grid;grid-template-columns:76px 1fr auto;gap:2px 12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);background:none;padding:11px 2px;cursor:pointer;font:inherit;color:var(--ink);align-items:center;min-height:56px}
+.tr .tt{font-size:13px;color:var(--muted)}.tr .tn{font-weight:600}.tr .tn small{font-weight:400;color:var(--muted)}.tr .tq{text-align:right;font-size:14px}.tr .tq b{font:700 18px Outfit,sans-serif;display:block}
+@media(max-width:520px){.tstrip b{font-size:22px}.tr{grid-template-columns:62px 1fr auto}}
 html.web .needs-claude{display:none!important}
 </style>
 </head>
@@ -192,14 +202,14 @@ html.web .needs-claude{display:none!important}
 <section class="band top">
   <div class="wrap">
     <div class="head">
-      <div><h1 class="sr">Pink Dragon Sports</h1><div class="brand"><img src="brand/mark.png" alt="" width="64" height="74"><img src="brand/wordmark.png" alt="pink dragon sports" width="216" height="48"></div><p class="sub" id="sub">Loading today's sims…</p></div>
+      <div><h1 class="sr">Pink Dragon Sports</h1><a class="brand" href="#today" aria-label="Pink Dragon Sports home"><img src="brand/mark.png" alt="" width="64" height="74"><img src="brand/wordmark.png" alt="pink dragon sports" width="216" height="48"></a><p class="sub" id="sub">Loading today's sims…</p></div>
       <div class="pills" role="group" aria-label="Sport">
         <button id="t-nfl" data-s="nfl">NFL</button><button id="t-nba" data-s="nba">NBA</button><button id="t-nhl" data-s="nhl">NHL</button><button id="t-ncaaf" data-s="ncaaf">CFB</button><button id="t-ncaab" data-s="ncaab">CBB</button>
       </div>
-      <div class="srch"><input type="search" id="sq" placeholder="Search a player or team (try “Celtics parlay”)" autocomplete="off" aria-label="Search players and teams"><div id="sres" role="listbox" hidden></div></div>
+      <div class="srch"><input type="search" id="sq" placeholder="Search a player or team" autocomplete="off" aria-label="Search players and teams"><div id="sres" role="listbox" hidden></div></div>
     </div>
     <nav aria-label="Sections">
-      <a href="#games" data-v="games">Games</a><a href="#props" data-v="props">Props</a><a href="#parlay" data-v="parlay">Parlays</a><a href="#fantasy" data-v="fantasy">Fantasy</a><a href="#record" data-v="record">Record</a><a href="#more" data-v="more">More</a>
+      <a href="#today" data-v="today">Today</a><a href="#games" data-v="games">Games</a><a href="#props" data-v="props">Props</a><a href="#parlay" data-v="parlay">Parlays</a><a href="#fantasy" data-v="fantasy">Fantasy</a><a href="#record" data-v="record">Record</a><a href="#more" data-v="more">More</a>
     </nav>
   </div>
 </section>
@@ -260,6 +270,15 @@ html.web .needs-claude{display:none!important}
       <span>National Council on Problem Gambling: <a href="https://www.ncpgambling.org">ncpgambling.org</a></span>
       <span>Most legal-betting states run self-exclusion programs that let you block yourself from sportsbooks. Your state gaming regulator's site explains how.</span>
     </div>
+  </div>
+</section>
+
+<section class="view band" id="v-today">
+  <div class="wrap">
+    <div class="tstrip" id="tstrip"></div>
+    <h2 style="margin-top:22px">Games to watch</h2>
+    <div class="twatch" id="twatch"></div>
+    <div id="tsports"></div>
   </div>
 </section>
 
@@ -486,7 +505,7 @@ const UNIT = {nfl:'pts', nba:'pts', nhl:'goals', ncaab:'pts', ncaaf:'pts'};
 const SNAME = {nfl: 'NFL', nba: 'NBA', nhl: 'NHL', ncaab: 'college basketball', ncaaf: 'college football'};
 const LIKE = sp => (D.sports[sp] && D.sports[sp].like) || sp;
 const noProps = el => { $(el).innerHTML = `<p class="note">Player props and fantasy are NFL, NBA and NHL only for now. ${esc(SNAME[sport])} has game sims, parlays and the track record.</p>`; };
-let D = null, sport = 'nfl', view = 'games', sel = null, PR = {}, pickSel = null, plSel = null, plStat = null, shareM = [];
+let D = null, sport = 'nfl', view = 'today', sel = null, PR = {}, pickSel = null, plSel = null, plStat = null, shareM = [];
 
 const chip = t => { const c = (D.sports[sport].teams[t] || {}).color || '#333'; return `<span class="chip" style="background:${esc(c)}">${esc(t)}</span>`; };
 const sprTxt = (g, s) => s == null ? null : s === 0 ? 'Pick' : s < 0 ? `${g.home} ${sgn(s)}` : `${g.away} ${sgn(-s)}`;
@@ -792,6 +811,46 @@ async function gameSection() {
 }
 let GL = [];
 $('gtabs').addEventListener('click', e => { const b = e.target.closest('[data-gt]'); if (!b) return; gTab = b.dataset.gt; gameTabs(); if (gTab === 'sims') drawHist(); });
+/* ---------- Today: every sport on one page ---------- */
+const etDay = d => new Date(d).toLocaleDateString('en-CA', {timeZone: TZ});
+const TORDER = ['nfl', 'nba', 'nhl', 'ncaaf', 'ncaab'], TSHORT = {nfl: 'NFL', nba: 'NBA', nhl: 'NHL', ncaaf: 'College football', ncaab: 'College basketball'};
+function todayGames(sp) {
+  const G = (D.sports[sp] || {}).games || []; if (!G.length) return {day: null, games: []};
+  const t = etDay(new Date()), today = G.filter(g => etDay(g.date) === t);
+  if (today.length) return {day: t, games: today};
+  const next = G.filter(g => new Date(g.date) > new Date()).map(g => etDay(g.date)).sort()[0];
+  return next ? {day: next, games: G.filter(g => etDay(g.date) === next)} : {day: null, games: []};
+}
+const tRow = (sp, g) => { const fav = g.p_home >= .5 ? g.home : g.away, p = Math.max(g.p_home, 1 - g.p_home), started = new Date(g.date) <= new Date();
+  return `<button class="tr" data-tsp="${sp}" data-tid="${esc(g.id)}"><span class="tt">${started ? 'Started' : esc(fmtTime(g.date).replace(' ET', ''))}</span>
+    <span class="tn">${g.away_rank ? '<small>#' + esc(g.away_rank) + '</small> ' : ''}${esc(g.away)} <small>at</small> ${g.home_rank ? '<small>#' + esc(g.home_rank) + '</small> ' : ''}${esc(g.home)}<br><small>${esc(g.anchored ? (lineTxt(g) || 'Line set') + (g.total != null ? ' · o/u ' + g.total : '') : 'No line yet')}</small></span>
+    <span class="tq"><b>${esc(fav)} ${pct(p)}</b>${Math.round(g.proj_away)}–${Math.round(g.proj_home)}</span></button>`; };
+function renderToday() {
+  const blocks = TORDER.filter(sp => D.sports[sp]).map(sp => ({sp, ...todayGames(sp)})).filter(b => b.games.length);
+  const t = etDay(new Date()), nToday = blocks.filter(b => b.day === t).reduce((a, b) => a + b.games.length, 0);
+  const picks = Object.values(D.sports).reduce((a, x) => a + (x.n_picks || 0), 0), R = D.picks_record || {};
+  $('tstrip').innerHTML = `<div><b>${nToday}</b><span>games today</span></div><div><b>${picks}</b><span>props worth a look</span></div><div><b>${R.n ? R.w + '–' + (R.n - R.w) : '—'}</b><span>picks record</span></div>`;
+  // games to watch: the most even game per pro sport today, plus the best college matchup
+  const W = [];
+  for (const b of blocks) { const pool = b.games.filter(g => g.anchored && new Date(g.date) > new Date());
+    if (!pool.length) continue;
+    const pick = b.sp === 'ncaab' || b.sp === 'ncaaf' ? (pool.filter(g => g.home_rank || g.away_rank).sort((x, y) => Math.abs(x.p_home - .5) - Math.abs(y.p_home - .5))[0] || null) : pool.slice().sort((x, y) => Math.abs(x.p_home - .5) - Math.abs(y.p_home - .5))[0];
+    if (pick) W.push([b.sp, pick]); }
+  $('twatch').innerHTML = W.length ? W.slice(0, 4).map(([sp, g]) => { const fav = g.p_home >= .5 ? g.home : g.away, p = Math.max(g.p_home, 1 - g.p_home);
+      return `<button class="tw" data-tsp="${sp}" data-tid="${esc(g.id)}"><div class="tg">${esc(TSHORT[sp].toUpperCase())} · ${esc(etDay(g.date) === t ? fmtTime(g.date) : fmtDay(g.date).split(',')[0])}</div>
+        <div class="tm">${esc(g.away_name)} at ${esc(g.home_name)}</div><div class="tb">${p < .55 ? 'Toss-up: ' : ''}${esc(fav)} wins ${pct(p)} · ${Math.round(g.proj_away)}–${Math.round(g.proj_home)}</div></button>`; }).join('')
+    : '<p class="note">No more games today.</p>';
+  $('tsports').innerHTML = blocks.map(b => { const L = b.games.slice().sort((x, y) => new Date(x.date) - new Date(y.date));
+      const big = b.sp === 'ncaab' && L.length > 10, show = big ? L.filter(g => g.home_rank || g.away_rank).concat(L.filter(g => !(g.home_rank || g.away_rank) && g.anchored).sort((x, y) => Math.abs(x.p_home - .5) - Math.abs(y.p_home - .5))).slice(0, 10).sort((x, y) => new Date(x.date) - new Date(y.date)) : L;
+      const when = b.day === t ? 'Today' : 'Next: ' + fmtDay(b.games[0].date).split(',').slice(0, 2).join(',');
+      return `<div class="tsp"><h2><span>${esc(TSHORT[b.sp])} <span class="meta" style="font:500 15px Inter,sans-serif">· ${esc(when)} · ${L.length} ${L.length === 1 ? 'game' : 'games'}</span></span><a href="#games" data-tall="${b.sp}">${big ? 'All ' + L.length + ' →' : 'Open →'}</a></h2>${show.map(g => tRow(b.sp, g)).join('')}</div>`; }).join('');
+}
+$('v-today').addEventListener('click', e => {
+  const a = e.target.closest('[data-tall]'); if (a) { e.preventDefault(); sport = a.dataset.tall; sel = null; view = 'games'; location.hash = 'games'; render(); window.scrollTo(0, 0); return; }
+  const b = e.target.closest('[data-tsp]'); if (!b) return; const sp = b.dataset.tsp, g = D.sports[sp].games.find(x => String(x.id) === b.dataset.tid); if (!g) return;
+  sport = sp; sel = g; gTab = 'sims'; view = 'games'; location.hash = gslug(sp, g); window.scrollTo(0, 0);
+});
+
 function slate() {
   const G = D.sports[sport].games; let last = '', o = '';
   G.forEach((g, i) => { const day = fmtDay(g.date); if (day !== last) { o += `<div class="day">${esc(day)}</div>`; last = day; }
@@ -1485,6 +1544,8 @@ async function render() {
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + view));
   const S = D.sports[sport], G = S.games;
   $('sub').textContent = `${G.length} ${SNAME[sport]} games, each played out ${D.n_sims.toLocaleString()} times${S.no_props ? '' : ' · ' + S.n_picks + (S.n_picks === 1 ? ' prop' : ' props') + ' worth a look'}.`;
+  document.querySelector('.pills').style.display = view === 'today' ? 'none' : '';
+  if (view === 'today') { renderToday(); $('sub').textContent = 'Today across every sport: every game played out 10,000 times.'; }
   if (view === 'games') { if (!sel || !G.includes(sel)) sel = G.find(g => g.anchored && new Date(g.date) > new Date()) || G[0] || null; side(); drawHist(); slate(); }
   $('prmode').hidden = !!S.no_props; if (S.no_props) { $('trade').hidden = true; $('waiver').hidden = true; } if (S.no_props && view === 'props') { $('hits').hidden = true; $('prpicks').hidden = false; }
   if (S.no_props && ['props', 'players', 'fantasy'].includes(view)) { noProps({props: 'plist', players: 'plnames', fantasy: 'frank'}[view]); $({props: 'pdetail', players: 'pl', fantasy: 'fcmp'}[view]).innerHTML = ''; return; }
@@ -1502,7 +1563,7 @@ const siteBase = () => { let s = ''; try { s = localStorage.getItem('pd-site') |
 const gameLink = (sp, g) => siteBase() ? siteBase() + '#' + gslug(sp, g) : '';
 function route() { const h = location.hash.slice(1);
   const m = /^(nfl|nba|nhl|ncaab|ncaaf)-(.+)$/.exec(h);
-  if (m && D && D.sports[m[1]]) { sport = m[1]; view = 'games'; sel = D.sports[sport].games.find(g => gslug(sport, g) === h) || null; render(); window.scrollTo(0, 0); return; } if (['welcome', 'terms', 'games', 'props', 'parlay', 'fantasy', 'players', 'ask', 'share', 'record', 'more'].includes(h)) view = h; else if (D && D.sports[h]) sport = h; render(); }
+  if (m && D && D.sports[m[1]]) { sport = m[1]; view = 'games'; sel = D.sports[sport].games.find(g => gslug(sport, g) === h) || null; render(); window.scrollTo(0, 0); return; } if (['today', 'welcome', 'terms', 'games', 'props', 'parlay', 'fantasy', 'players', 'ask', 'share', 'record', 'more'].includes(h)) view = h; else if (D && D.sports[h]) sport = h; render(); }
 document.querySelector('.pills').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; sport = b.dataset.s; sel = pickSel = plSel = plStat = pzGame = null; slip = []; fCmp = []; fFmt = fDay = null; fPos = 'All'; try { localStorage.setItem('sb-sport', sport); } catch (x) {} render(); });
 addEventListener('hashchange', route);
 $('siteurl-go').addEventListener('click', () => { let v = $('siteurl').value.trim(); if (v && !/^https?:\/\//.test(v)) v = 'https://' + v; try { localStorage.setItem('pd-site', v); } catch (x) {} renderShare(); $('siteurl-go').textContent = 'Saved'; });
