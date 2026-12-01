@@ -577,7 +577,7 @@ function side() {
 
   $('side').innerHTML = `<h3>${g.away_rank ? '#' + esc(g.away_rank) + ' ' : ''}${esc(g.away_name)} ${g.neutral ? 'vs' : 'at'} ${g.home_rank ? '#' + esc(g.home_rank) + ' ' : ''}${esc(g.home_name)}</h3>${g.note ? `<div class="meta">${esc(g.note)}</div>` : ''}
     <div class="meta">${esc(fmtDay(g.date))}, ${esc(fmtTime(g.date))} · ${esc(g.away)} ${esc(g.away_rec || '')}, ${esc(g.home)} ${esc(g.home_rec || '')}</div>
-    <div class="big"><div><b>${esc(fav)} ${pct(Math.max(g.p_home, pa))}</b><span>chance to win</span></div><div><b>${Math.round(g.proj_away)}–${Math.round(g.proj_home)}</b><span>predicted score, ${esc(g.away)}–${esc(g.home)}</span></div></div>
+    <div class="big"><div><b>${esc(fav)} ${pct(Math.max(g.p_home, pa))}</b><span>chance to win</span></div><div><b>${ps(g.proj_away, sport)}–${ps(g.proj_home, sport)}</b><span>${sport === 'nhl' ? 'average goals' : 'predicted score'}, ${esc(g.away)}–${esc(g.home)}</span></div></div>
     <div class="split" aria-hidden="true"><i style="width:${pa * 100}%;background:var(--away)"></i><i style="width:${g.p_home * 100}%;background:var(--home)"></i></div>
     <div class="meta" style="display:flex;justify-content:space-between"><span>${esc(g.away)} ${pct(pa)}</span><span>${esc(g.home)} ${pct(g.p_home)}</span></div>
     ${lineBit}<button class="btn ghost" type="button" id="glink" style="margin-top:10px;min-height:40px;font-size:14px">Copy link to this game</button>`;
@@ -600,6 +600,7 @@ async function kitAssets() {
   const [inter, outfit, mark, word] = await Promise.all([get('brand/fonts/inter-kit.woff2', 'font/woff2'), get('brand/fonts/outfit-kit.woff2', 'font/woff2'), get('brand/mark.png', 'image/png'), get('brand/wordmark.png', 'image/png')]);
   return KIT.f = {inter, outfit, mark, word};
 }
+const ps = (v, sp) => sp === 'nhl' ? v.toFixed(1) : String(Math.round(v));
 const kx = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const kfit = (s, n) => { s = String(s ?? ''); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
 const KIT_HOME = 'pinkdragonai.co';
@@ -636,9 +637,9 @@ function kitWin(sp, g, x, y, w) {
 <text class="o" x="${x + w - 40}" y="${y + 160}" text-anchor="end" font-size="104" font-weight="700" fill="${KC.ink}">${pct(g.p_home)}</text>
 <rect x="${x + 40}" y="${y + 186}" width="${(w - 80) * pa}" height="22" rx="11" fill="${ca}"/><rect x="${x + 40 + (w - 80) * pa}" y="${y + 186}" width="${(w - 80) * g.p_home}" height="22" rx="11" fill="${same ? kcolor(sp, g.home, true) : ch}"/>`;
 }
-function kitTiles(g, x, y, w) {
+function kitTiles(g, x, y, w, sp) {
   const tw = (w - 32) / 3, fav = g.margin >= 0 ? g.home : g.away;
-  const T = [['Average score', `${g.away} ${Math.round(g.proj_away)} – ${Math.round(g.proj_home)} ${g.home}`], ['Typical margin', `${fav} by ${Math.max(1, Math.round(Math.abs(g.margin)))}`], ['Typical total', `${Math.round(g.proj_total)} pts`]];
+  const T = [['Average score', `${g.away} ${ps(g.proj_away, sp)} – ${ps(g.proj_home, sp)} ${g.home}`], ['Typical margin', sp === 'nhl' ? `${fav} by ${Math.abs(g.margin).toFixed(1)}` : `${fav} by ${Math.max(1, Math.round(Math.abs(g.margin)))}`], ['Typical total', sp === 'nhl' ? `${g.proj_total.toFixed(1)} goals` : `${Math.round(g.proj_total)} pts`]];
   return T.map(([a, b], i) => kpanel(x + i * (tw + 16), y, tw, 120) + `<text x="${x + i * (tw + 16) + 24}" y="${y + 42}" font-size="20" font-weight="600" fill="${KC.quiet}">${a}</text><text x="${x + i * (tw + 16) + 24}" y="${y + 92}" font-size="${b.length > 16 ? 30 : 36}" font-weight="700" fill="${KC.ink}">${kx(b)}</text>`).join('');
 }
 function kitLinePanel(g, x, y, w) {
@@ -656,7 +657,7 @@ function kitGameCard(A, sp, g, tall) {
   if (tall) y += 120;
   s += `<text x="${x}" y="${y + (tall ? 76 : 56)}" font-size="${tall ? 36 : 30}" fill="#fff">${kx(kfit(`${g.away_name} at ${g.home_name}`, tall ? 52 : 60))}</text>`;
   y += tall ? 140 : 100; s += kitWin(sp, g, x, y, w);
-  y += tall ? 290 : 256; s += kitTiles(g, x, y, w);
+  y += tall ? 290 : 256; s += kitTiles(g, x, y, w, sp);
   y += tall ? 180 : 146; const [lp, lh] = kitLinePanel(g, x, y, w); s += lp;
   if (tall) { y = Math.max(y + lh + 80, 1560); s += `<rect x="${x}" y="${y}" width="${w}" height="170" rx="26" fill="${KC.ink}"/><text x="${W / 2}" y="${y + 70}" text-anchor="middle" font-size="32" fill="#fff">Full sims, props and parlays</text><text class="o" x="${W / 2}" y="${y + 130}" text-anchor="middle" font-size="52" font-weight="700" fill="${KC.light}">${kx(kitHost())}</text>`; }
   else s += `<rect x="${x}" y="${H - 150}" width="${w}" height="80" rx="20" fill="${KC.ink}"/><text x="${x + 32}" y="${H - 100}" font-size="24" fill="#fff">Every flagged prop logged and graded in public. Started from the betting line.</text>`;
@@ -766,7 +767,7 @@ const kitTrendText = (R, up) => `${up ? 'Heating up' : 'Cooling off'} for the fa
 function kitTexts(sp, g, R, L) {
   const fav = g.p_home >= .5 ? g.home_name : g.away_name, fp = pct(Math.max(g.p_home, 1 - g.p_home)), link = kitLink(sp, g), tail = `\n\nPink Dragon Sports. Research, not betting advice. 21+\n${link}`;
   const line = lineTxt(g), lr = kitLines(g);
-  const game = `${g.away_name} at ${g.home_name}, played out 10,000 times.\n\n${fav} win ${fp} of our sims. Average score: ${g.away} ${Math.round(g.proj_away)}, ${g.home} ${Math.round(g.proj_home)}.` + (line ? `\nThe line: ${line}${g.total != null ? ', total ' + g.total : ''}.` : '') + (lr.length ? `\n${lr.map(([a, b]) => `${a}: ${b}`).join(' · ')}` : '') + tail;
+  const game = `${g.away_name} at ${g.home_name}, played out 10,000 times.\n\n${fav} win ${fp} of our sims. Average score: ${g.away} ${ps(g.proj_away, sp)}, ${g.home} ${ps(g.proj_home, sp)}.` + (line ? `\nThe line: ${line}${g.total != null ? ', total ' + g.total : ''}.` : '') + (lr.length ? `\n${lr.map(([a, b]) => `${a}: ${b}`).join(' · ')}` : '') + tail;
   const props = R && R.length ? `Props to watch: ${g.away} at ${g.home}\n\n` + R.slice(0, 4).map(r => `${r.P.name} ${r.side} ${r.strike} ${LBL[r.st]}: ${pct(r.p)} in our sims (${r.hits}/${r.n} last ${r.n})`).join('\n') + tail : '';
   const parlay = L && L.length ? `Same-game layup: ${g.away} at ${g.home}\n\n` + L.map(l => `• ${sideLbl(l.l, l.s)}`).join('\n') + `\n\nAll ${L.length} hit in ${pct(joint(L))} of our 10,000 sims (fair odds ${amer(joint(L))}).` + tail : '';
   return {game, props, parlay};
@@ -904,7 +905,7 @@ const mlTxt = g => g.home_ml == null || g.away_ml == null ? null : g.home_ml <= 
 const tRow = (sp, g) => { const fav = g.p_home >= .5 ? g.home : g.away, p = Math.max(g.p_home, 1 - g.p_home), started = new Date(g.date) <= new Date();
   return `<button class="tr" data-tsp="${sp}" data-tid="${esc(g.id)}"><span class="tt">${started ? 'Started' : esc(fmtTime(g.date).replace(' ET', ''))}</span>
     <span class="tn"><span class="tsg">${SHORTN[sp]}</span>${g.away_rank ? '<small>#' + esc(g.away_rank) + '</small> ' : ''}${esc(g.away)} <small>at</small> ${g.home_rank ? '<small>#' + esc(g.home_rank) + '</small> ' : ''}${esc(g.home)}<br><small>${esc(g.anchored ? (lineTxt(g) || mlTxt(g) || 'Line set') + (g.total != null ? ' · o/u ' + g.total : '') : 'No line yet')}</small></span>
-    <span class="tq"><b>${esc(fav)} ${pct(p)}</b>${Math.round(g.proj_away)}–${Math.round(g.proj_home)}</span></button>`; };
+    <span class="tq"><b>${esc(fav)} ${pct(p)}</b>${ps(g.proj_away, sp)}–${ps(g.proj_home, sp)}</span></button>`; };
 let tFilter = 'all', tAllCbb = false;
 function renderToday() {
   const t = etDay(new Date()), now = new Date();
@@ -945,8 +946,8 @@ function slate() {
   G.forEach((g, i) => { if (!upNow(g)) return; const day = fmtDay(g.date); if (day !== last) { o += `<div class="day">${esc(day)}</div>`; last = day; }
     const gap = gapOf(g), fav = g.p_home >= .5 ? g.home : g.away;
     o += `<button class="g" data-i="${i}" aria-current="${sel === g}">
-      <div class="row"><span class="tm">${g.away_rank ? '<span class="rec">#' + esc(g.away_rank) + '</span> ' : ''}${chip(g.away)} <span class="rec">${esc(g.away_rec || '')}</span></span><span class="sc">${Math.round(g.proj_away)}</span></div>
-      <div class="row"><span class="tm">${g.home_rank ? '<span class="rec">#' + esc(g.home_rank) + '</span> ' : ''}${chip(g.home)} <span class="rec">${esc(g.home_rec || '')}</span></span><span class="sc">${Math.round(g.proj_home)}</span></div>
+      <div class="row"><span class="tm">${g.away_rank ? '<span class="rec">#' + esc(g.away_rank) + '</span> ' : ''}${chip(g.away)} <span class="rec">${esc(g.away_rec || '')}</span></span><span class="sc">${ps(g.proj_away, sport)}</span></div>
+      <div class="row"><span class="tm">${g.home_rank ? '<span class="rec">#' + esc(g.home_rank) + '</span> ' : ''}${chip(g.home)} <span class="rec">${esc(g.home_rec || '')}</span></span><span class="sc">${ps(g.proj_home, sport)}</span></div>
       ${g.note ? `<div class="meta">${esc(g.note)}</div>` : ''}
       <div class="split" style="height:7px;margin:0"><i style="width:${(1 - g.p_home) * 100}%;background:var(--away)"></i><i style="width:${g.p_home * 100}%;background:var(--home)"></i></div>
       <div class="foot"><span>${esc(fmtTime(g.date))}</span><span>${esc(fav)} ${pct(Math.max(g.p_home, 1 - g.p_home))}</span><span>${g.anchored ? esc(lineTxt(g) || 'Line set') : 'No line yet'}</span></div></button>`; });
