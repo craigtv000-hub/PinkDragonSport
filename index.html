@@ -182,6 +182,9 @@ footer{border-top:1px solid var(--rule)}
 .gtabs button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 .mt{display:grid;grid-template-columns:1fr auto auto;gap:8px 16px;font-size:15px;margin-top:12px}.mt .h{font-weight:700;color:var(--muted);font-size:13px}
 .gp{display:grid;grid-template-columns:1fr auto auto;gap:4px 14px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:15px;align-items:center}
+.kitg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:12px}
+.kit{margin:0;border:1px solid var(--rule);border-radius:14px;background:var(--card);padding:10px}.kit img{width:100%;border-radius:8px;display:block}
+.kit figcaption{margin-top:8px;font-size:15px}
 html.web .needs-claude{display:none!important}
 </style>
 </head>
@@ -556,6 +559,162 @@ function side() {
   $('side2').innerHTML = `${r ? `<div class="kv2" style="margin-top:12px">${r}</div>` : ''}<div class="lineup">${lineupRows(g)}</div>${g.anchored ? own : ''}`;
   gameTabs();
 }
+/* ---------- share kit: four images for any game, drawn in the browser ---------- */
+const KIT = {f: null};
+const b64 = buf => { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+async function kitAssets() {
+  if (KIT.f) return KIT.f;
+  const get = async (p, type) => 'data:' + type + ';base64,' + b64(await fetch(p).then(r => r.arrayBuffer()));
+  const [inter, outfit, mark, word] = await Promise.all([get('brand/fonts/inter-kit.woff2', 'font/woff2'), get('brand/fonts/outfit-kit.woff2', 'font/woff2'), get('brand/mark.png', 'image/png'), get('brand/wordmark.png', 'image/png')]);
+  return KIT.f = {inter, outfit, mark, word};
+}
+const kx = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const kfit = (s, n) => { s = String(s ?? ''); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
+const KIT_HOME = 'pinkdragonai.co';
+const kitHost = () => { try { const x = new URL(siteBase()).host; return !x || /github\.io$|localhost|127\.0\.0\.1|claude/.test(x) ? KIT_HOME : x; } catch (e) { return KIT_HOME; } };
+const kitLink = (sp, g) => 'https://' + kitHost() + '/#' + gslug(sp, g);
+const KC = {pink: '#ee1173', ink: '#22101a', quiet: '#6e5a66', soft: '#a68a99', accent: '#c8005f', rule: '#f3dde8', over: '#0a7a3d', under: '#6b2fa3', light: '#ff8cc4'};
+const kday = d => new Date(d).toLocaleDateString('en-US', {timeZone: TZ, weekday: 'short'}) + ' ' + fmtTime(d);
+function kitFrame(A, W, H, sp, g, body) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+<defs><style>@font-face{font-family:KI;src:url(${A.inter}) format('woff2');font-weight:100 900}@font-face{font-family:KO;src:url(${A.outfit}) format('woff2');font-weight:100 900}
+text{font-family:KI,Inter,Arial,sans-serif}.o{font-family:KO,Outfit,Arial,sans-serif}<\/style></defs>
+<rect width="${W}" height="${H}" fill="${KC.pink}"/>
+<image href="${A.mark}" xlink:href="${A.mark}" x="56" y="44" width="80" height="92"/><image href="${A.word}" xlink:href="${A.word}" x="146" y="64" width="243" height="54"/>
+<rect x="${W - 56 - 430}" y="66" width="430" height="52" rx="26" fill="${KC.ink}"/>
+<text x="${W - 56 - 215}" y="100" text-anchor="middle" font-size="22" font-weight="600" fill="#fff">${kx(`Sims · ${SNAME[sp].toUpperCase()} · ${kday(g.date)}`)}</text>
+${body}
+<text x="56" y="${H - 40}" font-size="20" fill="#fff" opacity=".9">Research, not betting advice. 21+</text>
+<text x="${W - 56}" y="${H - 40}" text-anchor="end" font-size="22" font-weight="700" fill="#fff">${kx(kitHost())}</text></svg>`;
+}
+const kpanel = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="26" fill="#fff"/>`;
+const kcolor = (sp, ab, alt) => { const t = (D.sports[sp].teams || {})[ab] || {}; return (alt ? t.alt : t.color) || (alt ? '#999' : KC.ink); };
+function kitLines(g) {
+  const r = [], line = lineTxt(g);
+  if (g.spread != null && g.p_home_cover != null) r.push([`${line} covers`, pct(g.spread <= 0 ? g.p_home_cover : 1 - g.p_home_cover)]);
+  if (g.total != null && g.p_over != null) r.push([`Over ${g.total}`, pct(g.p_over)]);
+  if (g.p_ot) r.push(['Goes to overtime', pct(g.p_ot)]);
+  return r;
+}
+function kitWin(sp, g, x, y, w) {
+  const pa = 1 - g.p_home, ca = kcolor(sp, g.away), ch = kcolor(sp, g.home), same = ca.toLowerCase() === ch.toLowerCase();
+  return kpanel(x, y, w, 230) + `<text x="${x + 40}" y="${y + 70}" font-size="44" font-weight="700" fill="${KC.ink}">${kx(g.away)}</text>
+<text x="${x + w - 40}" y="${y + 70}" text-anchor="end" font-size="44" font-weight="700" fill="${KC.ink}">${kx(g.home)}</text>
+<text class="o" x="${x + 40}" y="${y + 160}" font-size="104" font-weight="700" fill="${KC.ink}">${pct(pa)}</text>
+<text class="o" x="${x + w - 40}" y="${y + 160}" text-anchor="end" font-size="104" font-weight="700" fill="${KC.ink}">${pct(g.p_home)}</text>
+<rect x="${x + 40}" y="${y + 186}" width="${(w - 80) * pa}" height="22" rx="11" fill="${ca}"/><rect x="${x + 40 + (w - 80) * pa}" y="${y + 186}" width="${(w - 80) * g.p_home}" height="22" rx="11" fill="${same ? kcolor(sp, g.home, true) : ch}"/>`;
+}
+function kitTiles(g, x, y, w) {
+  const tw = (w - 32) / 3, fav = g.margin >= 0 ? g.home : g.away;
+  const T = [['Average score', `${g.away} ${Math.round(g.proj_away)} – ${Math.round(g.proj_home)} ${g.home}`], ['Typical margin', `${fav} by ${Math.max(1, Math.round(Math.abs(g.margin)))}`], ['Typical total', `${Math.round(g.proj_total)} pts`]];
+  return T.map(([a, b], i) => kpanel(x + i * (tw + 16), y, tw, 120) + `<text x="${x + i * (tw + 16) + 24}" y="${y + 42}" font-size="20" font-weight="600" fill="${KC.quiet}">${a}</text><text x="${x + i * (tw + 16) + 24}" y="${y + 92}" font-size="${b.length > 16 ? 30 : 36}" font-weight="700" fill="${KC.ink}">${kx(b)}</text>`).join('');
+}
+function kitLinePanel(g, x, y, w) {
+  const R = kitLines(g); if (!R.length) R.push(['Betting line', 'not posted yet']);
+  const h = 70 + R.length * 86;
+  return [kpanel(x, y, w, h) + `<text x="${x + 40}" y="${y + 50}" font-size="20" font-weight="600" fill="${KC.quiet}">The line</text><text x="${x + w - 40}" y="${y + 50}" text-anchor="end" font-size="20" font-weight="600" fill="${KC.quiet}">In our sims</text>` +
+    R.map(([a, b], i) => `<line x1="${x + 40}" x2="${x + w - 40}" y1="${y + 72 + i * 86}" y2="${y + 72 + i * 86}" stroke="${KC.rule}" stroke-width="2"/><text class="o" x="${x + 40}" y="${y + 128 + i * 86}" font-size="38" font-weight="700" fill="${KC.ink}">${kx(a)}</text><text class="o" x="${x + w - 40}" y="${y + 128 + i * 86}" text-anchor="end" font-size="44" font-weight="700" fill="${KC.accent}">${kx(b)}</text>`).join(''), h];
+}
+function kitTitle(x, y, a, b, size) { return `<text class="o" x="${x}" y="${y}" font-size="${size}" font-weight="800" fill="#fff" letter-spacing="-2">${kx(a)} <tspan fill="${KC.ink}">${kx(b)}</tspan></text>`; }
+function kitGameCard(A, sp, g, tall) {
+  const W = 1080, H = tall ? 1920 : 1350, x = 56, w = W - 112;
+  let y = tall ? 330 : 230, s = tall
+    ? `<text class="o" x="${x}" y="${y}" font-size="120" font-weight="800" fill="#fff" letter-spacing="-3">10,000 sims</text><text class="o" x="${x}" y="${y + 120}" font-size="120" font-weight="800" fill="${KC.ink}" letter-spacing="-3">of this game</text>`
+    : kitTitle(x, y, '10,000 sims', 'of this game', 84);
+  if (tall) y += 120;
+  s += `<text x="${x}" y="${y + (tall ? 76 : 56)}" font-size="${tall ? 36 : 30}" fill="#fff">${kx(kfit(`${g.away_name} at ${g.home_name}`, tall ? 52 : 60))}</text>`;
+  y += tall ? 140 : 100; s += kitWin(sp, g, x, y, w);
+  y += tall ? 290 : 256; s += kitTiles(g, x, y, w);
+  y += tall ? 180 : 146; const [lp, lh] = kitLinePanel(g, x, y, w); s += lp;
+  if (tall) { y = Math.max(y + lh + 80, 1560); s += `<rect x="${x}" y="${y}" width="${w}" height="170" rx="26" fill="${KC.ink}"/><text x="${W / 2}" y="${y + 70}" text-anchor="middle" font-size="32" fill="#fff">Full sims, props and parlays</text><text class="o" x="${W / 2}" y="${y + 130}" text-anchor="middle" font-size="52" font-weight="700" fill="${KC.light}">${kx(kitHost())}</text>`; }
+  else s += `<rect x="${x}" y="${H - 150}" width="${w}" height="80" rx="20" fill="${KC.ink}"/><text x="${x + 32}" y="${H - 100}" font-size="24" fill="#fff">Every pick logged and graded in public. Started from the betting line.</text>`;
+  return kitFrame(A, W, H, sp, g, s);
+}
+function kitPropRows(d, g) {
+  const PL = d.players.filter(P => P.gid === g.id), rows = [];
+  for (const P of PL) for (const [st, ML] of Object.entries(P.markets || {})) { if (!LBL[st]) continue;
+    const ms = ML.filter(m => m.mid != null); if (!ms.length) continue;
+    const m = ms.reduce((a, b) => Math.abs(b.mid - .5) < Math.abs(a.mid - .5) ? b : a), k = d.picks.find(p => p.pid === P.pid && p.stat === st);
+    const side = k ? k.side : 'over', strike = k ? k.strike : m.strike, L = P.log.filter(z => z[st] != null).slice(-10);
+    rows.push({P, st, side, strike, pick: !!k, p: k ? k.p : (m.p_adj ?? m.p), price: k ? k.price : m.yes_ask, hits: L.filter(z => side === 'over' ? z[st] > strike : z[st] < strike).length, n: L.length, proj: (P.proj[st] || {}).mean || 0}); }
+  const MAIN = {nba: ['PTS'], nfl: ['PYD', 'RYD', 'RECYD'], nhl: ['SOG', 'PTS', 'G']}[d.sport || sport] || ['PTS'];
+  const picks = rows.filter(r => r.pick), seen = new Set(picks.map(r => r.P.pid)), out = [...picks];
+  for (const r of rows.filter(r => !r.pick && MAIN.includes(r.st)).sort((a, b) => MAIN.indexOf(a.st) - MAIN.indexOf(b.st) || b.proj - a.proj)) if (!seen.has(r.P.pid)) { seen.add(r.P.pid); out.push(r); }
+  return out.slice(0, 6);
+}
+function kitPropsCard(A, sp, g, R) {
+  const W = 1080, H = 1350, x = 56, w = W - 112; let s = kitTitle(x, 230, 'Props', 'to watch', 84);
+  s += `<text x="${x}" y="286" font-size="30" fill="#fff">${kx(kfit(`${g.away_name} at ${g.home_name}`, 60))}</text>`;
+  const y0 = 330, rh = 128, h = 80 + R.length * rh; s += kpanel(x, y0, w, h);
+  s += `<text x="${x + 40}" y="${y0 + 52}" font-size="20" font-weight="600" fill="${KC.quiet}">Player and line · last 10 games</text><text x="${x + w - 230}" y="${y0 + 52}" text-anchor="end" font-size="20" font-weight="600" fill="${KC.quiet}">Our chance</text><text x="${x + w - 40}" y="${y0 + 52}" text-anchor="end" font-size="20" font-weight="600" fill="${KC.quiet}">Price</text>`;
+  R.forEach((r, i) => { const yy = y0 + 76 + i * rh;
+    s += `<line x1="${x + 40}" x2="${x + w - 40}" y1="${yy}" y2="${yy}" stroke="${KC.rule}" stroke-width="2"/>
+<text class="o" x="${x + 40}" y="${yy + 54}" font-size="38" font-weight="700" fill="${KC.ink}">${kx(kfit(r.P.name, 22))}${r.pick ? ' ★' : ''}</text>
+<text x="${x + 40}" y="${yy + 96}" font-size="24" font-weight="700" fill="${r.side === 'over' ? KC.over : KC.under}">${kx(`${r.side.toUpperCase()} ${r.strike} ${LBL[r.st].toUpperCase()}`)}<tspan fill="${KC.quiet}" font-weight="500">  ·  ${r.hits}/${r.n}</tspan></text>
+<text class="o" x="${x + w - 230}" y="${yy + 80}" text-anchor="end" font-size="52" font-weight="700" fill="${KC.accent}">${pct(r.p)}</text>
+<text class="o" x="${x + w - 40}" y="${yy + 80}" text-anchor="end" font-size="38" font-weight="700" fill="${KC.ink}">${r.price != null ? Math.round(r.price * 100) + '¢' : '—'}</text>`; });
+  s += `<rect x="${x}" y="${H - 150}" width="${w}" height="80" rx="20" fill="${KC.ink}"/><text x="${x + 32}" y="${H - 100}" font-size="24" fill="#fff">★ = worth a look: our chance beats the price after fees. 10,000 sims.</text>`;
+  return kitFrame(A, W, H, sp, g, s);
+}
+function kitParlayCard(A, sp, g, L) {
+  const W = 1080, H = 1350, x = 56, w = W - 112, jp = joint(L); let s = kitTitle(x, 230, 'Same-game', 'layup', 84);
+  s += `<text x="${x}" y="286" font-size="30" fill="#fff">${kx(kfit(`${g.away_name} at ${g.home_name}`, 60))}</text>`;
+  const y0 = 330, rh = 104, h = 60 + L.length * rh; s += kpanel(x, y0, w, h);
+  L.forEach((l, i) => { const yy = y0 + 30 + i * rh; s += (i ? `<line x1="${x + 40}" x2="${x + w - 40}" y1="${yy}" y2="${yy}" stroke="${KC.rule}" stroke-width="2"/>` : '') +
+    `<text class="o" x="${x + 40}" y="${yy + 66}" font-size="36" font-weight="700" fill="${KC.ink}">${kx(kfit(sideLbl(l.l, l.s), 40))}</text><text class="o" x="${x + w - 40}" y="${yy + 66}" text-anchor="end" font-size="40" font-weight="700" fill="${KC.accent}">${pct(sideP(l.l, l.s))}</text>`; });
+  const y1 = y0 + h + 30; s += `<rect x="${x}" y="${y1}" width="${w}" height="230" rx="26" fill="${KC.ink}"/>
+<text class="o" x="${x + 48}" y="${y1 + 130}" font-size="120" font-weight="800" fill="${KC.light}">${pct(jp)}</text>
+<text x="${x + 48}" y="${y1 + 190}" font-size="28" fill="#fff">all ${L.length} legs hit in our 10,000 sims</text>
+<text x="${x + w - 48}" y="${y1 + 110}" text-anchor="end" font-size="24" fill="${KC.soft}">Fair odds</text><text class="o" x="${x + w - 48}" y="${y1 + 170}" text-anchor="end" font-size="64" font-weight="700" fill="#fff">${kx(amer(jp))}</text>`;
+  s += `<text x="${x}" y="${H - 110}" font-size="24" fill="#fff">Legs that move together are priced together. A book will usually pay less than fair.</text>`;
+  return kitFrame(A, W, H, sp, g, s);
+}
+function kitTexts(sp, g, R, L) {
+  const fav = g.p_home >= .5 ? g.home_name : g.away_name, fp = pct(Math.max(g.p_home, 1 - g.p_home)), link = kitLink(sp, g), tail = `\n\nPink Dragon Sports. Research, not betting advice. 21+\n${link}`;
+  const line = lineTxt(g), lr = kitLines(g);
+  const game = `${g.away_name} at ${g.home_name}, played out 10,000 times.\n\n${fav} win ${fp} of our sims. Average score: ${g.away} ${Math.round(g.proj_away)}, ${g.home} ${Math.round(g.proj_home)}.` + (line ? `\nThe line: ${line}${g.total != null ? ', total ' + g.total : ''}.` : '') + (lr.length ? `\n${lr.map(([a, b]) => `${a}: ${b}`).join(' · ')}` : '') + tail;
+  const props = R && R.length ? `Props to watch: ${g.away} at ${g.home}\n\n` + R.slice(0, 4).map(r => `${r.P.name} ${r.side} ${r.strike} ${LBL[r.st]}: ${pct(r.p)} in our sims (${r.hits}/${r.n} last ${r.n})`).join('\n') + tail : '';
+  const parlay = L && L.length ? `Same-game layup: ${g.away} at ${g.home}\n\n` + L.map(l => `• ${sideLbl(l.l, l.s)}`).join('\n') + `\n\nAll ${L.length} hit in ${pct(joint(L))} of our 10,000 sims (fair odds ${amer(joint(L))}).` + tail : '';
+  return {game, props, parlay};
+}
+async function svgPng(svg, w, h) {
+  const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  await img.decode(); await new Promise(r => setTimeout(r, 60));
+  const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0);
+  return await new Promise(r => c.toBlob(r, 'image/png'));
+}
+async function kitSave(item, btn) {
+  try {
+    const blob = await svgPng(item.svg, item.w, item.h), name = `pinkdragon-${item.slug}-${item.kind}.png`;
+    if (dl) { await dl.save({filename: name, data: blob}); btn.textContent = 'Saved'; return; }
+    const file = new File([blob], name, {type: 'image/png'});
+    if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file]}); btn.textContent = 'Shared'; return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); btn.textContent = 'Saved';
+  } catch (x) { if (x && x.name === 'AbortError') return; btn.textContent = 'Could not save'; }
+}
+let KITS = [];
+async function renderKit(box, sp, g) {
+  if (!g) { box.innerHTML = ''; return; }
+  box.innerHTML = '<p class="note" style="margin-top:12px">Drawing this game’s images…</p>';
+  const A = await kitAssets(), slug = gslug(sp, g), S = D.sports[sp], items = [];
+  let R = [], L = null;
+  if (!S.no_props) { try { const d = await props(sp); d.sport = sp; R = kitPropRows(d, g); } catch (x) {} }
+  try { const d = await pz(sp), pg = d.games.find(x => x.gid === g.id); if (pg && new Date(g.date) > new Date()) { const C = layupCands([pg]); L = C.length >= 3 ? bestCombo(C, Math.min(4, C.length), joint) : null; } } catch (x) {}
+  const T = kitTexts(sp, g, R, L);
+  items.push({kind: 'feed', label: 'Feed post (4:5)', w: 1080, h: 1350, svg: kitGameCard(A, sp, g, false), text: T.game});
+  items.push({kind: 'story', label: 'Story (9:16)', w: 1080, h: 1920, svg: kitGameCard(A, sp, g, true), text: T.game});
+  if (R.length) items.push({kind: 'props', label: 'Props card', w: 1080, h: 1350, svg: kitPropsCard(A, sp, g, R), text: T.props});
+  if (L) items.push({kind: 'parlay', label: 'Parlay card', w: 1080, h: 1350, svg: kitParlayCard(A, sp, g, L), text: T.parlay});
+  items.forEach(it => it.slug = slug); KITS = items;
+  const missing = [!R.length && !S.no_props ? 'props card' : '', S.no_props ? '' : '', !L ? 'parlay card' : ''].filter(Boolean);
+  box.innerHTML = `<div class="kitg">${items.map((it, i) => `<figure class="kit"><img alt="${esc(it.label)} for ${esc(g.away)} at ${esc(g.home)}" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(it.svg)}">
+      <figcaption><b>${esc(it.label)}</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn ghost" type="button" data-ks="${i}">Save image</button><button class="btn ghost" type="button" data-kc="${i}">Copy post text</button></div>
+      <details style="margin-top:6px"><summary class="meta">Post text</summary><p style="white-space:pre-wrap;font-size:14px;margin:6px 0">${esc(it.text)}</p></details></figcaption></figure>`).join('')}</div>` +
+    (missing.length ? `<p class="note">${S.no_props ? 'College games have no player props, so no props card.' : ''} ${missing.length ? 'The ' + missing.join(' and ') + ' show up once this game’s props are priced, usually the day of the game.' : ''}</p>` : (S.no_props ? '<p class="note">College games have no player props, so no props card.</p>' : ''));
+  box.querySelectorAll('[data-ks]').forEach(b => b.onclick = () => { b.textContent = 'Saving…'; kitSave(KITS[+b.dataset.ks], b); });
+  box.querySelectorAll('[data-kc]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(KITS[+b.dataset.kc].text); b.textContent = 'Copied'; } catch (x) { b.textContent = 'Open “Post text” to copy'; } });
+}
+
 /* ---------- one game, everything about it ---------- */
 let gTab = 'sims';
 const GT = [['sims', 'Sims'], ['matchup', 'Matchup'], ['props', 'Props'], ['fantasy', 'Fantasy'], ['parlay', 'Parlay'], ['share', 'Share']];
@@ -581,16 +740,7 @@ async function gameSection() {
       <h3 style="margin-top:16px">Lineups and injuries</h3><div class="lineup">${lineupRows(g)}</div>`;
     return;
   }
-  if (gTab === 'share') {
-    const m = shareM.find(x => x.slug === gslug(sport, g));
-    if (!m) { box.innerHTML = later('No share card for this game yet. Cards are made for upcoming NFL, NBA and NHL games at each refresh.'); return; }
-    const src = m.file;
-    box.innerHTML = `<img src="${esc(src)}" alt="${esc(m.title)}" style="width:100%;max-width:520px;border-radius:12px;margin-top:12px;display:block">
-      <p style="white-space:pre-wrap;font-size:14px;margin:10px 0">${esc(postText(m))}</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" type="button" id="gcp">Copy post text</button><a class="btn ghost" href="${esc(src)}" download target="_blank" rel="noopener">Save image</a></div>`;
-    $('gcp').onclick = async () => { try { await navigator.clipboard.writeText(postText(m)); $('gcp').textContent = 'Copied'; } catch (x) { $('gcp').textContent = 'Select the text above to copy'; } };
-    return;
-  }
+  if (gTab === 'share') { renderKit(box, sport, g); return; }
   if (gTab === 'parlay') {
     const d = await pz(sport), pg = d.games.find(x => x.gid === g.id);
     if (!pg || new Date(g.date) <= new Date()) { box.innerHTML = later('Same-game parlays show up once this game’s props are priced, usually the day of the game.'); return; }
@@ -1267,15 +1417,15 @@ function renderShare() {
   $('siteurl').value = siteBase();
   const capBox = m => m.caption ? `<details><summary class="meta" style="cursor:pointer">Post text</summary><p style="white-space:pre-wrap;font-size:14px;margin:6px 0">${esc(postText(m))}</p><button class="btn ghost" type="button" data-cp="${esc(m.file)}" style="min-height:36px;padding:0 12px;font-size:14px">Copy text</button></details>` : '';
   const png = m => /\.png(\?|$)/.test(m.file);
-  const games = shareM.filter(m => png(m) && m.sport === sport && m.game);
-  const items = [...shareM.filter(m => png(m) && m.sport === sport && !m.game), ...games.filter(m => m.featured), ...shareM.filter(m => png(m) && m.sport === 'all')];
-  if (!games.includes(shareGame)) shareGame = games.find(m => !m.featured) || games[0] || null;
-  $('gpick').innerHTML = games.length ? `<h2 style="margin-top:28px">Every game</h2><p class="note">A card for every upcoming ${esc(SNAME[sport])} game. Pick one.</p>
-    <select id="gsel" aria-label="Game" style="font:500 16px Inter,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink);max-width:100%">${games.map((m, i) => `<option value="${i}" ${m === shareGame ? 'selected' : ''}>${esc(m.game)} · ${esc(m.when || '')}</option>`).join('')}</select>
-    <div class="gallery" id="gallery2" style="margin-top:12px"></div>` : '';
+  const now = new Date(), games = D.sports[sport].games.filter(g => new Date(g.date) > now);
+  const items = [...shareM.filter(m => png(m) && m.sport === sport && !m.game), ...shareM.filter(m => png(m) && m.sport === 'all')];
+  if (!games.includes(shareGame)) shareGame = games[0] || null;
+  $('gpick').innerHTML = games.length ? `<h2 style="margin-top:28px">Every game: the full set</h2><p class="note">Pick a game for its feed post, story, props card and parlay card, drawn from the latest numbers. Save each image and copy its post text.</p>
+    <select id="gsel" aria-label="Game" style="font:500 16px Inter,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink);max-width:100%">${games.map((g, i) => `<option value="${i}" ${g === shareGame ? 'selected' : ''}>${esc(g.away)} @ ${esc(g.home)} · ${esc(fmtDay(g.date).split(',')[0])} ${esc(fmtTime(g.date))}</option>`).join('')}</select>
+    <div id="gallery2" style="margin-top:12px"></div>` : `<p class="note" style="margin-top:20px">No upcoming ${esc(SNAME[sport])} games right now.</p>`;
   const fig = m => `<figure><img src="${esc(m.file)}" alt="${esc(m.title)}" loading="lazy">${capBox(m)}<figcaption><span>${esc(m.title)}</span>${dl ? `<button class="btn ghost" data-dl="${esc(m.file)}" style="min-height:38px;padding:0 12px;font-size:14px">Save</button>` : `<a href="${esc(m.file)}" download class="btn ghost" style="min-height:38px;padding:0 12px;font-size:14px;display:inline-flex;align-items:center;text-decoration:none">Open</a>`}</figcaption></figure>`;
   $('gallery').innerHTML = items.map(fig).join('');
-  if (shareGame) { $('gallery2').innerHTML = fig(shareGame); $('gsel').onchange = e => { shareGame = games[+e.target.value]; $('gallery2').innerHTML = fig(shareGame); }; }
+  if (shareGame) { renderKit($('gallery2'), sport, shareGame); $('gsel').onchange = e => { shareGame = games[+e.target.value]; renderKit($('gallery2'), sport, shareGame); }; }
   const V = shareM.filter(m => /\.mp4(\?|$)/.test(m.file)), mine = V.filter(m => m.sport === sport), show = mine.length ? mine : V;
   $('vids').innerHTML = show.map(v => `<div class="panel" style="margin-top:12px"><h3 style="margin-bottom:10px">${esc(v.title)}</h3><video controls playsinline preload="metadata" src="${esc(v.file)}"></video><p class="note">${esc(v.note || '')}</p>${capBox(v)}</div>`).join('') || '<p class="note">No replay today for this sport.</p>';
 }
