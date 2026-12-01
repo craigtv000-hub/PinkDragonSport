@@ -859,14 +859,16 @@ const SHORTN = {nfl: 'NFL', nba: 'NBA', nhl: 'NHL', ncaaf: 'CFB', ncaab: 'CBB'};
 $('v-today').addEventListener('click', e => {
   const f2 = e.target.closest('[data-tf]'); if (f2) { tFilter = f2.dataset.tf; renderToday(); return; }
   if (e.target.closest('[data-tcbb]')) { tAllCbb = true; renderToday(); return; }
-  const a = e.target.closest('[data-tall]'); if (a) { e.preventDefault(); sport = a.dataset.tall; sel = null; view = 'games'; location.hash = 'games'; render(); window.scrollTo(0, 0); return; }
+  const a = e.target.closest('[data-tall]'); if (a) { e.preventDefault(); sport = a.dataset.tall; sportPicked = true; sel = null; view = 'games'; location.hash = 'games'; render(); window.scrollTo(0, 0); return; }
   const b = e.target.closest('[data-tsp]'); if (!b) return; const sp = b.dataset.tsp, g = D.sports[sp].games.find(x => String(x.id) === b.dataset.tid); if (!g) return;
   sport = sp; sel = g; gTab = 'sims'; view = 'games'; location.hash = gslug(sp, g); window.scrollTo(0, 0);
 });
 
+const todayET = () => etDay(Date.now());
+const upNow = g => etDay(g.date) >= todayET();
 function slate() {
   const G = D.sports[sport].games; let last = '', o = '';
-  G.forEach((g, i) => { const day = fmtDay(g.date); if (day !== last) { o += `<div class="day">${esc(day)}</div>`; last = day; }
+  G.forEach((g, i) => { if (!upNow(g)) return; const day = fmtDay(g.date); if (day !== last) { o += `<div class="day">${esc(day)}</div>`; last = day; }
     const gap = gapOf(g), fav = g.p_home >= .5 ? g.home : g.away;
     o += `<button class="g" data-i="${i}" aria-current="${sel === g}">
       <div class="row"><span class="tm">${g.away_rank ? '<span class="rec">#' + esc(g.away_rank) + '</span> ' : ''}${chip(g.away)} <span class="rec">${esc(g.away_rec || '')}</span></span><span class="sc">${Math.round(g.proj_away)}</span></div>
@@ -1551,7 +1553,9 @@ function renderRecord() {
 }
 
 /* ---------- shell ---------- */
+let sportPicked = false;
 async function render() {
+  if (view === 'games' && !sel && !sportPicked && D) { const has = k => D.sports[k] && D.sports[k].games.some(g => etDay(g.date) === todayET()); if (!has(sport)) { const k = TORDER.find(has); if (k) sport = k; } }
   ['nfl', 'nba', 'nhl', 'ncaaf', 'ncaab'].forEach(k => { const b = $('t-' + k); if (b) { b.setAttribute('aria-pressed', k === sport); b.style.display = D.sports[k] ? '' : 'none'; } });
   document.querySelectorAll('nav a').forEach(a => a.setAttribute('aria-current', a.dataset.v === view ? 'page' : 'false'));
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + view));
@@ -1559,7 +1563,7 @@ async function render() {
   $('sub').textContent = `${G.length} ${SNAME[sport]} games, each played out ${D.n_sims.toLocaleString()} times${S.no_props ? '' : ' · ' + S.n_picks + (S.n_picks === 1 ? ' prop' : ' props') + ' worth a look'}.`;
   document.querySelector('.pills').style.display = view === 'today' ? 'none' : '';
   if (view === 'today') { renderToday(); $('sub').textContent = 'Today across every sport: every game played out 10,000 times.'; }
-  if (view === 'games') { if (!sel || !G.includes(sel)) sel = G.find(g => g.anchored && new Date(g.date) > new Date()) || G[0] || null; side(); drawHist(); slate(); }
+  if (view === 'games') { if (!sel || !G.includes(sel)) sel = G.find(g => upNow(g) && new Date(g.date) > new Date()) || G.find(upNow) || G[0] || null; side(); drawHist(); slate(); }
   $('prmode').hidden = !!S.no_props; if (S.no_props) { $('trade').hidden = true; $('waiver').hidden = true; } if (S.no_props && view === 'props') { $('hits').hidden = true; $('prpicks').hidden = false; }
   if (S.no_props && ['props', 'players', 'fantasy'].includes(view)) { noProps({props: 'plist', players: 'plnames', fantasy: 'frank'}[view]); $({props: 'pdetail', players: 'pl', fantasy: 'fcmp'}[view]).innerHTML = ''; return; }
   if (view === 'props') await renderProps();
@@ -1577,7 +1581,7 @@ const gameLink = (sp, g) => siteBase() ? siteBase() + '#' + gslug(sp, g) : '';
 function route() { const h = location.hash.slice(1);
   const m = /^(nfl|nba|nhl|ncaab|ncaaf)-(.+)$/.exec(h);
   if (m && D && D.sports[m[1]]) { sport = m[1]; view = 'games'; sel = D.sports[sport].games.find(g => gslug(sport, g) === h) || null; render(); window.scrollTo(0, 0); return; } if (['today', 'welcome', 'terms', 'games', 'props', 'parlay', 'fantasy', 'players', 'ask', 'share', 'record', 'more'].includes(h)) view = h; else if (D && D.sports[h]) sport = h; render(); }
-document.querySelector('.pills').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; sport = b.dataset.s; sel = pickSel = plSel = plStat = pzGame = null; slip = []; fCmp = []; fFmt = fDay = null; fPos = 'All'; try { localStorage.setItem('sb-sport', sport); } catch (x) {} render(); });
+document.querySelector('.pills').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; sport = b.dataset.s; sportPicked = true; sel = pickSel = plSel = plStat = pzGame = null; slip = []; fCmp = []; fFmt = fDay = null; fPos = 'All'; try { localStorage.setItem('sb-sport', sport); } catch (x) {} render(); });
 addEventListener('hashchange', route);
 $('siteurl-go').addEventListener('click', () => { let v = $('siteurl').value.trim(); if (v && !/^https?:\/\//.test(v)) v = 'https://' + v; try { localStorage.setItem('pd-site', v); } catch (x) {} renderShare(); $('siteurl-go').textContent = 'Saved'; });
 
