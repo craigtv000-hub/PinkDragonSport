@@ -532,7 +532,11 @@ const moveTxt = g => { const m = moveOf(g), out = [];
   return out.join(' · '); };
 const fairTxt = g => { const f = half(-g.margin); return f === 0 ? 'Pick' : f < 0 ? `${g.home} ${sgn(f)}` : `${g.away} ${sgn(-f)}`; };
 const gapOf = g => g.mkt_p_home == null ? 0 : g.p_home - g.mkt_p_home;
-async function props(sp) { if (!PR[sp]) PR[sp] = await fetch(`props_${sp}.json`).then(r => r.json()); return PR[sp]; }
+/* hide anything from games that have already started (the data can be up to a few hours old) */
+const gameUp = (sp, gid) => { const g = ((D.sports[sp] || {}).games || []).find(x => String(x.id) === String(gid)); return !!g && new Date(g.date) > new Date(); };
+async function props(sp) { if (!PR[sp]) { const d = await fetch(`props_${sp}.json`).then(r => r.json());
+  d.players = d.players.filter(P => gameUp(sp, P.gid)); const live = new Set(d.players.map(P => P.pid));
+  d.picks = d.picks.filter(k => live.has(k.pid)); if (D.sports[sp]) D.sports[sp].n_picks = d.picks.length; PR[sp] = d; } return PR[sp]; }
 
 /* ---------- games ---------- */
 function drawHist() {
@@ -1043,7 +1047,7 @@ async function renderProps() {
 /* ---------- parlays ---------- */
 const PZ = {}, POP = new Uint8Array(256).map((_, i) => { let c = 0, x = i; while (x) { c += x & 1; x >>= 1; } return c; });
 let pzGame = null, slip = [], bLegs = 3, bStyle = 'safe', bScope = 'all';
-async function pz(sp) { if (!PZ[sp]) { PZ[sp] = await fetch(`parlay_${sp}.json`).then(r => r.json()); PZ[sp].games.forEach(g => g.legs.forEach(l => { l.sp = sp; const b = atob(l.bits), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); l.u = u; l.gid = g.gid; l.game = g; })); } return PZ[sp]; }
+async function pz(sp) { if (!PZ[sp]) { PZ[sp] = await fetch(`parlay_${sp}.json`).then(r => r.json()); PZ[sp].games = PZ[sp].games.filter(g => gameUp(sp, g.gid)); PZ[sp].games.forEach(g => g.legs.forEach(l => { l.sp = sp; const b = atob(l.bits), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); l.u = u; l.gid = g.gid; l.game = g; })); } return PZ[sp]; }
 const sideP = (l, s) => s === 'a' ? l.p : 1 - l.p;
 const sideM = (l, s) => l.mkt == null ? null : s === 'a' ? l.mkt : 1 - l.mkt;
 const sideLbl = (l, s) => s === 'a' ? l.a : l.b;
