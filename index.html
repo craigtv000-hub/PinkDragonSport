@@ -324,12 +324,36 @@ html.web .needs-claude{display:none!important}
   <div class="wrap">
     <h2>More</h2>
     <div class="morel">
+      <a href="#mine"><b>My stuff</b><span>Teams and players you follow, your bets and record, and your Sleeper team.</span></a>
+      <a href="#queue" class="needs-claude"><b>Post queue</b><span>Today's posts in order, ready to save and copy.</span></a>
       <a href="#players"><b>Players</b><span>Look up any player's projections and follow your favorites.</span></a>
       <a href="#share"><b>Share images</b><span>Today's graphics, videos and post text, ready for social.</span></a>
       <a href="#ask" class="needs-claude"><b>Ask</b><span>Ask a question about any game, player or prop.</span></a>
       <a href="#welcome"><b>About</b><span>What Pink Dragon Sports is and how it works.</span></a>
       <a href="#terms"><b>Terms and responsible gaming</b><span>The rules, and where to get help.</span></a>
     </div>
+  </div>
+</section>
+
+<section class="view band" id="v-queue">
+  <div class="wrap">
+    <h2>Today's post queue</h2>
+    <p class="note">Your posts for today, in order. Save the image, copy the text, post, tick "Posted." Times are suggestions (ET). Only you see this page.</p>
+    <div id="qlist"><p class="note">Building today's posts…</p></div>
+  </div>
+</section>
+
+<section class="view band" id="v-mine">
+  <div class="wrap">
+    <h2>My stuff</h2>
+    <p class="note" id="mine-where">Saved on this device.</p>
+    <div class="panel" style="margin-top:12px"><h3>Teams I follow</h3><div id="mine-teams"></div></div>
+    <div class="panel" style="margin-top:12px"><h3>Players I follow</h3><div id="mine-players"></div></div>
+    <div class="panel" style="margin-top:12px"><h3>My bets</h3><div id="mine-slips"></div></div>
+    <div class="panel" style="margin-top:12px" id="sleeper"><h3>My Sleeper team (NFL)</h3>
+      <p class="note" style="margin:2px 0 8px">Type your Sleeper username to see start/sit for your roster this week, from our projections. Nothing is posted to Sleeper.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="slp-u" type="text" autocomplete="off" placeholder="Sleeper username" style="min-height:44px;padding:0 12px;border:1px solid var(--rule);border-radius:10px;font:500 16px Inter,sans-serif;background:var(--card);color:var(--ink)"><button class="btn" type="button" id="slp-go">Load my team</button></div>
+      <div id="slp-out" style="margin-top:10px"></div></div>
   </div>
 </section>
 
@@ -483,7 +507,6 @@ html.web .needs-claude{display:none!important}
         <div class="bars" id="power"></div>
       </div>
     </div>
-    <div class="panel" id="mlbp" style="margin-top:28px;display:none"></div>
     <h2 style="margin-top:28px">Recent results</h2>
     <p class="note">Every prediction made before the game using only earlier results. Lines are DraftKings closing lines via ESPN.</p>
     <div class="scroll"><table id="recent"></table></div>
@@ -653,7 +676,8 @@ function side() {
     <div class="big"><div><b>${esc(fav)} ${pct(Math.max(g.p_home, pa))}</b><span>chance to win</span></div><div><b>${ps(g.proj_away, sport)}–${ps(g.proj_home, sport)}</b><span>${sport === 'nhl' ? 'average goals' : 'predicted score'}, ${esc(g.away)}–${esc(g.home)}</span></div></div>
     <div class="split" aria-hidden="true"><i style="width:${pa * 100}%;background:var(--away)"></i><i style="width:${g.p_home * 100}%;background:var(--home)"></i></div>
     <div class="meta" style="display:flex;justify-content:space-between"><span>${esc(g.away)} ${pct(pa)}</span><span>${esc(g.home)} ${pct(g.p_home)}</span></div>
-    ${lineBit}<button class="btn ghost" type="button" id="glink" style="margin-top:10px;min-height:40px;font-size:14px">Copy link to this game</button>`;
+    ${lineBit}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost" type="button" id="glink" style="min-height:40px;font-size:14px">Copy link to this game</button>${[g.away, g.home].map(t => `<button class="btn ghost" type="button" data-ft="${esc(t)}" style="min-height:40px;font-size:14px">${isTeamFol(sport, t) ? '★ Following' : '☆ Follow'} ${esc(t)}</button>`).join('')}</div>`;
+  $('side').querySelectorAll('[data-ft]').forEach(b => b.onclick = () => { toggleTeam(sport, b.dataset.ft); side(); });
   $('glink').onclick = async () => { const L = gameLink(sport, g) || location.href.split('#')[0] + '#' + gslug(sport, g);
     try { await navigator.clipboard.writeText(L); $('glink').textContent = 'Link copied'; } catch (x) { $('glink').textContent = L; } };
   let r = '';
@@ -810,6 +834,68 @@ async function saveSlipImage(L, t1, t2, sub, odds, btn) {
     await kitSave({svg, w: 1080, h: +m[1], slug: sport, kind: `${L.length}-leg-parlay`}, btn); } catch (x) { btn.textContent = 'Could not save'; }
 }
 async function copySlipText(text, btn) { try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; } catch (x) { btn.textContent = 'Could not copy'; } }
+/* upset watch and closest game: two more card types so the feed isn't the same picture every time */
+const dogOf = g => { const hp = g.p_home, dog = hp < .5 ? 'home' : 'away'; return {dog, dp: dog === 'home' ? hp : 1 - hp, dn: dog === 'home' ? g.home : g.away, fn: dog === 'home' ? g.away : g.home, dname: dog === 'home' ? g.home_name : g.away_name}; };
+const mlOf = (g, side) => { const v = side === 'home' ? g.home_ml : g.away_ml; return v == null ? '' : (v > 0 ? '+' : '') + v; };
+function upsetGames(sp) { const S = D.sports[sp]; if (!S) return []; const now = new Date(), td = todayET();
+  return S.games.filter(g => new Date(g.date) > now && etDay(g.date) === td && g.anchored).map(g => ({g, ...dogOf(g)})).filter(x => x.dp >= .33 && x.dp < .5).sort((a, b) => b.dp - a.dp).slice(0, 5); }
+function closestGame(sp) { const S = D.sports[sp]; if (!S) return null; const now = new Date(), td = todayET();
+  return S.games.filter(g => new Date(g.date) > now && etDay(g.date) === td && g.anchored).sort((a, b) => Math.abs(a.p_home - .5) - Math.abs(b.p_home - .5))[0] || null; }
+function kitUpsetCard(A, sp, U) {
+  const W = 1080, H = 1350, x = 56, w = W - 112, g0 = {date: U[0].g.date, chip: `Upset watch · ${SNAME[sp].toUpperCase()} · ${kday(U[0].g.date)}`};
+  let s = kitTitle(x, 230, 'Upset', 'watch', 96) + `<text x="${x}" y="286" font-size="30" fill="#fff">Underdogs that win at least 1 in 3 of our 10,000 sims</text>`;
+  const y0 = 330, rh = U.length <= 3 ? 200 : U.length === 4 ? 170 : 150, h = 40 + U.length * rh; s += kpanel(x, y0, w, h);
+  U.forEach((u, i) => { const yy = y0 + 20 + i * rh + (rh - 150) / 2, g = u.g, ml = mlOf(g, u.dog);
+    s += (i ? `<line x1="${x + 40}" x2="${x + w - 40}" y1="${yy}" y2="${yy}" stroke="${KC.rule}" stroke-width="2"/>` : '') +
+      `<text class="o" x="${x + 40}" y="${yy + 64}" font-size="44" font-weight="800" fill="${KC.ink}">${kx(u.dn)} <tspan fill="${KC.quiet}" font-weight="600" font-size="32">over ${kx(u.fn)}</tspan></text>` +
+      `<text x="${x + 40}" y="${yy + 108}" font-size="24" fill="${KC.quiet}">${kx(g.away + ' @ ' + g.home + ' · ' + fmtTime(g.date) + (lineTxt(g) ? ' · ' + lineTxt(g) : '') + (ml ? ' · ' + u.dn + ' ' + ml : ''))}</text>` +
+      `<text class="o" x="${x + w - 40}" y="${yy + 88}" text-anchor="end" font-size="72" font-weight="800" fill="${KC.accent}">${pct(u.dp)}</text>`; });
+  const fy = y0 + h + 40;
+  s += `<rect x="${x}" y="${fy}" width="${w}" height="120" rx="22" fill="${KC.ink}"/><text x="${x + 32}" y="${fy + 52}" font-size="25" fill="#fff">An underdog at 38% wins about 4 games in 10. Not a prediction that they win,</text><text x="${x + 32}" y="${fy + 88}" font-size="25" fill="#fff">just the games where an upset is a real possibility tonight.</text>`;
+  return kitFrame(A, W, H, sp, g0, s);
+}
+function kitClosestCard(A, sp, g) {
+  const W = 1080, H = 1350, x = 56, w = W - 112, gg = Object.assign({}, g, {chip: `Closest game · ${SNAME[sp].toUpperCase()} · ${kday(g.date)}`});
+  let s = kitTitle(x, 230, 'Closest', 'game', 96) + `<text x="${x}" y="286" font-size="30" fill="#fff">The tightest matchup on tonight's ${kx(SNAME[sp])} board</text>`;
+  const y0 = 340, Y = y0 + 60; s += kpanel(x, y0, w, 760);
+  s += `<text class="o" x="${W / 2}" y="${Y + 40}" text-anchor="middle" font-size="44" font-weight="800" fill="${KC.ink}">${kx(kfit(g.away_name, 30))}</text>
+<text class="o" x="${W / 2}" y="${Y + 96}" text-anchor="middle" font-size="44" font-weight="800" fill="${KC.ink}"><tspan fill="${KC.quiet}" font-weight="600" font-size="32">at </tspan>${kx(kfit(g.home_name, 28))}</text>
+<text x="${W / 2}" y="${Y + 146}" text-anchor="middle" font-size="26" fill="${KC.quiet}">${kx(kday(g.date) + (lineTxt(g) ? ' · ' + lineTxt(g) : '') + (g.total != null ? ' · o/u ' + g.total : ''))}</text>
+<text class="o" x="${x + w * .27}" y="${Y + 360}" text-anchor="middle" font-size="150" font-weight="800" fill="${KC.accent}">${pct(1 - g.p_home)}</text>
+<text class="o" x="${x + w * .73}" y="${Y + 360}" text-anchor="middle" font-size="150" font-weight="800" fill="${KC.ink}">${pct(g.p_home)}</text>
+<text class="o" x="${x + w * .27}" y="${Y + 420}" text-anchor="middle" font-size="40" font-weight="700" fill="${KC.quiet}">${kx(g.away)}</text>
+<text class="o" x="${x + w * .73}" y="${Y + 420}" text-anchor="middle" font-size="40" font-weight="700" fill="${KC.quiet}">${kx(g.home)}</text>
+<line x1="${x + 60}" x2="${x + w - 60}" y1="${Y + 480}" y2="${Y + 480}" stroke="${KC.rule}" stroke-width="2"/>
+<text x="${W / 2}" y="${Y + 550}" text-anchor="middle" font-size="32" fill="${KC.ink}">Average score: ${kx(g.away + ' ' + ps(g.proj_away, sp) + ', ' + g.home + ' ' + ps(g.proj_home, sp))}</text>
+<text x="${W / 2}" y="${Y + 605}" text-anchor="middle" font-size="28" fill="${KC.quiet}">${g.p_ot ? 'Goes to overtime in ' + pct(g.p_ot) + ' of sims' : 'Every game played out 10,000 times'}</text>`;
+  s += `<rect x="${x}" y="${y0 + 790}" width="${w}" height="110" rx="22" fill="${KC.ink}"/><text x="${x + 32}" y="${y0 + 858}" font-size="27" fill="#fff">Win % = share of 10,000 sims, started from the betting line.</text>`;
+  return kitFrame(A, W, H, sp, gg, s);
+}
+const upsetText = (sp, U) => `Upset watch: ${SNAME[sp]} tonight\n\n` + U.map(u => `• ${u.dn} over ${u.fn}: ${pct(u.dp)} of our sims${mlOf(u.g, u.dog) ? ' (' + mlOf(u.g, u.dog) + ')' : ''}`).join('\n') + `\n\nEvery game, 10,000 sims: Pink Dragon Sports. Research, not betting advice. 21+\nhttps://${kitHost()}/#games`;
+const closestText = (sp, g) => `Closest game on tonight's ${SNAME[sp]} board: ${g.away_name} at ${g.home_name}.\n\n${g.away} ${pct(1 - g.p_home)}, ${g.home} ${pct(g.p_home)} in 10,000 sims. Average score ${g.away} ${ps(g.proj_away, sp)}, ${g.home} ${ps(g.proj_home, sp)}.\n\nPink Dragon Sports. Research, not betting advice. 21+\n${kitLink(sp, g)}`;
+/* generic grid of drawn cards with Save image / Copy post text */
+function kitGallery(box, items) {
+  box.innerHTML = `<div class="kitg">${items.map((it, i) => `<figure class="kit">${it.time ? `<div class="meta" style="font-weight:700;margin-bottom:6px">${esc(it.time)} · ${esc(it.label)}</div>` : ''}${it.video ? `<video controls playsinline preload="metadata" src="${esc(it.video)}" style="width:100%;border-radius:12px"></video>` : `<img alt="${esc(it.label)}" src="${it.file ? esc(it.file) : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(it.svg)}">`}
+    <figcaption>${it.time ? '' : `<b>${esc(it.label)}</b>`}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${it.video ? `<a class="btn ghost" href="${esc(it.video)}" download style="display:inline-flex;align-items:center;text-decoration:none">Save video</a>` : `<button class="btn ghost" type="button" data-gs="${i}">Save image</button>`}<button class="btn ghost" type="button" data-gc="${i}">Copy post text</button>${it.key ? `<label class="note" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-gd="${i}" ${qDone(it.key) ? 'checked' : ''}> Posted</label>` : ''}</div>
+    <details style="margin-top:6px"><summary class="meta">Post text</summary><p style="white-space:pre-wrap;font-size:14px;margin:6px 0">${esc(it.text)}</p></details></figcaption></figure>`).join('')}</div>`;
+  box.querySelectorAll('[data-gs]').forEach(b => b.onclick = async () => { const it = items[+b.dataset.gs]; b.textContent = 'Saving…';
+    if (it.file) { try { const r = await fetch(it.file); await saveBlob(new Blob([await r.arrayBuffer()], {type: 'image/png'}), 'pinkdragon-' + it.file.split('/').pop().split('?')[0], b); } catch (x) { b.textContent = 'Could not save'; } }
+    else kitSave(it, b); });
+  box.querySelectorAll('[data-gc]').forEach(b => b.onclick = () => copySlipText(items[+b.dataset.gc].text, b));
+  box.querySelectorAll('[data-gd]').forEach(c => c.onchange = () => qMark(items[+c.dataset.gd].key, c.checked));
+  (async () => { const figs = box.querySelectorAll('figure.kit');
+    for (let i = 0; i < items.length; i++) { const it = items[i]; if (!it.svg || it.file || it.video) continue;
+      try { it.blob = it.blob || await svgPng(it.svg, it.w, it.h); const im = figs[i] && figs[i].querySelector('img'); if (im && im.isConnected) im.src = URL.createObjectURL(it.blob); } catch (x) {} } })();
+}
+const qKey = () => 'pd-posted-' + todayET();
+const qDone = k => { try { return (JSON.parse(localStorage.getItem(qKey()) || '[]')).includes(k); } catch (x) { return false; } };
+const qMark = (k, on) => { try { const a = new Set(JSON.parse(localStorage.getItem(qKey()) || '[]')); on ? a.add(k) : a.delete(k); localStorage.setItem(qKey(), JSON.stringify([...a])); } catch (x) {} };
+async function extraItems(sp) {
+  const A = await kitAssets(), out = [], U = upsetGames(sp), c = closestGame(sp);
+  if (U.length) out.push({kind: 'upset', slug: sp, label: 'Upset watch', w: 1080, h: 1350, svg: kitUpsetCard(A, sp, U), text: upsetText(sp, U)});
+  if (c) out.push({kind: 'closest', slug: gslug(sp, c), label: 'Closest game tonight', w: 1080, h: 1350, svg: kitClosestCard(A, sp, c), text: closestText(sp, c)});
+  return out;
+}
 /* fantasy cards: per-game start/sit and the weekly NFL trend cards */
 const FTAG_N = {QB: [12, 18], RB: [24, 36], WR: [30, 42], TE: [10, 14], 'WR/TE': [38, 52]};
 const nflWeekGames = () => { const now = Date.now(); return ((D.sports.nfl || {}).games || []).filter(g => { const t = new Date(g.date) - now; return t > -4 * 3600e3 && t < 7 * 864e5; }); };
@@ -1039,7 +1125,7 @@ function todayGames(sp) {
 const mlTxt = g => g.home_ml == null || g.away_ml == null ? null : g.home_ml <= g.away_ml ? `${g.home} ${g.home_ml > 0 ? '+' : ''}${g.home_ml}` : `${g.away} ${g.away_ml > 0 ? '+' : ''}${g.away_ml}`;
 const tRow = (sp, g) => { const fav = g.p_home >= .5 ? g.home : g.away, p = Math.max(g.p_home, 1 - g.p_home), started = new Date(g.date) <= new Date();
   return `<button class="tr" data-tsp="${sp}" data-tid="${esc(g.id)}"><span class="tt">${started ? 'Started' : esc(fmtTime(g.date).replace(' ET', ''))}</span>
-    <span class="tn"><span class="tsg">${SHORTN[sp]}</span>${g.away_rank ? '<small>#' + esc(g.away_rank) + '</small> ' : ''}${esc(g.away)} <small>at</small> ${g.home_rank ? '<small>#' + esc(g.home_rank) + '</small> ' : ''}${esc(g.home)}<br><small>${esc(g.anchored ? (lineTxt(g) || mlTxt(g) || 'Line set') + (g.total != null ? ' · o/u ' + g.total : '') : 'No line yet')}</small></span>
+    <span class="tn"><span class="tsg">${SHORTN[sp]}</span>${isTeamFol(sp, g.home) || isTeamFol(sp, g.away) ? '★ ' : ''}${g.away_rank ? '<small>#' + esc(g.away_rank) + '</small> ' : ''}${esc(g.away)} <small>at</small> ${g.home_rank ? '<small>#' + esc(g.home_rank) + '</small> ' : ''}${esc(g.home)}<br><small>${esc(g.anchored ? (lineTxt(g) || mlTxt(g) || 'Line set') + (g.total != null ? ' · o/u ' + g.total : '') : 'No line yet')}</small></span>
     <span class="tq"><b>${esc(fav)} ${pct(p)}</b>${ps(g.proj_away, sp)}–${ps(g.proj_home, sp)}</span></button>`; };
 let tFilter = 'all', tAllCbb = false;
 function renderToday() {
@@ -1055,7 +1141,7 @@ function renderToday() {
   for (const b of per) { if (tFilter !== 'all' && tFilter !== b.sp) continue;
     let G = b.games;
     if (b.sp === 'ncaab' && tFilter === 'all' && !tAllCbb && G.length > 12)
-      G = [...G.filter(g => g.home_rank || g.away_rank), ...G.filter(g => !(g.home_rank || g.away_rank)).sort((x, y) => Math.abs(x.p_home - .5) - Math.abs(y.p_home - .5))].slice(0, 12);
+      G = [...G.filter(g => g.home_rank || g.away_rank || isTeamFol('ncaab', g.home) || isTeamFol('ncaab', g.away)), ...G.filter(g => !(g.home_rank || g.away_rank)).sort((x, y) => Math.abs(x.p_home - .5) - Math.abs(y.p_home - .5))].slice(0, 12);
     rows.push(...G.map(g => [b.sp, g])); }
   rows.sort((a, b) => new Date(a[1].date) - new Date(b[1].date));
   const cbb = per.find(b => b.sp === 'ncaab'), hidden = cbb && tFilter === 'all' && !tAllCbb && cbb.games.length > 12 ? cbb.games.length - 12 : 0;
@@ -1643,12 +1729,12 @@ gate();
 
 
 /* ---------- personal: follows + my slips (private per person; browser fallback) ---------- */
-const ST = {follows: [], slips: [], mode: 'local'};
+const ST = {follows: [], slips: [], teams: [], mode: 'local'};
 let DB = null, UID = null;
 const lsGet = k => { try { return JSON.parse(localStorage.getItem('pd-' + k) || '[]'); } catch (e) { return []; } };
 const lsSet = (k, v) => { try { localStorage.setItem('pd-' + k, JSON.stringify(v)); } catch (e) {} };
 async function storeInit() {
-  ST.follows = lsGet('follows'); ST.slips = lsGet('slips');
+  ST.follows = lsGet('follows'); ST.slips = lsGet('slips'); ST.teams = lsGet('teams');
   try {
     if (!(window.claude && window.claude.use)) return;
     const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
@@ -1670,6 +1756,8 @@ function storeSave(k) {
   lsSet(k, ST[k]);
   if (DB && UID) saving = saving.then(() => DB.collection('data/users/' + UID).doc(k).set({items: ST[k]})).catch(() => {});
 }
+const isTeamFol = (sp, t) => ST.teams.some(x => x.sport === sp && x.team === t);
+function toggleTeam(sp, t) { if (isTeamFol(sp, t)) ST.teams = ST.teams.filter(x => !(x.sport === sp && x.team === t)); else ST.teams.push({sport: sp, team: t}); storeSave('teams'); }
 const isFollow = P => ST.follows.some(f => f.name === P.name && f.sport === sport);
 function toggleFollow(P) {
   if (isFollow(P)) ST.follows = ST.follows.filter(f => !(f.name === P.name && f.sport === sport));
@@ -1682,21 +1770,128 @@ function renderMySlips() {
   const won = done.filter(x => x.result === 'won').length;
   const units = done.reduce((a, x) => { const o = x.odds; if (!o) return a; const pay = o > 0 ? o / 100 : 100 / -o; return a + (x.result === 'won' ? pay : -1); }, 0);
   const withOdds = done.filter(x => x.odds).length;
-  $('myslips').innerHTML = `<h3>My slips</h3><p class="note" style="margin:2px 0 8px">${esc(where())}${done.length ? ` Record ${won}–${done.length - won}${withOdds ? `, ${units >= 0 ? '+' : '−'}${Math.abs(units).toFixed(2)} units on ${withOdds} with odds` : ''}. Average sim chance of your settled slips: ${pct(done.reduce((a, x) => a + x.p, 0) / done.length)}.` : ''}</p>` +
+  const html = `<h3>My slips</h3><p class="note" style="margin:2px 0 8px">${esc(where())}${done.length ? ` Record ${won}–${done.length - won}${withOdds ? `, ${units >= 0 ? '+' : '−'}${Math.abs(units).toFixed(2)} units on ${withOdds} with odds` : ''}. Average sim chance of your settled slips: ${pct(done.reduce((a, x) => a + x.p, 0) / done.length)}.` : ''}</p>` +
     (L.length ? L.slice(0, 30).map(x => `<div class="sl" style="display:grid;gap:4px"><div class="row"><b>${esc(x.legs.length)}-leg ${esc((x.sport || '').toUpperCase())} · ${esc(new Date(x.at).toLocaleDateString('en-US', {timeZone: TZ, month: 'short', day: 'numeric'}))}</b><span>${pct(x.p, 1)} in sims${x.odds ? ' · ' + (x.odds > 0 ? '+' : '') + x.odds : ''}</span></div>
       <span class="meta">${esc(x.legs.map(l => l.label).join(' · '))}</span>
       <div class="seg" style="margin:2px 0">${['won', 'lost', 'void'].map(r => `<button data-res="${esc(x.id)}" data-r="${r}" aria-pressed="${x.result === r}">${r === 'won' ? 'Won' : r === 'lost' ? 'Lost' : 'Void'}</button>`).join('')}<button data-del="${esc(x.id)}" aria-label="Delete slip">Delete</button></div></div>`).join('') : '<p class="note">Save a parlay above to track it here.</p>');
+  ['myslips', 'mine-slips'].forEach(id => { if ($(id)) $(id).innerHTML = html; });
 }
 $('slip').addEventListener('click', e => { if (e.target.id !== 'save-slip' || !slip.length) return;
   const o = parseInt(String(($('bo') || {}).value || '').replace(/[^\d+-]/g, ''), 10);
   ST.slips.push({id: Date.now().toString(36), at: new Date().toISOString(), sport, p: joint(slip), odds: Math.abs(o) >= 100 ? o : null,
     legs: slip.map(x => ({label: sideLbl(x.l, x.s), gid: x.l.gid, leg: x.l.id, side: x.s, game: `${x.l.game.away} @ ${x.l.game.home}`}))});
   storeSave('slips'); e.target.textContent = 'Saved'; renderMySlips(); });
-$('myslips').addEventListener('click', e => { const r = e.target.closest('[data-res]'), d = e.target.closest('[data-del]');
+const slipClick = e => { const r = e.target.closest('[data-res]'), d = e.target.closest('[data-del]');
   if (r) { const x = ST.slips.find(y => y.id === r.dataset.res); if (x) { x.result = x.result === r.dataset.r ? null : r.dataset.r; storeSave('slips'); renderMySlips(); } }
-  if (d) { ST.slips = ST.slips.filter(y => y.id !== d.dataset.del); storeSave('slips'); renderMySlips(); } });
+  if (d) { ST.slips = ST.slips.filter(y => y.id !== d.dataset.del); storeSave('slips'); renderMySlips(); } };
+$('myslips').addEventListener('click', slipClick); $('mine-slips').addEventListener('click', slipClick);
 
+
+/* ---------- post queue (owner only, in the Claude app) ---------- */
+async function withSport(sp, fn) { const prev = sport, prevLG = LG; sport = sp; try { return await fn(); } finally { sport = prev; LG = prevLG; } }
+async function renderQueue() {
+  const box = $('qlist'); box.innerHTML = '<p class="note">Building today’s posts…</p>';
+  try {
+    const A = await kitAssets(), td = todayET(), now = new Date(), items = [];
+    const live = TORDER.filter(k => D.sports[k] && D.sports[k].games.some(g => etDay(g.date) === td && new Date(g.date) > now));
+    const rc = shareM.find(m => /share\/receipts\.png/.test(m.file)); if (rc) items.push({time: '8:00 AM', label: 'Our record (receipts)', file: rc.file, text: postText(rc), key: 'receipts'});
+    live.forEach(k => shareM.filter(m => m.sport === k && /_slate(_\d+)?\.png/.test(m.file)).forEach((m, i) => items.push({time: '9:00 AM', label: m.title, file: m.file, text: postText(m), key: `slate-${k}-${i}`})));
+    const pro = live.filter(k => !D.sports[k].no_props), main = pro[0];
+    if (main) {
+      const G = D.sports[main].games.filter(g => etDay(g.date) === td && new Date(g.date) > now && g.anchored);
+      let d = null; try { d = await props(main); d.sport = main; } catch (x) {}
+      const pc = g => d ? d.picks.filter(k => k.gid === g.id).length + d.players.filter(P => P.gid === g.id).length / 100 : 0;
+      const close = closestGame(main), byProps = G.slice().sort((a, b) => pc(b) - pc(a)), gA = byProps[0] || close, gB = byProps.find(g => g !== gA && g !== close) || byProps[1] || gA;
+      if (gA) { const R = d ? kitPropRows(d, gA) : [], T = kitTexts(main, gA, R, null);
+        items.push({time: '11:00 AM', label: `Game card: ${gA.away} @ ${gA.home}`, kind: 'feed', slug: gslug(main, gA), w: 1080, h: 1350, svg: kitGameCard(A, main, gA, false), text: T.game, key: 'feedA'});
+        await withSport(main, async () => { LG = dayGames((await pz(main)).games); const L = buildTheme('safe', 4);
+          if (L) items.push({time: '12:00 PM', label: 'Parlay: safest on the board', kind: '4-leg-parlay', slug: main, w: 1080, h: 1350, svg: kitSlipCard(A, main, L, '4-leg', 'Safest', TH('safe').d, ''), text: slipText(main, L, '4-leg parlay: safest on the board'), key: 'pz-safe'}); });
+        if (R.length) items.push({time: '1:00 PM', label: `Props card: ${gA.away} @ ${gA.home}`, kind: 'props', slug: gslug(main, gA), w: 1080, h: 1350, svg: kitPropsCard(A, main, gA, R), text: T.props, key: 'propsA'});
+        const FR = await kitFantasyRows(main, gA).catch(() => []);
+        if (FR.length) items.push({time: '2:00 PM', label: `Fantasy card: ${gA.away} @ ${gA.home}`, kind: 'fantasy', slug: gslug(main, gA), w: 1080, h: 1350, svg: kitFantasyCard(A, main, gA, FR), text: kitFantasyText(main, gA, FR), key: 'fanA'});
+        await withSport(main, async () => { LG = dayGames((await pz(main)).games); const L = buildTheme('sgp', 3);
+          if (L) items.push({time: '3:00 PM', label: 'Parlay: one-game stack', kind: '3-leg-parlay', slug: main, w: 1080, h: 1350, svg: kitSlipCard(A, main, L, '3-leg', 'one game', `${L[0].l.game.away} @ ${L[0].l.game.home}`, ''), text: slipText(main, L, `3-leg one-game stack: ${L[0].l.game.away} @ ${L[0].l.game.home}`), key: 'pz-sgp'}); });
+        if (gB) items.push({time: '5:00 PM', label: `Story: ${gB.away} @ ${gB.home}`, kind: 'story', slug: gslug(main, gB), w: 1080, h: 1920, svg: kitGameCard(A, main, gB, true), text: kitTexts(main, gB, [], null).game, key: 'storyB'});
+      }
+    }
+    for (const k of live) { const X = await extraItems(k); X.forEach(it => items.push(Object.assign(it, {time: it.kind === 'upset' ? '4:00 PM' : '6:30 PM', label: `${it.label} (${SHORTN[k]})`, key: `${it.kind}-${k}`}))); }
+    if (D.sports.nfl) D.sports.nfl.games.filter(g => etDay(g.date) === td).forEach(g => { const v = shareM.find(m => /\.mp4/.test(m.file) && m.gid === g.id); if (v) items.push({time: '6:00 PM', label: `Replay video: ${g.away} @ ${g.home}`, video: v.file, text: v.caption + '\n\n' + kitLink('nfl', g), key: 'vid-' + g.id}); });
+    const ord = t => { const [h, m] = t.split(/[: ]/); return ((+h % 12) + (/PM/.test(t) ? 12 : 0)) * 60 + +m; };
+    items.sort((a, b) => ord(a.time) - ord(b.time));
+    if (!items.length) { box.innerHTML = '<p class="note">No games left today. Tomorrow’s queue builds after the morning update.</p>'; return; }
+    box.innerHTML = `<p class="meta">${items.length} posts · ${items.filter(it => qDone(it.key)).length} posted so far</p><div></div>`;
+    kitGallery(box.lastElementChild, items);
+  } catch (x) { box.innerHTML = '<p class="note">The queue did not load. Refresh to try again.</p>'; }
+}
+
+/* ---------- my stuff ---------- */
+async function renderMine() {
+  $('mine-where').textContent = where();
+  const now = new Date(), nextG = (sp, t) => ((D.sports[sp] || {}).games || []).filter(g => (g.home === t || g.away === t) && new Date(g.date) > new Date(now - 3 * 3600e3)).sort((a, b) => new Date(a.date) - new Date(b.date))[0];
+  $('mine-teams').innerHTML = ST.teams.length ? ST.teams.map(x => { const g = nextG(x.sport, x.team);
+      return `<div class="sl"><span>★ <b>${esc(x.team)}</b> <span class="meta">${esc(SHORTN[x.sport] || x.sport)}</span></span><span>${g ? `<a href="#${esc(gslug(x.sport, g))}">${esc(g.away)} @ ${esc(g.home)}, ${esc(fmtDay(g.date))} ${esc(fmtTime(g.date))}</a> · ${esc((g.p_home >= .5 ? g.home : g.away))} ${pct(Math.max(g.p_home, 1 - g.p_home))}` : '<span class="meta">No game scheduled</span>'} <button class="btn ghost" type="button" data-unt="${esc(x.sport)}|${esc(x.team)}" style="min-height:32px;padding:0 10px;font-size:13px">Unfollow</button></span></div>`; }).join('')
+    : '<p class="note">Open any game and tap ☆ Follow next to a team.</p>';
+  $('mine-teams').querySelectorAll('[data-unt]').forEach(b => b.onclick = () => { const [sp, t] = b.dataset.unt.split('|'); toggleTeam(sp, t); renderMine(); });
+  const rows = [];
+  for (const f of ST.follows) { let P = null; try { P = (await props(f.sport)).players.find(x => x.name === f.name); } catch (x) {}
+    const st = P ? (Object.keys(P.markets || {})[0] || Object.keys(P.proj)[0]) : null;
+    rows.push(`<div class="sl"><span>★ <b>${esc(f.name)}</b> <span class="meta">${esc(f.team)} · ${esc(SHORTN[f.sport] || f.sport)}</span></span><span>${P ? `${esc(P.team)} v ${esc(P.opp)} · ${esc(LBL[st])} ${P.proj[st].mean.toFixed(1)}` : '<span class="meta">No game in the current window</span>'}</span></div>`); }
+  $('mine-players').innerHTML = rows.length ? rows.join('') + '<p class="note" style="margin:6px 0 0">Follow players from their page under More → Players.</p>' : '<p class="note">Open More → Players and tap Follow on anyone.</p>';
+  renderMySlips();
+  try { const u = localStorage.getItem('pd-sleeper'); if (u && !$('slp-u').value) { $('slp-u').value = u; sleeperLoad(); } } catch (x) {}
+}
+
+/* ---------- Sleeper roster: start/sit from our numbers ---------- */
+let SLP = null;
+async function sleeperLoad() {
+  const u = $('slp-u').value.trim(), out = $('slp-out'); if (!u) return;
+  out.innerHTML = '<p class="note">Loading your Sleeper team…</p>';
+  try {
+    localStorage.setItem('pd-sleeper', u);
+    const J = url => fetch('https://api.sleeper.app/v1/' + url).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    const user = await J('user/' + encodeURIComponent(u)); if (!user || !user.user_id) { out.innerHTML = '<p class="note">No Sleeper user by that name.</p>'; return; }
+    const state = await J('state/nfl'), season = state.league_season || state.season;
+    const leagues = (await J(`user/${user.user_id}/leagues/nfl/${season}`)) || [];
+    if (!leagues.length) { out.innerHTML = '<p class="note">No NFL leagues on that account this season.</p>'; return; }
+    if (!SLP) SLP = await fetch('sleeper_nfl.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    const pick = out.dataset.lg && leagues.find(l => l.league_id === out.dataset.lg) || leagues[0];
+    const rosters = await J(`league/${pick.league_id}/rosters`), mine = rosters.find(r => r.owner_id === user.user_id || (r.co_owners || []).includes(user.user_id));
+    if (!mine) { out.innerHTML = '<p class="note">Could not find your roster in that league.</p>'; return; }
+    const rec = (pick.scoring_settings || {}).rec, fmt = rec >= 1 ? 'ppr' : rec >= .5 ? 'half' : 'std';
+    const W = await nflWeekPool(), F = await fseason('nfl') || [], PR = await props('nfl').catch(() => ({players: []}));
+    const byPid = Object.fromEntries(F.filter(p => p.pid).map(p => [p.pid, p])), plays = new Set(nflWeekGames().flatMap(g => [g.home, g.away]));
+    const rows = (mine.players || []).map(id => { const m = SLP[id]; if (!m) return null; const [pid, pos, team, name] = m, f = byPid[pid], sim = PR.players.find(P => String(P.pid) === pid && P.fp && P.fp[fmt]);
+        const proj = sim ? sim.fp[fmt].mean : f ? .5 * f.s[fmt] + .5 * (f.l5 ? f.l5[fmt] : f.s[fmt]) : null;
+        const bye = team && plays.size >= 20 && !plays.has(team), hurt = f && /out|ir\b|injur|doubt|suspend/i.test(f.st || '');
+        const tag = bye ? 'NO GAME' : hurt ? 'OUT' : f ? ftag(f.pos, W.rk[f.n + '|' + f.t]) : null;
+        return {name, pos, team, proj, tag, starter: (mine.starters || []).includes(id), src: sim ? 'sim' : 'avg'}; }).filter(Boolean)
+      .sort((a, b) => ['QB', 'RB', 'WR', 'TE'].indexOf(a.pos) - ['QB', 'RB', 'WR', 'TE'].indexOf(b.pos) || (b.proj || 0) - (a.proj || 0));
+    const TC = {START: '#0a7a3d', FLEX: '#c8005f', STREAM: '#c8005f', SIT: '#6e5a66', 'NO GAME': '#6e5a66', OUT: '#b3243a'};
+    out.innerHTML = (leagues.length > 1 ? `<label class="note">League <select id="slp-lg">${leagues.map(l => `<option value="${esc(l.league_id)}" ${l === pick ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label>` : `<p class="meta">${esc(pick.name)}</p>`) +
+      `<p class="meta">${fmt.toUpperCase()} scoring · this week · ★ = in your starting lineup on Sleeper</p>` +
+      rows.map(r => `<div class="sl"><span>${r.starter ? '★ ' : ''}<b>${esc(r.name)}</b> <span class="meta">${esc(r.pos)} · ${esc(r.team || 'FA')}</span></span><span>${r.tag ? `<span class="gb" style="background:${TC[r.tag]};color:#fff;font-size:12px;height:22px">${r.tag}</span>` : ''}<b>${r.proj != null ? r.proj.toFixed(1) : '—'}</b></span></div>`).join('') +
+      `<p class="note" style="margin:6px 0 0">Projected ${fmt.toUpperCase()} points. Start/sit by rank among everyone playing this week. Kickers and defenses aren't projected. NO GAME means the team isn't on this week's schedule in our data (usually a bye).</p>`;
+    if ($('slp-lg')) $('slp-lg').onchange = e => { out.dataset.lg = e.target.value; sleeperLoad(); };
+  } catch (x) { out.innerHTML = '<p class="note">Sleeper did not answer. Check the username and try again.</p>'; }
+}
+$('slp-go').addEventListener('click', sleeperLoad);
 /* ---------- players ---------- */
+function withWithout(P, st, d) {
+  const L = P.log, rows = [];
+  for (const Q of d.players) { if (Q.team !== P.team || Q.pid === P.pid || !Q.log || Q.log.length < 5) continue;
+    const qd = new Set(Q.log.map(x => x.d)), i0 = L.findIndex(x => qd.has(x.d)); if (i0 < 0) continue;   // only games inside the teammate's own log window
+    const span = L.slice(i0).filter(x => x[st] != null);
+    const wi = span.filter(x => qd.has(x.d)), wo = span.filter(x => !qd.has(x.d));
+    if (wo.length < 2 || wi.length < 3) continue;
+    const av = S => S.reduce((a, x) => a + x[st], 0) / S.length, mins = Q.log.slice(-10).reduce((a, x) => a + (x.MIN || 0), 0) / Math.min(10, Q.log.length);
+    rows.push({Q, wi: av(wi), wo: av(wo), nwi: wi.length, nwo: wo.length, mins, out: (P.out_mates || []).includes(Q.name) || /out/i.test(Q.status || '')});
+  }
+  const top = rows.sort((a, b) => b.out - a.out || b.mins - a.mins || Math.abs(b.wo - b.wi) - Math.abs(a.wo - a.wi)).slice(0, 3);
+  if (!top.length) return '';
+  return `<h3 style="margin:16px 0 6px">With and without teammates</h3><div class="scroll"><table><thead><tr><th>Teammate</th><th>With</th><th>Without</th></tr></thead><tbody>${top.map(r =>
+    `<tr><td>${esc(r.Q.name)}${r.out ? ' <span class="meta">(out tonight)</span>' : ''}</td><td>${r.wi.toFixed(1)} <span class="meta">${r.nwi} g</span></td><td><b>${r.wo.toFixed(1)}</b> <span class="meta">${r.nwo} g</span></td></tr>`).join('')}</tbody></table></div>
+    <p class="note" style="margin:6px 0 0">${esc(LBL[st])} per game in his last ${L.length} games, split by whether that teammate played. Small samples: a hint, not proof.</p>`;
+}
 async function renderPlayers() {
   const d = await props(sport), q = $('q').value.trim().toLowerCase();
   const list = d.players.filter(P => !q || P.name.toLowerCase().includes(q) || P.team.toLowerCase() === q || P.opp.toLowerCase() === q)
@@ -1719,6 +1914,7 @@ async function renderPlayers() {
     <p class="meta" style="margin:0">Last 15 games vs ${main ? 'the market line closest to a coin flip' : 'our median'} (${esc(line)})</p>
     <div class="fig" style="min-height:230px"><svg id="plc"></svg></div>
     <h3 style="margin:14px 0 6px">Market lines</h3>${ladder(P, plStat)}
+    ${withWithout(P, plStat, d)}
     <h3 style="margin:16px 0 6px">Game log</h3>
     <div class="scroll"><table><thead><tr><th>Date</th><th>Opp</th>${sport === 'nba' ? '<th>Min</th>' : ''}${stats.map(s => `<th>${esc(s === 'PRA' ? 'PRA' : LBL[s].split(' ')[0])}</th>`).join('')}</tr></thead>
     <tbody>${P.log.slice().reverse().map(x => `<tr><td>${esc(x.d)}</td><td>${x.home ? '' : '@'}${esc(x.opp)}</td>${sport === 'nba' ? `<td>${x.MIN ?? ''}</td>` : ''}${stats.map(s => `<td>${x[s] ?? ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -1824,6 +2020,8 @@ function renderShare() {
     <div id="gallery2" style="margin-top:12px"></div>` : `<p class="note" style="margin-top:20px">No upcoming ${esc(SNAME[sport])} games right now.</p>`;
   const fig = m => `<figure><img src="${esc(m.file)}" alt="${esc(m.title)}" loading="lazy">${capBox(m)}<figcaption><span>${esc(m.title)}</span><button class="btn ghost" type="button" data-dl="${esc(m.file)}" style="min-height:38px;padding:0 12px;font-size:14px">Save image</button></figcaption></figure>`;
   $('gallery').innerHTML = items.map(fig).join('');
+  $('gpick').insertAdjacentHTML('afterbegin', `<div id="xcards"></div>`);
+  extraItems(sport).then(X => { const b = $('xcards'); if (!b) return; if (X.length) { b.innerHTML = '<h2 style="margin-top:28px">Tonight: upset watch and closest game</h2><div></div>'; kitGallery(b.lastElementChild, X); } }).catch(() => {});
   if (sport === 'nfl') { $('gpick').insertAdjacentHTML('afterbegin', `<h2 style="margin-top:28px">Fantasy this week</h2><p class="note">Who's heating up and cooling off, for the fantasy playoffs. Only players whose team plays this week.</p><div id="fweek"></div>`); renderFweek($('fweek')); }
   if (shareGame) { renderKit($('gallery2'), sport, shareGame); $('gsel').onchange = e => { shareGame = games[+e.target.value]; renderKit($('gallery2'), sport, shareGame); }; }
   const V = shareM.filter(m => /\.mp4(\?|$)/.test(m.file)), mine = V.filter(m => m.sport === sport), show = mine.length ? mine : V;
@@ -1909,6 +2107,8 @@ async function render() {
   if (view === 'fantasy') await renderFantasy();
   if (view === 'ask' && document.documentElement.classList.contains('web')) { view = 'games'; render(); return; } if (view === 'ask') renderAsk();
   if (view === 'share') renderShare();
+  if (view === 'queue') renderQueue();
+  if (view === 'mine') renderMine();
   if (view === 'record') renderRecord();
 }
 const gslug = (sp, g) => `${sp}-${g.away}-${g.home}`.toLowerCase().replace(/[^a-z0-9-]/g, '');
@@ -1916,7 +2116,7 @@ const siteBase = () => { let s = ''; try { s = localStorage.getItem('pd-site') |
 const gameLink = (sp, g) => siteBase() ? siteBase() + '#' + gslug(sp, g) : '';
 function route() { const h = location.hash.slice(1);
   const m = /^(nfl|nba|nhl|ncaab|ncaaf)-(.+)$/.exec(h);
-  if (m && D && D.sports[m[1]]) { sport = m[1]; view = 'games'; sel = D.sports[sport].games.find(g => gslug(sport, g) === h) || null; render(); window.scrollTo(0, 0); return; } if (['today', 'welcome', 'terms', 'games', 'props', 'parlay', 'fantasy', 'players', 'ask', 'share', 'record', 'more'].includes(h)) view = h; else if (D && D.sports[h]) sport = h; render(); }
+  if (m && D && D.sports[m[1]]) { sport = m[1]; view = 'games'; sel = D.sports[sport].games.find(g => gslug(sport, g) === h) || null; render(); window.scrollTo(0, 0); return; } if (['today', 'welcome', 'terms', 'games', 'props', 'parlay', 'fantasy', 'players', 'ask', 'share', 'record', 'more', 'queue', 'mine'].includes(h)) view = h; else if (D && D.sports[h]) sport = h; render(); }
 document.querySelector('.pills').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; sport = b.dataset.s; sportPicked = true; sel = pickSel = plSel = plStat = pzGame = null; slip = []; fCmp = []; fFmt = fDay = null; fPos = 'All'; try { localStorage.setItem('sb-sport', sport); } catch (x) {} render(); });
 addEventListener('hashchange', route);
 $('siteurl-go').addEventListener('click', () => { let v = $('siteurl').value.trim(); if (v && !/^https?:\/\//.test(v)) v = 'https://' + v; try { localStorage.setItem('pd-site', v); } catch (x) {} renderShare(); $('siteurl-go').textContent = 'Saved'; });
@@ -1970,8 +2170,8 @@ $('v-share').addEventListener('click', async e => { const b = e.target.closest('
   try { const r = await fetch(b.dataset.dl); const blob = new Blob([await r.arrayBuffer()], {type: 'image/png'}); await saveBlob(blob, 'pinkdragon-' + b.dataset.dl.split('/').pop().split('?')[0], b); } catch (x) { b.textContent = 'Could not save'; } });
 
 let MLB = null;
-Promise.all([fetch('data.json').then(r => r.json()), fetch('share/manifest.json').then(r => r.json()).catch(() => []), fetch('mlb_track.json').then(r => r.ok ? r.json() : null).catch(() => null)]).then(([d, m, mlb]) => {
-  D = d; shareM = m; MLB = mlb;
+Promise.all([fetch('data.json').then(r => r.json()), fetch('share/manifest.json').then(r => r.json()).catch(() => [])]).then(([d, m]) => {   // MLB paused (owner decision, lockout)
+  D = d; shareM = m;
   let seen = null; try { seen = localStorage.getItem('pd-seen'); } catch (x) {}
   if (!seen && !location.hash) { view = 'welcome'; try { localStorage.setItem('pd-seen', '1'); } catch (x) {} }
   let saved = null; try { saved = localStorage.getItem('sb-sport'); } catch (x) {}
