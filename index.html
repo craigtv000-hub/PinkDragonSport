@@ -6,6 +6,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pink Dragon Sports</title>
 <link rel="artifact-thumbnail" href="thumb.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ee1173">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pink Dragon">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -329,6 +336,7 @@ html.web .needs-claude{display:none!important}
       <a href="#players"><b>Players</b><span>Look up any player's projections and follow your favorites.</span></a>
       <a href="#share"><b>Share images</b><span>Today's graphics, videos and post text, ready for social.</span></a>
       <a href="#ask" class="needs-claude"><b>Ask</b><span>Ask a question about any game, player or prop.</span></a>
+      <a href="#" id="a2hs"><b>Put it on your home screen</b><span>Open Pink Dragon like an app, one tap from your home screen.</span></a>
       <a href="#welcome"><b>About</b><span>What Pink Dragon Sports is and how it works.</span></a>
       <a href="#terms"><b>Terms and responsible gaming</b><span>The rules, and where to get help.</span></a>
     </div>
@@ -572,6 +580,7 @@ const gapOf = g => g.mkt_p_home == null ? 0 : g.p_home - g.mkt_p_home;
 /* hide anything from games that have already started (the data can be up to a few hours old) */
 const gameUp = (sp, gid) => { const g = ((D.sports[sp] || {}).games || []).find(x => String(x.id) === String(gid)); return !!g && new Date(g.date) > new Date(); };
 async function props(sp) { if (!PR[sp]) { const d = await fetch(`props_${sp}.json`).then(r => r.json());
+  d.allPlayers = d.players; d.allPicks = d.picks;
   d.players = d.players.filter(P => gameUp(sp, P.gid)); const live = new Set(d.players.map(P => P.pid));
   d.picks = d.picks.filter(k => live.has(k.pid) && k.side !== 'under'); if (D.sports[sp]) D.sports[sp].n_picks = d.picks.length; PR[sp] = d; } return PR[sp]; }
 
@@ -689,8 +698,8 @@ function side() {
     <p class="note" style="margin:4px 0 8px">Our line comes from DraftKings. FanDuel and others can be a half point or more off. Type their number and we'll re-price it from the same sims.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${g.total != null ? `<label class="note">Total <input id="bk-t" type="text" inputmode="decimal" value="${esc(g.total)}" style="width:90px"></label>` : ''}${g.spread != null ? `<label class="note">${esc(g.home)} spread <input id="bk-s" type="text" inputmode="decimal" value="${esc(g.spread)}" style="width:90px"></label>` : ''}</div>
     <div class="kv2" id="bk-r" style="margin-top:8px"></div></div>` : '';
-  $('side2').innerHTML = `${r ? `<div class="kv2" style="margin-top:12px">${r}</div>` : ''}<div class="kout" id="kout" hidden></div>${book}<div class="lineup">${lineupRows(g)}</div>${g.anchored ? own : ''}`;
-  keyOut(g);
+  $('side2').innerHTML = `${r ? `<div class="kv2" style="margin-top:12px">${r}</div>` : ''}<div class="kout" id="glive" hidden></div><div class="kout" id="kout" hidden></div>${book}<div class="kout" id="gwif" hidden></div><div class="lineup">${lineupRows(g)}</div>${g.anchored ? own : ''}`;
+  keyOut(g); whatIf(g); props(sport).catch(() => {}).then(() => liveGame(g));
   if (book) { const go = () => { $('bk-r').innerHTML = bookLine(g, $('bk-t') && $('bk-t').value, $('bk-s') && $('bk-s').value); }; ['bk-t', 'bk-s'].forEach(id => $(id) && $(id).addEventListener('input', go)); go(); }
   gameTabs();
 }
@@ -1128,7 +1137,7 @@ const tRow = (sp, g) => { const fav = g.p_home >= .5 ? g.home : g.away, p = Math
     <span class="tn"><span class="tsg">${SHORTN[sp]}</span>${isTeamFol(sp, g.home) || isTeamFol(sp, g.away) ? '★ ' : ''}${g.away_rank ? '<small>#' + esc(g.away_rank) + '</small> ' : ''}${esc(g.away)} <small>at</small> ${g.home_rank ? '<small>#' + esc(g.home_rank) + '</small> ' : ''}${esc(g.home)}<br><small>${esc(g.anchored ? (lineTxt(g) || mlTxt(g) || 'Line set') + (g.total != null ? ' · o/u ' + g.total : '') : 'No line yet')}</small></span>
     <span class="tq"><b>${esc(fav)} ${pct(p)}</b>${ps(g.proj_away, sp)}–${ps(g.proj_home, sp)}</span></button>`; };
 let tFilter = 'all', tAllCbb = false;
-function renderToday() {
+function renderToday() { setTimeout(liveToday, 50);
   const t = etDay(new Date()), now = new Date();
   const per = TORDER.filter(sp => D.sports[sp]).map(sp => ({sp, games: (D.sports[sp].games || []).filter(g => etDay(g.date) === t)})).filter(b => b.games.length);
   const total = per.reduce((a, b) => a + b.games.length, 0), R = D.picks_record || {};
@@ -1478,7 +1487,8 @@ async function renderParlay() {
   $('plegs').innerHTML = (q && !legs.length ? '<p class="note">No legs match that search.</p>' : '') + legs.map((l, i) => `<div class="leg">${q ? `<div class="meta" style="grid-column:1/-1">${esc(l.game.away)} @ ${esc(l.game.home)}</div>` : ''}${['a', 'b'].filter(s => !isUnder({l, s})).map(s => `<button data-i="${i}" data-s="${s}" aria-pressed="${on(l, s)}"><span>${esc(sideLbl(l, s))}</span><small>${pct(sideP(l, s))}${sideM(l, s) != null ? ' · mkt ' + pct(sideM(l, s)) : ''}</small></button>`).join('')}</div>`).join('') || '<p class="note">No legs match.</p>';
   renderSlip();
 }
-function renderSlip() {
+let AG = 0;
+function renderSlip() { if (Date.now() - AG > 5 * 60e3) { AG = Date.now(); setTimeout(() => autoGrade().catch(() => {}), 500); }
   if (!slip.length) { $('slip').innerHTML = '<h3>Your parlay</h3><p class="note">Tap legs on the left, or let us build one below.</p>'; return; }
   const jp = joint(slip), ind = slip.reduce((a, x) => a * sideP(x.l, x.s), 1);
   const mk = slip.every(x => sideM(x.l, x.s) != null) ? slip.reduce((a, x) => a * sideM(x.l, x.s), 1) : null;
@@ -1772,7 +1782,7 @@ function renderMySlips() {
   const withOdds = done.filter(x => x.odds).length;
   const html = `<h3>My slips</h3><p class="note" style="margin:2px 0 8px">${esc(where())}${done.length ? ` Record ${won}–${done.length - won}${withOdds ? `, ${units >= 0 ? '+' : '−'}${Math.abs(units).toFixed(2)} units on ${withOdds} with odds` : ''}. Average sim chance of your settled slips: ${pct(done.reduce((a, x) => a + x.p, 0) / done.length)}.` : ''}</p>` +
     (L.length ? L.slice(0, 30).map(x => `<div class="sl" style="display:grid;gap:4px"><div class="row"><b>${esc(x.legs.length)}-leg ${esc((x.sport || '').toUpperCase())} · ${esc(new Date(x.at).toLocaleDateString('en-US', {timeZone: TZ, month: 'short', day: 'numeric'}))}</b><span>${pct(x.p, 1)} in sims${x.odds ? ' · ' + (x.odds > 0 ? '+' : '') + x.odds : ''}</span></div>
-      <span class="meta">${esc(x.legs.map(l => l.label).join(' · '))}</span>
+      <span class="meta">${x.legs.map((l, j) => { const r = (x.legRes || [])[j]; return (r === 'won' ? '✓ ' : r === 'lost' ? '✗ ' : r === 'void' ? '○ ' : '') + esc(l.label); }).join(' · ')}${x.auto ? ' · graded automatically' : ''}</span>
       <div class="seg" style="margin:2px 0">${['won', 'lost', 'void'].map(r => `<button data-res="${esc(x.id)}" data-r="${r}" aria-pressed="${x.result === r}">${r === 'won' ? 'Won' : r === 'lost' ? 'Lost' : 'Void'}</button>`).join('')}<button data-del="${esc(x.id)}" aria-label="Delete slip">Delete</button></div></div>`).join('') : '<p class="note">Save a parlay above to track it here.</p>');
   ['myslips', 'mine-slips'].forEach(id => { if ($(id)) $(id).innerHTML = html; });
 }
@@ -1837,7 +1847,7 @@ async function renderMine() {
     const st = P ? (Object.keys(P.markets || {})[0] || Object.keys(P.proj)[0]) : null;
     rows.push(`<div class="sl"><span>★ <b>${esc(f.name)}</b> <span class="meta">${esc(f.team)} · ${esc(SHORTN[f.sport] || f.sport)}</span></span><span>${P ? `${esc(P.team)} v ${esc(P.opp)} · ${esc(LBL[st])} ${P.proj[st].mean.toFixed(1)}` : '<span class="meta">No game in the current window</span>'}</span></div>`); }
   $('mine-players').innerHTML = rows.length ? rows.join('') + '<p class="note" style="margin:6px 0 0">Follow players from their page under More → Players.</p>' : '<p class="note">Open More → Players and tap Follow on anyone.</p>';
-  renderMySlips();
+  renderMySlips(); autoGrade();
   try { const u = localStorage.getItem('pd-sleeper'); if (u && !$('slp-u').value) { $('slp-u').value = u; sleeperLoad(); } } catch (x) {}
 }
 
@@ -1875,6 +1885,111 @@ async function sleeperLoad() {
   } catch (x) { out.innerHTML = '<p class="note">Sleeper did not answer. Check the username and try again.</p>'; }
 }
 $('slp-go').addEventListener('click', sleeperLoad);
+
+
+/* ---------- what if he sits? (NBA, rough estimate) ---------- */
+// A star's absence moves an NBA line by roughly a quarter of his scoring (teammates absorb the rest). Rough, and labeled that way.
+const WIF = {};
+async function whatIf(g) {
+  const box = $('gwif'); if (!box) return;
+  if (sport !== 'nba' || new Date(g.date) <= new Date() || g.p_home == null) { box.hidden = true; return; }
+  let PL = []; try { PL = (await props('nba')).players.filter(P => String(P.gid) === String(g.id) && P.proj && P.proj.PTS); } catch (x) {}
+  if (!PL.length) { box.hidden = true; return; }
+  const out = WIF[g.id] || (WIF[g.id] = new Set()), sdM = 12.5;
+  const inv = p => { let lo = -6, hi = 6; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; Phi(m) < p ? lo = m : hi = m; } return (lo + hi) / 2; };
+  const draw = () => {
+    let dh = 0, da = 0; PL.forEach(P => { if (out.has(P.pid)) { const loss = .2 * P.proj.PTS.mean; P.team === g.home ? dh += loss : da += loss; } });
+    const ph = Phi(inv(g.p_home) + (da - dh) / sdM), hs = g.proj_home - dh, as = g.proj_away - da;
+    const top = t => PL.filter(P => P.team === t).sort((a, b) => b.proj.PTS.mean - a.proj.PTS.mean).slice(0, 6);
+    box.hidden = false;
+    box.innerHTML = `<b>What if he sits?</b><p class="note" style="margin:2px 0 8px">Tap players to take them out and see a rough new estimate. Teammates pick up most of a missing player's scoring, so the team loses about a fifth of his points.</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${[g.away, g.home].map(t => `<div><div class="meta" style="font-weight:700">${esc(t)}</div>${top(t).map(P => `<label style="display:flex;gap:6px;align-items:center;font-size:14px;margin:4px 0"><input type="checkbox" data-wo="${esc(P.pid)}" ${out.has(P.pid) ? 'checked' : ''}> ${esc(P.name)} <span class="meta">${P.proj.PTS.mean.toFixed(0)} pts</span></label>`).join('')}</div>`).join('')}</div>
+      ${out.size ? `<div class="kv2" style="margin-top:10px"><div>${esc(g.home)} wins</div><b>${pct(ph)} <span class="meta">was ${pct(g.p_home)}</span></b><div>${esc(g.away)} wins</div><b>${pct(1 - ph)} <span class="meta">was ${pct(1 - g.p_home)}</span></b><div>Average score</div><b>${esc(g.away)} ${as.toFixed(0)}, ${esc(g.home)} ${hs.toFixed(0)}</b></div><p class="meta" style="margin:6px 0 0">A quick estimate, not a full re-sim. The official numbers update when the injury report does.</p>` : ''}`;
+    box.querySelectorAll('[data-wo]').forEach(c => c.onchange = () => { c.checked ? out.add(c.dataset.wo) : out.delete(c.dataset.wo); draw(); });
+  };
+  draw();
+}
+/* ---------- home screen ---------- */
+let BIP = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); BIP = e; });
+$('a2hs').addEventListener('click', async e => { e.preventDefault(); const sp = $('a2hs').querySelector('span');
+  if (BIP) { BIP.prompt(); BIP = null; return; }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  sp.textContent = ios ? 'In Safari: tap the Share button (square with an arrow), scroll down, tap "Add to Home Screen," then Add.'
+    : 'In Chrome: tap the ⋮ menu, then "Add to Home screen" or "Install app." On a computer, use the install icon in the address bar.'; });
+
+/* ---------- live scores, box scores, auto-grading (ESPN's free public feed) ---------- */
+const ESPN_P = {nba: 'basketball/nba', nhl: 'hockey/nhl', nfl: 'football/nfl', ncaab: 'basketball/mens-college-basketball', ncaaf: 'football/college-football'};
+const SUMC = {}, SBC = {};
+async function espnSum(sp, gid, maxAge) { const k = sp + gid, c = SUMC[k]; if (c && Date.now() - c.t < (maxAge || 60e3)) return c.v;
+  const v = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${ESPN_P[sp]}/summary?event=${encodeURIComponent(gid)}`).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (v) SUMC[k] = {t: Date.now(), v}; return v; }
+async function espnBoard(sp) { const c = SBC[sp]; if (c && Date.now() - c.t < 45e3) return c.v;
+  const day = todayET().replace(/-/g, '');
+  const v = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${ESPN_P[sp]}/scoreboard?dates=${day}${sp === 'ncaab' ? '&groups=50&limit=400' : ''}`).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (v) SBC[sp] = {t: Date.now(), v}; return v; }
+const evState = ev => { const c = (ev.competitions || [ev.header && ev.header.competitions && ev.header.competitions[0]])[0] || ev, st = (c.status || ev.status || {}).type || {};
+  const T = Object.fromEntries((c.competitors || []).map(x => [x.homeAway, {abbr: x.team && x.team.abbreviation, score: +x.score || 0}]));
+  return {state: st.state, done: !!st.completed, detail: st.shortDetail || st.detail || '', home: T.home, away: T.away}; };
+function boxOf(sum, sp) {
+  if (!sum || !sum.boxscore) return null; const P = {};
+  for (const team of sum.boxscore.players || []) for (const cat of team.statistics || []) { const L = cat.labels || [], nm = (cat.name || '').toLowerCase();
+    for (const a of cat.athletes || []) { const id = String(a.athlete && a.athlete.id), v = P[id] || (P[id] = {played: !a.didNotPlay}), S = a.stats || [];
+      const g = lab => { const i = L.indexOf(lab); return i < 0 ? null : S[i]; }, n = x => x == null ? null : parseFloat(String(x).split('-')[0]);
+      if (sp === 'nba' || sp === 'ncaab') { v.PTS = n(g('PTS')); v.REB = n(g('REB')); v.AST = n(g('AST')); v.TPM = n(g('3PT')); v.STL = n(g('STL')); v.BLK = n(g('BLK')); v.TO = n(g('TO')); v.MIN = n(g('MIN'));
+        if (v.PTS != null) v.PRA = (v.PTS || 0) + (v.REB || 0) + (v.AST || 0); if (!v.MIN) v.played = v.played && !!v.MIN; }
+      else if (sp === 'nhl') { if (g('G') != null) { v.G = n(g('G')); v.A = n(g('A')); v.PTS = (v.G || 0) + (v.A || 0); } if (g('S') != null) v.SOG = n(g('S')); if (g('SOG') != null) v.SOG = n(g('SOG')); if (g('SV') != null) v.SV = n(g('SV')); }
+      else { if (nm === 'passing') { v.PYD = n(g('YDS')); v.PTD = n(g('TD')); } if (nm === 'rushing') { v.RYD = n(g('YDS')); v.RUSH = n(g('CAR')); } if (nm === 'receiving') { v.RECYD = n(g('YDS')); v.REC = n(g('REC')); } } } }
+  return P; }
+function gradeLeg(leg, sum, sp) {
+  const S = evState(sum); if (!S.done) return null;
+  const [aw, hm] = String(leg.game || '').split(' @ ');
+  if (leg.leg === 'ml') return (leg.side === 'a') === (S.home.score > S.away.score) ? 'won' : 'lost';
+  if (leg.leg === 'tot') { const t = parseFloat(String(leg.label).replace(/[^\d.]/g, '')), tot = S.home.score + S.away.score; if (tot === t) return 'void'; return (/^over/i.test(leg.label) ? tot > t : tot < t) ? 'won' : 'lost'; }
+  if (leg.leg === 'sp') { const m = /^(\S+)\s+([+\-−]?[\d.]+)/.exec(leg.label); if (!m) return null; const line = parseFloat(m[2].replace('−', '-')), isHome = m[1] === hm;
+    const mg = (isHome ? S.home.score - S.away.score : S.away.score - S.home.score) + line; return mg === 0 ? 'void' : mg > 0 ? 'won' : 'lost'; }
+  const [pid, st, k] = String(leg.leg).split(':'); if (!st) return null; const B = boxOf(sum, sp), v = B && B[pid];
+  if (!v || !v.played || v[st] == null) return 'void';
+  return (leg.side === 'a') === (v[st] > parseFloat(k)) ? 'won' : 'lost';
+}
+async function autoGrade() {
+  let changed = false;
+  for (const x of ST.slips) { if (x.result && !x.auto) continue; if (!x.legs || !x.legs.every(l => l.gid)) continue;
+    const R = [];
+    for (const l of x.legs) { const sum = await espnSum(x.sport, l.gid, 10 * 60e3); R.push(sum ? gradeLeg(l, sum, x.sport) : null); }
+    const res = R.includes('lost') ? 'lost' : R.every(r => r === 'won' || r === 'void') && R.some(r => r === 'won') ? 'won' : R.every(r => r === 'void') ? 'void' : null;
+    if (res && res !== x.result) { x.result = res; x.auto = true; changed = true; }
+    if (JSON.stringify(R) !== JSON.stringify(x.legRes || [])) { x.legRes = R; changed = true; } }
+  if (changed) { storeSave('slips'); renderMySlips(); }
+}
+
+/* live scores on the Today list (refreshes every minute while you're on it) */
+let liveT = null;
+async function liveToday() {
+  clearTimeout(liveT); if (view !== 'today') return;
+  const now = new Date(), td = todayET(), want = TORDER.filter(k => D.sports[k] && D.sports[k].games.some(g => etDay(g.date) === td && new Date(g.date) <= now));
+  for (const k of want) { const b = await espnBoard(k); if (!b) continue;
+    for (const ev of b.events || []) { const S = evState(ev), row = document.querySelector(`.tr[data-tsp="${k}"][data-tid="${CSS.escape(String(ev.id))}"] .tt`);
+      if (!row || S.state === 'pre') continue;
+      row.innerHTML = `<b class="${S.done ? '' : 'or'}">${S.done ? 'Final' : 'Live'}</b><br><small>${esc(S.away.abbr)} ${S.away.score}–${S.home.score} ${esc(S.home.abbr)}</small>${S.done ? '' : `<br><small>${esc(S.detail.split(' - ').pop())}</small>`}`; } }
+  if (want.length) liveT = setTimeout(liveToday, 60e3);
+}
+/* live box on a game page: score plus progress on flagged props and the main lines */
+async function liveGame(g) {
+  const box = $('glive'); if (!box || new Date(g.date) > new Date()) return;
+  const sum = await espnSum(sport, g.id, 45e3); if (!sum || !$('glive')) return; const S = evState(sum); if (S.state === 'pre') return;
+  const B = boxOf(sum, sport) || {}; let rows = [];
+  if (PR[sport]) { const d = PR[sport], picks = (d.allPicks || d.picks).filter(k => k.gid === g.id), players = d.allPlayers || d.players;
+    rows = picks.map(k => ({name: k.name, st: k.stat, strike: k.strike, v: (B[k.pid] || {})[k.stat]}));
+    if (rows.length < 6) players.filter(P => P.gid === g.id && P.markets).forEach(P => { const st = Object.keys(P.markets)[0]; if (!st || rows.length >= 8 || rows.some(r => r.name === P.name)) return;
+      const ms = P.markets[st].filter(m => m.mid != null); if (!ms.length) return; const m = ms.reduce((a, b) => Math.abs(b.mid - .5) < Math.abs(a.mid - .5) ? b : a);
+      rows.push({name: P.name, st, strike: m.strike, v: (B[P.pid] || {})[st]}); }); }
+  box.hidden = false;
+  box.innerHTML = `<b>${S.done ? 'Final' : 'Live'}: ${esc(S.away.abbr)} ${S.away.score}, ${esc(S.home.abbr)} ${S.home.score}</b> <span class="meta">${S.done ? '' : esc(S.detail)}</span>` +
+    (rows.length ? `<div class="hbars" style="margin-top:8px">${rows.map(r => { const need = r.strike + .5, cur = r.v || 0, hit = cur >= need, f = Math.min(1, cur / need);
+      return `<div class="hb" style="grid-template-columns:1fr 90px 70px"><span>${esc(r.name)} <span class="meta">${esc(need)}+ ${esc(LBL[r.st] || r.st)}</span></span><i><b style="width:${Math.max(4, f * 100)}%" class="${hit ? 'up' : ''}"></b></i><em>${r.v == null ? '—' : cur}/${need}${hit ? ' ✓' : ''}</em></div>`; }).join('')}</div>` : '') +
+    `<p class="meta" style="margin:6px 0 0">Live from ESPN. ${S.done ? '' : 'Refreshes every minute.'}</p>`;
+  if (!S.done) setTimeout(() => { if (sel === g && view === 'games') liveGame(g); }, 60e3);
+}
 /* ---------- players ---------- */
 function withWithout(P, st, d) {
   const L = P.log, rows = [];
