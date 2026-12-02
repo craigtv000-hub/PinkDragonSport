@@ -890,6 +890,29 @@ function kitResultCard(A, sp, r) {
 }
 const resultsText = (sp, day, X) => `${SNAME[sp]} results, ${new Date(day + 'T17:00:00Z').toLocaleDateString('en-US', {weekday: 'long', month: 'short', day: 'numeric'})}: ${X.w}–${X.l} picking winners.\n\n` + X.show.map(r => `${pickRight(r) ? '✅' : '❌'} ${r.away} ${r.as_}, ${r.home} ${r.hs} (we had ${r.p_home >= .5 ? r.home : r.away} ${pct(Math.max(r.p_home, 1 - r.p_home))})`).join('\n') + `\n\nEvery pick before the game, every loss shown: https://${kitHost()}/#record\nResearch, not betting advice. 21+`;
 const resultText = (sp, r) => `${pickRight(r) ? 'Called it' : 'Missed this one'}: ${r.away} ${r.as_}, ${r.home} ${r.hs}. Before the game our sims had ${r.p_home >= .5 ? r.home : r.away} at ${pct(Math.max(r.p_home, 1 - r.p_home))}.\n\nFull record, losses included: https://${kitHost()}/#record\nResearch, not betting advice. 21+`;
+/* one flagged prop as its own card */
+function kitOnePropCard(A, sp, g, k, P) {
+  const W = 1080, H = 1350, x = 56, w = W - 112, st = k.stat, L = P.log.filter(z => z[st] != null), need = k.strike, e = k.edge;
+  const gg = Object.assign({}, g, {chip: `Prop · ${SHORTN[sp]} · ${kday(g.date)}`});
+  const parts = String(k.name).split(' '), first = parts.slice(0, -1).join(' ') || k.name, last = parts.length > 1 ? parts.at(-1) : '';
+  let s = kitTitle(x, 230, first, last, 92) + `<text x="${x}" y="286" font-size="30" fill="#fff">${kx(`${P.team} vs ${P.opp} · ${kday(g.date)}`)}</text>`;
+  const y0 = 330; s += kpanel(x, y0, w, 800);
+  const gr = grade(e), gc = {a: '#0a7a3d', b: '#1f6fb2', c: '#8a7a84', d: '#c4621a', f: '#b3243a'}[gr[0].toLowerCase()];
+  s += `<text class="o" x="${x + 48}" y="${y0 + 100}" font-size="58" font-weight="800" fill="${KC.ink}">${kx(`${need + .5}+ ${LBL[st].toLowerCase()}`)}</text>
+<rect x="${x + w - 170}" y="${y0 + 44}" width="122" height="76" rx="18" fill="${gc}"/><text class="o" x="${x + w - 109}" y="${y0 + 98}" text-anchor="middle" font-size="46" font-weight="800" fill="#fff">${gr}</text>
+<text x="${x + 48}" y="${y0 + 150}" font-size="26" fill="${KC.quiet}">Our sims: <tspan font-weight="700" fill="${KC.accent}">${pct(k.p)}</tspan>   ·   Price: ${Math.round(k.price * 100)}¢   ·   Grade ${gr}</text>
+<line x1="${x + 48}" x2="${x + w - 48}" y1="${y0 + 190}" y2="${y0 + 190}" stroke="${KC.rule}" stroke-width="2"/>
+<text x="${x + 48}" y="${y0 + 236}" font-size="24" font-weight="700" fill="${KC.quiet}" letter-spacing="1">HOW OFTEN HE WENT OVER ${kx(String(need))}</text>`;
+  const rows = [['Last 5', L.slice(-5)], ['Last 10', L.slice(-10)], [`Last ${L.length}`, L], ['Home', L.filter(z => z.home)], ['Away', L.filter(z => !z.home)], [`vs ${P.opp}`, L.filter(z => z.opp === P.opp)]].filter(([, S]) => S.length);
+  rows.slice(0, 6).forEach(([lab, S], i) => { const h = S.filter(z => z[st] > need).length, r = h / S.length, yy = y0 + 280 + i * 70, bw = w - 420;
+    s += `<text x="${x + 48}" y="${yy + 30}" font-size="28" fill="${KC.ink}">${kx(lab)}</text><rect x="${x + 230}" y="${yy + 8}" width="${bw}" height="30" rx="15" fill="${KC.rule}"/><rect x="${x + 230}" y="${yy + 8}" width="${Math.max(12, bw * r)}" height="30" rx="15" fill="${r >= .6 ? '#0a7a3d' : r <= .4 ? '#b3243a' : '#a68a99'}"/><text class="o" x="${x + w - 48}" y="${yy + 32}" text-anchor="end" font-size="30" font-weight="700" fill="${KC.ink}">${h}/${S.length}</text>`; });
+  const mr = (P.opp_rank || {})[st], n = P.n_teams ? P.n_teams - 1 : 30;
+  if (mr) s += `<text x="${x + 48}" y="${y0 + 760}" font-size="26" fill="${KC.quiet}">${kx(mr <= n / 4 ? `Matchup: ${P.opp} gives up the ${ordn(mr)} most ${LBL[st].toLowerCase()}` : mr > n - n / 4 ? `Matchup: ${P.opp} allows the ${ordn(n + 1 - mr)} fewest ${LBL[st].toLowerCase()}` : `Matchup: ${P.opp} is about average for ${LBL[st].toLowerCase()}`)}</text>`;
+  s += `<text x="${x}" y="${H - 100}" font-size="23" fill="#fff">Logged before the game, graded after, win or lose. Grade = our sims vs the price.</text>`;
+  return kitFrame(A, W, H, sp, gg, s);
+}
+const onePropText = (sp, g, k, P) => { const L = P.log.filter(z => z[k.stat] != null).slice(-10), h = L.filter(z => z[k.stat] > k.strike).length;
+  return `${k.name} ${k.strike + .5}+ ${LBL[k.stat].toLowerCase()} (${P.team} vs ${P.opp})\n\nOur sims: ${pct(k.p)} · price ${Math.round(k.price * 100)}¢ · grade ${grade(k.edge)}\nWent over in ${h} of his last ${L.length}.\n\nLogged before tip, graded after. Research, not betting advice. 21+\n${kitLink(sp, g)}`; };
 /* upset watch and closest game: two more card types so the feed isn't the same picture every time */
 const dogOf = g => { const hp = g.p_home, dog = hp < .5 ? 'home' : 'away'; return {dog, dp: dog === 'home' ? hp : 1 - hp, dn: dog === 'home' ? g.home : g.away, fn: dog === 'home' ? g.away : g.home, dname: dog === 'home' ? g.home_name : g.away_name}; };
 const mlOf = (g, side) => { const v = side === 'home' ? g.home_ml : g.away_ml; return v == null ? '' : (v > 0 ? '+' : '') + v; };
@@ -931,16 +954,20 @@ const upsetText = (sp, U) => `Upset watch: ${SNAME[sp]} tonight\n\n` + U.map(u =
 const closestText = (sp, g) => `Closest game on tonight's ${SNAME[sp]} board: ${g.away_name} at ${g.home_name}.\n\n${g.away} ${pct(1 - g.p_home)}, ${g.home} ${pct(g.p_home)} in 10,000 sims. Average score ${g.away} ${ps(g.proj_away, sp)}, ${g.home} ${ps(g.proj_home, sp)}.\n\nPink Dragon Sports. Research, not betting advice. 21+\n${kitLink(sp, g)}`;
 /* generic grid of drawn cards with Save image / Copy post text */
 function kitGallery(box, items) {
-  box.innerHTML = `<div class="kitg">${items.map((it, i) => `<figure class="kit">${it.time ? `<div class="meta" style="font-weight:700;margin-bottom:6px">${esc(it.time)} · ${esc(it.label)}</div>` : ''}${it.video ? `<video controls playsinline preload="metadata" src="${esc(it.video)}" style="width:100%;border-radius:12px"></video>` : `<img alt="${esc(it.label)}" src="${it.file ? esc(it.file) : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(it.svg)}">`}
+  box.innerHTML = `<div class="kitg">${items.map((it, i) => `<figure class="kit">${it.time ? `<div class="meta" style="font-weight:700;margin-bottom:6px">${esc(it.time)} · ${esc(it.label)}</div>` : ''}${it.video ? `<video controls playsinline preload="metadata" src="${esc(it.video)}" style="width:100%;border-radius:12px"></video>` : `<img alt="${esc(it.label)}" ${it.make && !it.svg ? `data-lazy="${i}" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${it.w} ${it.h}'><rect width='100%' height='100%' fill='%23f6e4ee'/></svg>`)}"` : `src="${it.file ? esc(it.file) : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(it.svg)}"`}>`}
     <figcaption>${it.time ? '' : `<b>${esc(it.label)}</b>`}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${it.video ? `<a class="btn ghost" href="${esc(it.video)}" download style="display:inline-flex;align-items:center;text-decoration:none">Save video</a>` : `<button class="btn ghost" type="button" data-gs="${i}">Save image</button>`}<button class="btn ghost" type="button" data-gc="${i}">Copy post text</button>${it.key ? `<label class="note" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-gd="${i}" ${qDone(it.key) ? 'checked' : ''}> Posted</label>` : ''}</div>
-    <details style="margin-top:6px"><summary class="meta">Post text</summary><p style="white-space:pre-wrap;font-size:14px;margin:6px 0">${esc(it.text)}</p></details></figcaption></figure>`).join('')}</div>`;
+    <details style="margin-top:6px"><summary class="meta">Post text</summary><p style="white-space:pre-wrap;font-size:14px;margin:6px 0">${esc(typeof it.text === 'function' ? it.text() : it.text)}</p></details></figcaption></figure>`).join('')}</div>`;
   box.querySelectorAll('[data-gs]').forEach(b => b.onclick = async () => { const it = items[+b.dataset.gs]; b.textContent = 'Saving…';
     if (it.file) { try { const r = await fetch(it.file); await saveBlob(new Blob([await r.arrayBuffer()], {type: 'image/png'}), 'pinkdragon-' + it.file.split('/').pop().split('?')[0], b); } catch (x) { b.textContent = 'Could not save'; } }
-    else kitSave(it, b); });
-  box.querySelectorAll('[data-gc]').forEach(b => b.onclick = () => copySlipText(items[+b.dataset.gc].text, b));
+    else { if (!it.svg && it.make) it.svg = it.make(); kitSave(it, b); } });
+  box.querySelectorAll('[data-gc]').forEach(b => b.onclick = () => { const it = items[+b.dataset.gc]; copySlipText(typeof it.text === 'function' ? it.text() : it.text, b); });
+  const lazy = box.querySelectorAll('img[data-lazy]');
+  if (lazy.length) { const io = new IntersectionObserver(es => es.forEach(async e => { if (!e.isIntersecting) return; io.unobserve(e.target); const it = items[+e.target.dataset.lazy];
+      try { if (!it.svg) it.svg = it.make(); it.blob = it.blob || await svgPng(it.svg, it.w, it.h); e.target.src = URL.createObjectURL(it.blob); } catch (x) {} }), {rootMargin: '600px'});
+    lazy.forEach(im => io.observe(im)); }
   box.querySelectorAll('[data-gd]').forEach(c => c.onchange = () => qMark(items[+c.dataset.gd].key, c.checked));
   (async () => { const figs = box.querySelectorAll('figure.kit');
-    for (let i = 0; i < items.length; i++) { const it = items[i]; if (!it.svg || it.file || it.video) continue;
+    for (let i = 0; i < items.length; i++) { const it = items[i]; if (!it.svg || it.file || it.video || it.make) continue;
       try { it.blob = it.blob || await svgPng(it.svg, it.w, it.h); const im = figs[i] && figs[i].querySelector('img'); if (im && im.isConnected) im.src = URL.createObjectURL(it.blob); } catch (x) {} } })();
 }
 const qKey = () => 'pd-posted-' + todayET();
@@ -1850,38 +1877,50 @@ async function renderQueue() {
   const box = $('qlist'); box.innerHTML = '<p class="note">Building today’s posts…</p>';
   try {
     const A = await kitAssets(), td = todayET(), now = new Date(), items = [];
+    const at = (h, m) => { const d = new Date(td + 'T12:00:00Z'); const off = (new Date(d.toLocaleString('en-US', {timeZone: 'UTC'})) - new Date(d.toLocaleString('en-US', {timeZone: TZ}))) / 6e4; return Date.parse(td + 'T00:00:00Z') + (h * 60 + m + off) * 6e4; };
+    const add = (t, it) => items.push(Object.assign(it, {t}));
     const live = TORDER.filter(k => D.sports[k] && D.sports[k].games.some(g => etDay(g.date) === td && new Date(g.date) > now));
+    // early morning: results, receipts, single-game results worth bragging about (and one honest miss)
+    let m0 = 5 * 60 + 30;
     for (const k of TORDER) { const day = lastResultsDay(k); if (!day || (Date.now() - new Date(day + 'T12:00:00Z')) > 2.5 * 864e5) continue; const X = dayResults(k, day); if (!X.all.length) continue;
-      items.push({time: '8:00 AM', label: `How we did: ${SHORTN[k]} ${X.w}–${X.l}`, kind: 'results', slug: `${k}-${day}`, w: 1080, h: Math.max(1350, 330 + 30 + X.show.length * (X.show.length <= 6 ? 130 : 96) + 230), svg: kitResultsCard(A, k, day, X), text: resultsText(k, day, X), key: 'res-' + k}); }
-    const rc = shareM.find(m => /share\/receipts\.png/.test(m.file)); if (rc) items.push({time: '8:00 AM', label: 'Our record (receipts)', file: rc.file, text: postText(rc), key: 'receipts'});
-    live.forEach(k => shareM.filter(m => m.sport === k && /_slate(_\d+)?\.png/.test(m.file)).forEach((m, i) => items.push({time: '9:00 AM', label: m.title, file: m.file, text: postText(m), key: `slate-${k}-${i}`})));
-    const pro = live.filter(k => !D.sports[k].no_props), main = pro[0];
-    if (main) {
-      const G = D.sports[main].games.filter(g => etDay(g.date) === td && new Date(g.date) > now && g.anchored);
-      let d = null; try { d = await props(main); d.sport = main; } catch (x) {}
-      const pc = g => d ? d.picks.filter(k => k.gid === g.id).length + d.players.filter(P => P.gid === g.id).length / 100 : 0;
-      const close = closestGame(main), byProps = G.slice().sort((a, b) => pc(b) - pc(a)), gA = byProps[0] || close, gB = byProps.find(g => g !== gA && g !== close) || byProps[1] || gA;
-      if (gA) { const R = d ? kitPropRows(d, gA) : [], T = kitTexts(main, gA, R, null);
-        items.push({time: '11:00 AM', label: `Game card: ${gA.away} @ ${gA.home}`, kind: 'feed', slug: gslug(main, gA), w: 1080, h: 1350, svg: kitGameCard(A, main, gA, false), text: T.game, key: 'feedA'});
-        await withSport(main, async () => { LG = dayGames((await pz(main)).games); const L = buildTheme('safe', 4);
-          if (L) items.push({time: '12:00 PM', label: 'Parlay: safest on the board', kind: '4-leg-parlay', slug: main, w: 1080, h: 1350, svg: kitSlipCard(A, main, L, '4-leg', 'Safest', TH('safe').d, ''), text: slipText(main, L, '4-leg parlay: safest on the board'), key: 'pz-safe'}); });
-        if (R.length) items.push({time: '1:00 PM', label: `Props card: ${gA.away} @ ${gA.home}`, kind: 'props', slug: gslug(main, gA), w: 1080, h: 1350, svg: kitPropsCard(A, main, gA, R), text: T.props, key: 'propsA'});
-        const FR = await kitFantasyRows(main, gA).catch(() => []);
-        if (FR.length) items.push({time: '2:00 PM', label: `Fantasy card: ${gA.away} @ ${gA.home}`, kind: 'fantasy', slug: gslug(main, gA), w: 1080, h: 1350, svg: kitFantasyCard(A, main, gA, FR), text: kitFantasyText(main, gA, FR), key: 'fanA'});
-        await withSport(main, async () => { LG = dayGames((await pz(main)).games); const L = buildTheme('sgp', 3);
-          if (L) items.push({time: '3:00 PM', label: 'Parlay: one-game stack', kind: '3-leg-parlay', slug: main, w: 1080, h: 1350, svg: kitSlipCard(A, main, L, '3-leg', 'one game', `${L[0].l.game.away} @ ${L[0].l.game.home}`, ''), text: slipText(main, L, `3-leg one-game stack: ${L[0].l.game.away} @ ${L[0].l.game.home}`), key: 'pz-sgp'}); });
-        if (gB) items.push({time: '5:00 PM', label: `Story: ${gB.away} @ ${gB.home}`, kind: 'story', slug: gslug(main, gB), w: 1080, h: 1920, svg: kitGameCard(A, main, gB, true), text: kitTexts(main, gB, [], null).game, key: 'storyB'});
-      }
+      add(at(0, m0 += 10), {label: `How we did: ${SHORTN[k]} ${X.w}–${X.l}`, kind: 'results', slug: `${k}-${day}`, w: 1080, h: Math.max(1350, 330 + 30 + X.show.length * (X.show.length <= 6 ? 130 : 96) + 230), make: () => kitResultsCard(A, k, day, X), text: resultsText(k, day, X), key: 'res-' + k});
+      const good = X.all.filter(pickRight).sort((a, b) => Math.abs(a.p_home - .5) - Math.abs(b.p_home - .5)).slice(0, 3), miss = X.all.filter(r => !pickRight(r)).slice(0, 1);
+      [...good, ...miss].forEach(r => add(at(0, m0 += 12), {label: `${pickRight(r) ? 'Called it' : 'Missed'}: ${r.away} @ ${r.home}`, kind: 'result', slug: `${k}-${r.away}-${r.home}`.toLowerCase(), w: 1080, h: 1350, make: () => kitResultCard(A, k, r), text: resultText(k, r), key: `r1-${k}-${r.away}-${r.home}`})); }
+    const rc = shareM.find(m => /share\/receipts\.png/.test(m.file)); if (rc) add(at(8, 0), {label: 'Our record (receipts)', file: rc.file, text: postText(rc), key: 'receipts'});
+    live.forEach((k, j) => shareM.filter(m => m.sport === k && /_slate(_\d+)?\.png/.test(m.file)).forEach((m, i) => add(at(9, j * 10 + i * 5), {label: m.title, file: m.file, text: postText(m), key: `slate-${k}-${i}`})));
+    // every game: game card, props card, fantasy card, story, timed back from tip-off (never before 9:30 AM)
+    const floor = at(9, 30);
+    for (const k of live) { const S = D.sports[k], col = !!S.no_props;
+      let G = S.games.filter(g => etDay(g.date) === td && new Date(g.date) > now && g.anchored);
+      if (col) G = G.sort((a, b) => (!!(b.home_rank || b.away_rank)) - (!!(a.home_rank || a.away_rank)) || Math.abs(a.p_home - .5) - Math.abs(b.p_home - .5)).slice(0, 10);
+      let d = null; if (!col) try { d = await props(k); d.sport = k; } catch (x) {}
+      for (const g of G) { const tip = Date.parse(g.date), when = h => Math.max(floor, tip - h * 3600e3) + (G.indexOf(g) % 6) * 4 * 6e4, R = d ? kitPropRows(d, g) : [], T = () => kitTexts(k, g, R, null);
+        add(when(6), {label: `Game card: ${g.away} @ ${g.home}`, kind: 'feed', slug: gslug(k, g), w: 1080, h: 1350, make: () => kitGameCard(A, k, g, false), text: () => T().game, key: `feed-${g.id}`});
+        if (R.length) add(when(4), {label: `Props card: ${g.away} @ ${g.home}`, kind: 'props', slug: gslug(k, g), w: 1080, h: 1350, make: () => kitPropsCard(A, k, g, R), text: () => T().props, key: `props-${g.id}`});
+        if (!col) { const FR = await kitFantasyRows(k, g).catch(() => []);
+          if (FR.length) add(when(3), {label: `Fantasy card: ${g.away} @ ${g.home}`, kind: 'fantasy', slug: gslug(k, g), w: 1080, h: 1350, make: () => kitFantasyCard(A, k, g, FR), text: kitFantasyText(k, g, FR), key: `fan-${g.id}`}); }
+        add(when(1.5), {label: `Story: ${g.away} @ ${g.home}`, kind: 'story', slug: gslug(k, g), w: 1080, h: 1920, make: () => kitGameCard(A, k, g, true), text: () => T().game, key: `story-${g.id}`}); }
+      // each flagged prop as its own card, through the afternoon
+      if (d) d.picks.filter(p => G.some(g => g.id === p.gid)).sort((a, b) => b.edge - a.edge).slice(0, 12).forEach((p, i) => { const g = G.find(x => x.id === p.gid), P = d.players.find(x => x.pid === p.pid); if (!g || !P) return;
+        add(Math.min(at(11, 30) + i * 25 * 6e4, Date.parse(g.date) - 30 * 6e4), {label: `Prop: ${p.name} ${p.strike + .5}+ ${LBL[p.stat]}`, kind: 'prop', slug: gslug(k, g), w: 1080, h: 1350, make: () => kitOnePropCard(A, k, g, p, P), text: onePropText(k, g, p, P), key: `p1-${p.pid}-${p.stat}`}); });
+      // themed parlays every hour from noon
+      if (!col) await withSport(k, async () => { LG = dayGames((await pz(k)).games); const plan = [['safe', 4], ['stars', 3], ['fav', 3], ['sgp', 3], ['value', 4], ['wide', 5], ['late', 3], ['spicy', 4]];
+        plan.forEach(([t, n], i) => { const L = buildTheme(t, n); if (!L) return; const T2 = TH(t);
+          add(at(12 + i, pro(k) * 15), {label: `${SHORTN[k]} parlay: ${T2.n}`, kind: `${n}-leg-parlay`, slug: k, w: 1080, h: 1350, make: () => kitSlipCard(A, k, L, `${n}-leg`, T2.n.replace(/ on the board$/, ''), t === 'sgp' ? `${L[0].l.game.away} @ ${L[0].l.game.home}` : T2.d, ''), text: slipText(k, L, `${n}-leg parlay: ${T2.n}`), key: `pz-${k}-${t}`}); }); });
+      const X = await extraItems(k); X.forEach(it => add(it.kind === 'upset' ? at(16, live.indexOf(k) * 10) : at(18, 30 + live.indexOf(k) * 10), Object.assign(it, {label: `${it.label} (${SHORTN[k]})`, key: `${it.kind}-${k}`})));
     }
-    for (const k of live) { const X = await extraItems(k); X.forEach(it => items.push(Object.assign(it, {time: it.kind === 'upset' ? '4:00 PM' : '6:30 PM', label: `${it.label} (${SHORTN[k]})`, key: `${it.kind}-${k}`}))); }
-    if (D.sports.nfl) D.sports.nfl.games.filter(g => etDay(g.date) === td).forEach(g => { const v = shareM.find(m => /\.mp4/.test(m.file) && m.gid === g.id); if (v) items.push({time: '6:00 PM', label: `Replay video: ${g.away} @ ${g.home}`, video: v.file, text: v.caption + '\n\n' + kitLink('nfl', g), key: 'vid-' + g.id}); });
-    const ord = t => { const [h, m] = t.split(/[: ]/); return ((+h % 12) + (/PM/.test(t) ? 12 : 0)) * 60 + +m; };
-    items.sort((a, b) => ord(a.time) - ord(b.time));
-    if (!items.length) { box.innerHTML = '<p class="note">No games left today. Tomorrow’s queue builds after the morning update.</p>'; return; }
-    box.innerHTML = `<p class="meta">${items.length} posts · ${items.filter(it => qDone(it.key)).length} posted so far</p><div></div>`;
+    if (D.sports.nfl) D.sports.nfl.games.filter(g => etDay(g.date) === td).forEach(g => { const v = shareM.find(m => /\.mp4/.test(m.file) && m.gid === g.id); if (v) add(Date.parse(g.date) - 2 * 3600e3, {label: `Replay video: ${g.away} @ ${g.home}`, video: v.file, text: v.caption + '\n\n' + kitLink('nfl', g), key: 'vid-' + g.id}); });
+    items.sort((a, b) => a.t - b.t); items.forEach(it => it.time = new Date(it.t).toLocaleTimeString('en-US', {timeZone: TZ, hour: 'numeric', minute: '2-digit'}));
+    if (!items.length) { box.innerHTML = '<p class="note">No games left today. Tomorrow’s queue builds after the 5 AM update.</p>'; return; }
+    const done = items.filter(it => qDone(it.key)).length, nextI = Math.max(0, items.findIndex(it => it.t >= Date.now() - 30 * 6e4 && !qDone(it.key)));
+    box.innerHTML = `<p class="meta">${items.length} posts today · ${done} posted · each card has its own post text and link</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn ghost" type="button" id="q-next">Jump to next up</button><label class="note" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="q-hide"> Hide posted</label></div><div></div>`;
     kitGallery(box.lastElementChild, items);
-  } catch (x) { box.innerHTML = '<p class="note">The queue did not load. Refresh to try again.</p>'; }
+    $('q-next').onclick = () => { const f = box.querySelectorAll('figure.kit')[nextI]; if (f) f.scrollIntoView({behavior: 'smooth', block: 'start'}); };
+    $('q-hide').onchange = e => box.querySelectorAll('figure.kit').forEach((f, i) => { f.style.display = e.target.checked && qDone(items[i].key) ? 'none' : ''; });
+  } catch (x) { box.innerHTML = '<p class="note">The queue did not load. Refresh to try again.</p>'; console.error(x); }
 }
+const pro = k => ['nba', 'nhl', 'nfl', 'ncaab', 'ncaaf'].indexOf(k);
 
 /* ---------- my stuff ---------- */
 async function renderMine() {
