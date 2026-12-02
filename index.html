@@ -35,7 +35,7 @@
 .sbar button small{font:500 12px Inter,sans-serif;color:var(--soft)}
 .sbar button[aria-pressed=true]{background:var(--or);border-color:var(--or);color:#fff}.sbar button[aria-pressed=true] small{color:#fff;opacity:.9}
 .sbar button:disabled{opacity:.45;cursor:default}
-.pwr td,.pwr th{white-space:nowrap}@media (max-width:640px){.pwr .meta,.pwr .pbar{display:none}}.gstat table{width:100%;min-width:0}.gstat table td,.gstat table th{padding:4px 6px}.pbar{display:inline-block;height:8px;border-radius:4px;background:var(--ink);margin-left:8px;vertical-align:middle}.pbar.neg{background:var(--away)}.clk{cursor:pointer}.clk:hover td{background:var(--sky2)}.gstat td{background:var(--sky2);text-align:left;white-space:normal}
+.pwr td,.pwr th{white-space:nowrap}@media (max-width:640px){.pwr .meta,.pwr .pbar{display:none}}.gstat table{width:100%;min-width:0}.gstat table th,.gstat table td{text-align:center}.gstat table td:first-child{text-align:left}.gstat table td,.gstat table th{padding:4px 6px}.pbar{display:inline-block;height:8px;border-radius:4px;background:var(--ink);margin-left:8px;vertical-align:middle}.pbar.neg{background:var(--away)}.clk{cursor:pointer}.clk:hover td{background:var(--sky2)}.gstat td{background:var(--sky2);text-align:left;white-space:normal}
 .signup{margin:22px 0 6px;padding:16px;border:1px solid var(--rule);border-radius:12px;background:var(--sky2);display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .signup b{font:700 17px Outfit,sans-serif;display:block}.signup span{font-size:14px;color:var(--soft)}
 .signup a{background:var(--or);color:#fff;text-decoration:none;font-weight:600;padding:10px 16px;border-radius:999px;white-space:nowrap}
@@ -518,6 +518,8 @@ html.web .needs-claude{display:none!important}
         <div id="power"></div>
       </div>
     </div>
+    <h2 style="margin-top:28px">Share our results</h2>
+    <div id="rshare"><p class="note">Drawing the results card…</p></div>
     <h2 style="margin-top:28px">Recent results</h2>
     <p class="note">Every prediction made before the game using only earlier results. Lines are DraftKings closing lines via ESPN. Tap a game for its box score.</p>
     <div class="scroll"><table id="recent"></table></div>
@@ -849,6 +851,45 @@ async function saveSlipImage(L, t1, t2, sub, odds, btn) {
     await kitSave({svg, w: 1080, h: +m[1], slug: sport, kind: `${L.length}-leg-parlay`}, btn); } catch (x) { btn.textContent = 'Could not save'; }
 }
 async function copySlipText(text, btn) { try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; } catch (x) { btn.textContent = 'Could not copy'; } }
+/* results cards: how the sims did, game by game, for Record and the post queue */
+const resDay = r => new Date(r.date).toLocaleDateString('en-CA', {timeZone: TZ});
+const pickRight = r => (r.p_home >= .5) === (r.hs > r.as_);
+const predScore = (r, sp) => r.em != null && r.et != null ? {h: (r.et + r.em) / 2, a: (r.et - r.em) / 2} : null;
+function lastResultsDay(sp) { const R = (D.sports[sp] || {}).recent || []; return R.length ? R.map(resDay).sort().at(-1) : null; }
+function dayResults(sp, day) { const R = ((D.sports[sp] || {}).recent || []).filter(r => resDay(r) === day);
+  const w = R.filter(pickRight).length; const show = R.length <= 10 ? R : R.slice().sort((a, b) => Math.abs(a.p_home - .5) - Math.abs(b.p_home - .5)).slice(0, 10);
+  return {all: R, w, l: R.length - w, show: show.sort((a, b) => a.date < b.date ? -1 : 1)}; }
+function kitResultsCard(A, sp, day, X) {
+  const W = 1080, x = 56, w = W - 112, n = X.show.length, rh = n <= 6 ? 130 : 96, y0 = 330, h = 30 + n * rh, H = Math.max(1350, y0 + h + 230);
+  const dl = new Date(day + 'T17:00:00Z').toLocaleDateString('en-US', {weekday: 'long', month: 'short', day: 'numeric'});
+  const g0 = {date: day + 'T17:00:00Z', chip: `Results · ${SHORTN[sp]} · ${dl}`};
+  let s = kitTitle(x, 230, 'How we', 'did', 96) + `<text x="${x}" y="286" font-size="30" fill="#fff">${kx(`${dl}: ${X.w}–${X.l} picking winners` + (X.all.length > n ? ` (${n} of ${X.all.length} games shown, the closest calls)` : ''))}</text>` + kpanel(x, y0, w, h);
+  X.show.forEach((r, i) => { const yy = y0 + 15 + i * rh, ok = pickRight(r), mp = r.p_home >= .5 ? r.home : r.away, ps2 = predScore(r, sp);
+    s += (i ? `<line x1="${x + 40}" x2="${x + w - 40}" y1="${yy}" y2="${yy}" stroke="${KC.rule}" stroke-width="2"/>` : '') +
+      `<text class="o" x="${x + 40}" y="${yy + rh * .42}" font-size="${n <= 6 ? 40 : 32}" font-weight="800" fill="${KC.ink}">${kx(r.away + ' ' + r.as_ + ' @ ' + r.home + ' ' + r.hs)}</text>` +
+      `<text x="${x + 40}" y="${yy + rh * .42 + (n <= 6 ? 42 : 32)}" font-size="${n <= 6 ? 24 : 21}" fill="${KC.quiet}">${kx(`We had ${mp} at ${pct(Math.max(r.p_home, 1 - r.p_home))}` + (ps2 ? ` · predicted ${r.away} ${ps(ps2.a, sp)}, ${r.home} ${ps(ps2.h, sp)}` : ''))}</text>` +
+      `<rect x="${x + w - 130}" y="${yy + rh / 2 - 34}" width="90" height="68" rx="16" fill="${ok ? '#0a7a3d' : '#b3243a'}"/><text class="o" x="${x + w - 85}" y="${yy + rh / 2 + 16}" text-anchor="middle" font-size="44" font-weight="800" fill="#fff">${ok ? 'W' : 'L'}</text>`; });
+  s += `<text x="${x}" y="${H - 100}" font-size="23" fill="#fff">Every pick made before the game. Every loss shown. Full record at Pink Dragon Sports.</text>`;
+  return kitFrame(A, W, H, sp, g0, s);
+}
+function kitResultCard(A, sp, r) {
+  const W = 1080, H = 1350, x = 56, w = W - 112, ok = pickRight(r), mp = r.p_home >= .5 ? r.home : r.away, ps2 = predScore(r, sp);
+  const g0 = {date: r.date, chip: `Result · ${SHORTN[sp]} · ${new Date(r.date).toLocaleDateString('en-US', {timeZone: TZ, month: 'short', day: 'numeric'})}`};
+  let s = kitTitle(x, 230, 'We said.', 'It happened.', 84) + `<text x="${x}" y="286" font-size="30" fill="#fff">${kx(`${r.away} at ${r.home}`)}</text>`;
+  const y0 = 330; s += kpanel(x, y0, w, 700);
+  s += `<text x="${x + 50}" y="${y0 + 80}" font-size="26" font-weight="700" fill="${KC.quiet}" letter-spacing="2">BEFORE THE GAME</text>
+<text class="o" x="${x + 50}" y="${y0 + 160}" font-size="64" font-weight="800" fill="${KC.accent}">${kx(mp)} ${pct(Math.max(r.p_home, 1 - r.p_home))}</text>
+<text x="${x + 50}" y="${y0 + 210}" font-size="28" fill="${KC.ink}">${kx(ps2 ? `Predicted: ${r.away} ${ps(ps2.a, sp)}, ${r.home} ${ps(ps2.h, sp)}` : 'Win chance in our 10,000 sims')}</text>
+<line x1="${x + 50}" x2="${x + w - 50}" y1="${y0 + 270}" y2="${y0 + 270}" stroke="${KC.rule}" stroke-width="2"/>
+<text x="${x + 50}" y="${y0 + 340}" font-size="26" font-weight="700" fill="${KC.quiet}" letter-spacing="2">FINAL</text>
+<text class="o" x="${x + 50}" y="${y0 + 440}" font-size="96" font-weight="800" fill="${KC.ink}">${kx(r.away + ' ' + r.as_ + ', ' + r.home + ' ' + r.hs)}</text>
+<rect x="${x + 50}" y="${y0 + 500}" width="${w - 100}" height="140" rx="24" fill="${ok ? '#0a7a3d' : '#b3243a'}"/>
+<text class="o" x="${W / 2}" y="${y0 + 593}" text-anchor="middle" font-size="64" font-weight="800" fill="#fff">${ok ? 'CALLED IT' : 'WE MISSED'}</text>`;
+  s += `<text x="${x}" y="${H - 100}" font-size="23" fill="#fff">Picked before tip-off. Wins and losses, all of them, at Pink Dragon Sports.</text>`;
+  return kitFrame(A, W, H, sp, g0, s);
+}
+const resultsText = (sp, day, X) => `${SNAME[sp]} results, ${new Date(day + 'T17:00:00Z').toLocaleDateString('en-US', {weekday: 'long', month: 'short', day: 'numeric'})}: ${X.w}–${X.l} picking winners.\n\n` + X.show.map(r => `${pickRight(r) ? '✅' : '❌'} ${r.away} ${r.as_}, ${r.home} ${r.hs} (we had ${r.p_home >= .5 ? r.home : r.away} ${pct(Math.max(r.p_home, 1 - r.p_home))})`).join('\n') + `\n\nEvery pick before the game, every loss shown: https://${kitHost()}/#record\nResearch, not betting advice. 21+`;
+const resultText = (sp, r) => `${pickRight(r) ? 'Called it' : 'Missed this one'}: ${r.away} ${r.as_}, ${r.home} ${r.hs}. Before the game our sims had ${r.p_home >= .5 ? r.home : r.away} at ${pct(Math.max(r.p_home, 1 - r.p_home))}.\n\nFull record, losses included: https://${kitHost()}/#record\nResearch, not betting advice. 21+`;
 /* upset watch and closest game: two more card types so the feed isn't the same picture every time */
 const dogOf = g => { const hp = g.p_home, dog = hp < .5 ? 'home' : 'away'; return {dog, dp: dog === 'home' ? hp : 1 - hp, dn: dog === 'home' ? g.home : g.away, fn: dog === 'home' ? g.away : g.home, dname: dog === 'home' ? g.home_name : g.away_name}; };
 const mlOf = (g, side) => { const v = side === 'home' ? g.home_ml : g.away_ml; return v == null ? '' : (v > 0 ? '+' : '') + v; };
@@ -1810,6 +1851,8 @@ async function renderQueue() {
   try {
     const A = await kitAssets(), td = todayET(), now = new Date(), items = [];
     const live = TORDER.filter(k => D.sports[k] && D.sports[k].games.some(g => etDay(g.date) === td && new Date(g.date) > now));
+    for (const k of TORDER) { const day = lastResultsDay(k); if (!day || (Date.now() - new Date(day + 'T12:00:00Z')) > 2.5 * 864e5) continue; const X = dayResults(k, day); if (!X.all.length) continue;
+      items.push({time: '8:00 AM', label: `How we did: ${SHORTN[k]} ${X.w}–${X.l}`, kind: 'results', slug: `${k}-${day}`, w: 1080, h: Math.max(1350, 330 + 30 + X.show.length * (X.show.length <= 6 ? 130 : 96) + 230), svg: kitResultsCard(A, k, day, X), text: resultsText(k, day, X), key: 'res-' + k}); }
     const rc = shareM.find(m => /share\/receipts\.png/.test(m.file)); if (rc) items.push({time: '8:00 AM', label: 'Our record (receipts)', file: rc.file, text: postText(rc), key: 'receipts'});
     live.forEach(k => shareM.filter(m => m.sport === k && /_slate(_\d+)?\.png/.test(m.file)).forEach((m, i) => items.push({time: '9:00 AM', label: m.title, file: m.file, text: postText(m), key: `slate-${k}-${i}`})));
     const pro = live.filter(k => !D.sports[k].no_props), main = pro[0];
@@ -2221,9 +2264,18 @@ async function recordGame(r, tr) {
     <div class="meta" style="margin:4px 0 8px">Before the game our sims had ${esc(mp)} at ${pct(Math.max(r.p_home, 1 - r.p_home))}${r.mkt_p != null ? `; the line had ${esc(r.mkt_p >= .5 ? r.home : r.away)} at ${pct(Math.max(r.mkt_p, 1 - r.mkt_p))}` : ''}.</div>
     ${T.length === 2 ? `<table style="margin:0 0 8px"><thead><tr><th style="text-align:left"></th><th>${esc(T[0].team.abbreviation)}</th><th>${esc(T[1].team.abbreviation)}</th></tr></thead><tbody>${want.map(w => `<tr><td style="text-align:left">${esc(w)}</td><td>${esc(val(T[0], w))}</td><td>${esc(val(T[1], w))}</td></tr>`).join('')}</tbody></table>` : ''}
     ${lead ? `<div style="font-size:14px">${lead}</div>` : ''}
+    <div style="margin:8px 0"><button class="btn ghost" type="button" data-rimg="1" style="min-height:36px;font-size:14px">Save result image</button> <button class="btn ghost" type="button" data-rtxt="1" style="min-height:36px;font-size:14px">Copy post text</button></div>
     <a class="meta" href="https://www.espn.com/${sport === 'ncaab' ? 'mens-college-basketball' : sport === 'ncaaf' ? 'college-football' : sport}/game/_/gameId/${esc(id)}" target="_blank" rel="noopener">Full box score on ESPN →</a></div>`;
+  td.querySelector('[data-rimg]').onclick = async e => { const b = e.currentTarget, A = await kitAssets(); kitSave({svg: kitResultCard(A, sport, r), w: 1080, h: 1350, slug: `${sport}-${r.away}-${r.home}`.toLowerCase(), kind: 'result'}, b); };
+  td.querySelector('[data-rtxt]').onclick = e => copySlipText(resultText(sport, r), e.currentTarget);
 }
 $('recent').addEventListener('click', e => { const tr = e.target.closest('tr[data-ri]'); if (!tr) return; const r = (D.sports[sport].recent || [])[+tr.dataset.ri]; if (r) recordGame(r, tr); });
+
+async function recShare() {
+  const box = $('rshare'); if (!box) return; const day = lastResultsDay(sport); if (!day) { box.innerHTML = '<p class="note">No finished games yet.</p>'; return; }
+  const X = dayResults(sport, day), A = await kitAssets();
+  kitGallery(box, [{kind: 'results', slug: `${sport}-${day}`, label: `${SHORTN[sport]} results card, ${day}`, w: 1080, h: Math.max(1350, 330 + 30 + X.show.length * (X.show.length <= 6 ? 130 : 96) + 230), svg: kitResultsCard(A, sport, day, X), text: resultsText(sport, day, X)}]);
+}
 /* every flagged prop, one row each, W or L */
 let PLOG = null, PWALL = false;
 async function propTable() {
@@ -2269,7 +2321,7 @@ async function render() {
   if (view === 'fantasy') await renderFantasy();
   if (view === 'ask' && document.documentElement.classList.contains('web')) { view = 'games'; render(); return; } if (view === 'ask') renderAsk();
   if (view === 'share') renderShare();
-  if (view === 'record') propTable();
+  if (view === 'record') { propTable(); recShare(); }
   if (view === 'queue') renderQueue();
   if (view === 'mine') renderMine();
   if (view === 'record') renderRecord();
