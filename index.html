@@ -587,7 +587,7 @@ const fairTxt = g => { const f = half(-g.margin); return f === 0 ? 'Pick' : f < 
 const gapOf = g => g.mkt_p_home == null ? 0 : g.p_home - g.mkt_p_home;
 /* hide anything from games that have already started (the data can be up to a few hours old) */
 const gameUp = (sp, gid) => { const g = ((D.sports[sp] || {}).games || []).find(x => String(x.id) === String(gid)); return !!g && new Date(g.date) > new Date(); };
-async function props(sp) { if (!PR[sp]) { const d = await fetch(`props_${sp}.json`).then(r => r.json());
+async function props(sp) { if (!PR[sp]) { const d = await fetch(`${DB}props_${sp}.json`).then(r => r.json());
   d.allPlayers = d.players; d.allPicks = d.picks;
   d.players = d.players.filter(P => gameUp(sp, P.gid)); const live = new Set(d.players.map(P => P.pid));
   d.picks = d.picks.filter(k => live.has(k.pid) && k.side !== 'under'); if (D.sports[sp]) D.sports[sp].n_picks = d.picks.length; PR[sp] = d; } return PR[sp]; }
@@ -1326,7 +1326,7 @@ let pzGame = null, slip = [], bLegs = 3, bStyle = 'safe', bScope = 'all';
 /* ready-made parlays use one day's games: today's, or the next day with games once today's have all started */
 const dayGames = G => { const up = G.filter(g => new Date(g.date) > new Date()); if (!up.length) return []; const d0 = up.map(g => etDay(g.date)).sort()[0]; return up.filter(g => etDay(g.date) === d0); };
 const dayName = G => { if (!G.length) return ''; const d = etDay(G[0].date); return d === todayET() ? 'tonight' : new Date(G[0].date).toLocaleDateString('en-US', {timeZone: TZ, weekday: 'long'}); };
-async function pz(sp) { if (!PZ[sp]) { PZ[sp] = await fetch(`parlay_${sp}.json`).then(r => r.json()); PZ[sp].games = PZ[sp].games.filter(g => gameUp(sp, g.gid)); PZ[sp].games.forEach(g => g.legs.forEach(l => { l.sp = sp; const b = atob(l.bits), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); l.u = u; l.gid = g.gid; l.game = g; })); } return PZ[sp]; }
+async function pz(sp) { if (!PZ[sp]) { PZ[sp] = await fetch(`${DB}parlay_${sp}.json`).then(r => r.json()); PZ[sp].games = PZ[sp].games.filter(g => gameUp(sp, g.gid)); PZ[sp].games.forEach(g => g.legs.forEach(l => { l.sp = sp; const b = atob(l.bits), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); l.u = u; l.gid = g.gid; l.game = g; })); } return PZ[sp]; }
 const sideP = (l, s) => s === 'a' ? l.p : 1 - l.p;
 const sideM = (l, s) => l.mkt == null ? null : s === 'a' ? l.mkt : 1 - l.mkt;
 const sideLbl = (l, s) => s === 'a' ? l.a : l.b;
@@ -1661,7 +1661,7 @@ const POSG = {nfl: ['All', 'QB', 'RB', 'WR/TE'], nba: ['All', 'G', 'F', 'C'], nh
 const SLOTS = {nfl: [['QB', 1], ['RB', 2], ['WR/TE', 3], ['FLEX', 1]], nba: [['ANY', 10]], nhl: [['F', 6], ['D', 4], ['G', 2]]};
 let fFmt = null, fDay = null, fPos = 'All', fCmp = [];
 const FS = {}, TR = {give: [], get: []};
-async function fseason(sp) { if (!FS[sp]) FS[sp] = await fetch(`fantasy_${sp}.json`).then(r => r.ok ? r.json() : []).catch(() => []); return FS[sp]; }
+async function fseason(sp) { if (!FS[sp]) FS[sp] = await fetch(`${DB}fantasy_${sp}.json`).then(r => r.ok ? r.json() : []).catch(() => []); return FS[sp]; }
 const POSN = p => ({forwards: 'F', forward: 'F', defenses: 'D', defense: 'D', defensemen: 'D', goalies: 'G', goalie: 'G'})[String(p || '').toLowerCase()] || p;
 const WW = {nba: {rank: 90, min: 20, g: 5}, nfl: {rank: 120, min: 8, g: 4}, nhl: {rank: 150, min: 3.5, g: 5}};
 async function renderWaiver() {
@@ -1912,7 +1912,7 @@ async function sleeperLoad() {
     const state = await J('state/nfl'), season = state.league_season || state.season;
     const leagues = (await J(`user/${user.user_id}/leagues/nfl/${season}`)) || [];
     if (!leagues.length) { out.innerHTML = '<p class="note">No NFL leagues on that account this season.</p>'; return; }
-    if (!SLP) SLP = await fetch('sleeper_nfl.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    if (!SLP) SLP = await fetch(DB + 'sleeper_nfl.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
     const pick = out.dataset.lg && leagues.find(l => l.league_id === out.dataset.lg) || leagues[0];
     const rosters = await J(`league/${pick.league_id}/rosters`), mine = rosters.find(r => r.owner_id === user.user_id || (r.co_owners || []).includes(user.user_id));
     if (!mine) { out.innerHTML = '<p class="note">Could not find your roster in that league.</p>'; return; }
@@ -2279,7 +2279,7 @@ async function recShare() {
 /* every flagged prop, one row each, W or L */
 let PLOG = null, PWALL = false;
 async function propTable() {
-  if (!PLOG) PLOG = await fetch('picks_log.json').then(r => r.ok ? r.json() : []).catch(() => []);
+  if (!PLOG) PLOG = await fetch(DB + 'picks_log.json').then(r => r.ok ? r.json() : []).catch(() => []);
   const L = PLOG.filter(x => x.sport === sport).slice().reverse(), box = $('ptable'); if (!box) return;
   if (!L.length) { box.innerHTML = ''; $('ptn').textContent = D.sports[sport].no_props ? 'College games have no player props.' : 'No flagged props for this sport yet.'; return; }
   const g = L.filter(x => x.result === 'win' || x.result === 'loss'), w = g.filter(x => x.result === 'win').length;
@@ -2385,7 +2385,17 @@ $('v-share').addEventListener('click', async e => { const b = e.target.closest('
   try { const r = await fetch(b.dataset.dl); const blob = new Blob([await r.arrayBuffer()], {type: 'image/png'}); await saveBlob(blob, 'pinkdragon-' + b.dataset.dl.split('/').pop().split('?')[0], b); } catch (x) { b.textContent = 'Could not save'; } });
 
 let MLB = null;
-Promise.all([fetch('data.json').then(r => r.json()), fetch('share/manifest.json').then(r => r.json()).catch(() => [])]).then(([d, m]) => {   // MLB paused (owner decision, lockout)
+/* The website (pinkdragonai.co) is refreshed every morning by GitHub. Anywhere else (the copy inside Claude), use the
+   website's numbers when they're newer than the files bundled with this copy. */
+let DB = '';
+async function pickBase() {
+  if (/pinkdragonai\.co$|github\.io$|^localhost$|^127\./.test(location.hostname)) return '';
+  try { const c = new AbortController(); setTimeout(() => c.abort(), 5000);
+    const r = await fetch('https://pinkdragonai.co/data.json', {signal: c.signal, cache: 'no-store'}); if (!r.ok) return '';
+    const web = await r.json(), loc = await fetch('data.json').then(x => x.json()).catch(() => null);
+    return !loc || String(web.generated) > String(loc.generated) ? 'https://pinkdragonai.co/' : ''; } catch (x) { return ''; } }
+pickBase().then(b => { DB = b; return Promise.all([fetch(DB + 'data.json', {cache: 'no-store'}).then(r => r.json()), fetch(DB + 'share/manifest.json', {cache: 'no-store'}).then(r => r.json()).catch(() => [])]); }).then(([d, m]) => {
+  if (DB) m.forEach(x => { if (x.file && !/^https?:/.test(x.file)) x.file = DB + x.file; });   // MLB paused (owner decision, lockout)
   D = d; shareM = m;
   let seen = null; try { seen = localStorage.getItem('pd-seen'); } catch (x) {}
   if (!seen && !location.hash) { view = 'welcome'; try { localStorage.setItem('pd-seen', '1'); } catch (x) {} }
