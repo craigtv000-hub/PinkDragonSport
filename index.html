@@ -518,6 +518,9 @@ html.web .needs-claude{display:none!important}
     <h2 style="margin-top:28px">Recent results</h2>
     <p class="note">Every prediction made before the game using only earlier results. Lines are DraftKings closing lines via ESPN.</p>
     <div class="scroll"><table id="recent"></table></div>
+    <h2 style="margin-top:28px">Every flagged prop, win or loss</h2>
+    <p class="note" id="ptn">Logged before the game at the price shown, graded after. Nothing is ever removed.</p>
+    <div class="scroll"><table id="ptable"></table></div>
   </div>
 </section>
 </main>
@@ -2186,11 +2189,24 @@ function renderRecord() {
       ${M.adds ? `<p class="note" style="margin:8px 0 0">The model uses ${esc(M.adds.join(', '))}. ${M.v1_ou ? `Those additions lifted over/under calls from ${pct(M.v1_ou.w / (M.v1_ou.w + M.v1_ou.l))} to ${pct(M.ou.w / (M.ou.w + M.ou.l))}, while winner calls stayed about the same.` : ''} Highest-scoring parks: ${esc(M.parks_high.map(p => p[0]).join(', '))}; lowest: ${esc(M.parks_low.map(p => p[0]).join(', '))}.</p>` : ''}
       <p class="note" style="margin:8px 0 0">${M.model_brier > M.mkt_brier ? 'Like the other sports, the sportsbook is still sharper on winners; baseball props and live daily sims start with the 2027 season.' : 'The model edged the sportsbook on win probability in this test; baseball props and live daily sims start with the 2027 season.'}</p>`; }
   const res = r => r === 'win' ? '<span class="w">W</span>' : r === 'loss' ? '<span class="l">L</span>' : r === 'push' ? 'P' : '—';
-  $('recent').innerHTML = `<thead><tr><th>Date</th><th style="text-align:left">Game</th><th>Final</th><th>Model</th><th>Book</th>${sport !== 'nhl' ? '<th>ATS</th>' : ''}<th>O/U</th></tr></thead><tbody>` +
+  $('recent').innerHTML = `<thead><tr><th>Date</th><th style="text-align:left">Game</th><th>Final</th><th>Our pick</th><th>Result</th><th>Book</th>${sport !== 'nhl' ? '<th>ATS</th>' : ''}<th>O/U</th></tr></thead><tbody>` +
     S.recent.map(r => { const right = (r.p_home >= .5) === (r.hs > r.as_), mp = r.p_home >= .5 ? r.home : r.away;
-      return `<tr><td>${esc(new Date(r.date).toLocaleDateString('en-US', {timeZone: TZ, month: 'short', day: 'numeric'}))}</td><td style="text-align:left">${esc(r.away)} @ ${esc(r.home)}</td><td>${r.as_}–${r.hs}</td><td><span class="${right ? 'w' : 'l'}">${esc(mp)} ${pct(Math.max(r.p_home, 1 - r.p_home))}</span></td><td>${r.mkt_p == null ? '—' : pct(Math.max(r.mkt_p, 1 - r.mkt_p))}</td>${sport !== 'nhl' ? `<td>${res(r.ats)}</td>` : ''}<td>${res(r.ou)}</td></tr>`; }).join('') + '</tbody>';
+      return `<tr><td>${esc(new Date(r.date).toLocaleDateString('en-US', {timeZone: TZ, month: 'short', day: 'numeric'}))}</td><td style="text-align:left">${esc(r.away)} @ ${esc(r.home)}</td><td>${r.as_}–${r.hs}</td><td>${esc(mp)} ${pct(Math.max(r.p_home, 1 - r.p_home))}</td><td>${res(right ? 'win' : 'loss')}</td><td>${r.mkt_p == null ? '—' : pct(Math.max(r.mkt_p, 1 - r.mkt_p))}</td>${sport !== 'nhl' ? `<td>${res(r.ats)}</td>` : ''}<td>${res(r.ou)}</td></tr>`; }).join('') + '</tbody>';
 }
 
+
+/* every flagged prop, one row each, W or L */
+let PLOG = null;
+async function propTable() {
+  if (!PLOG) PLOG = await fetch('picks_log.json').then(r => r.ok ? r.json() : []).catch(() => []);
+  const L = PLOG.filter(x => x.sport === sport).slice().reverse(), box = $('ptable'); if (!box) return;
+  if (!L.length) { box.innerHTML = ''; $('ptn').textContent = D.sports[sport].no_props ? 'College games have no player props.' : 'No flagged props for this sport yet.'; return; }
+  const g = L.filter(x => x.result === 'win' || x.result === 'loss'), w = g.filter(x => x.result === 'win').length;
+  $('ptn').textContent = `${w}–${g.length - w} so far${L.length > g.length ? `, ${L.length - g.length} waiting on games` : ''}. Logged before the game at the price shown, graded after. Nothing is ever removed.`;
+  const rs = x => x.result === 'win' ? '<span class="w">W</span>' : x.result === 'loss' ? '<span class="l">L</span>' : x.result === 'void' ? 'Void' : '<span class="meta">Pending</span>';
+  box.innerHTML = `<thead><tr><th>Date</th><th style="text-align:left">Player</th><th style="text-align:left">Prop</th><th>Price</th><th>Our chance</th><th>Result</th><th>Actual</th></tr></thead><tbody>` +
+    L.slice(0, 150).map(x => `<tr><td>${esc(new Date(x.date).toLocaleDateString('en-US', {timeZone: TZ, month: 'short', day: 'numeric'}))}</td><td style="text-align:left">${esc(x.name)} <span class="meta">${esc(x.team || '')}</span></td><td style="text-align:left">${esc(x.side === 'under' ? 'Under' : 'Over')} ${esc(x.strike)} ${esc(LBL[x.stat] || x.stat)}</td><td>${Math.round(x.price * 100)}¢</td><td>${pct(x.p)}</td><td>${rs(x)}</td><td>${x.actual != null ? esc(x.actual) : '—'}</td></tr>`).join('') + '</tbody>';
+}
 /* ---------- shell ---------- */
 /* big, simple sport switcher at the top of Props and Parlays */
 function drawSbar() {
@@ -2222,6 +2238,7 @@ async function render() {
   if (view === 'fantasy') await renderFantasy();
   if (view === 'ask' && document.documentElement.classList.contains('web')) { view = 'games'; render(); return; } if (view === 'ask') renderAsk();
   if (view === 'share') renderShare();
+  if (view === 'record') propTable();
   if (view === 'queue') renderQueue();
   if (view === 'mine') renderMine();
   if (view === 'record') renderRecord();
