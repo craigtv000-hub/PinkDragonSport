@@ -150,6 +150,7 @@ input[type=search],input[type=text]{font-size:16px;min-height:46px;width:100%;pa
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--rule)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{font:500 14px Inter;min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer}
+#gsort button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:14px}
 .gallery figure{margin:0;background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:10px;display:grid;gap:8px}
 .gallery img{width:100%;border-radius:8px;display:block}
@@ -323,7 +324,8 @@ html.web .needs-claude{display:none!important}
       <div id="gother" hidden></div>
     </div>
     <h2 style="margin-top:28px">All games</h2>
-    <p class="note">Tap a game to see it.</p>
+    <p class="note" style="margin-bottom:8px">Tap a game to see it. Sort by:</p>
+    <div class="chips" id="gsort" style="margin-bottom:12px"></div>
     <div class="grid" id="slate"></div>
   </div>
 </section>
@@ -1246,16 +1248,25 @@ $('v-today').addEventListener('click', e => {
 
 const todayET = () => etDay(Date.now());
 const upNow = g => etDay(g.date) >= todayET();
+const GSORT = [['time', 'Time'], ['fav', 'Biggest favorite'], ['close', 'Closest game'], ['upset', 'Upset chance'], ['high', 'Most points'], ['low', 'Fewest points'], ['over', 'Over chance']];
+let gSort = (() => { try { return localStorage.getItem('pd_gsort') || 'time'; } catch (x) { return 'time'; } })();
+const winP = g => Math.max(g.p_home, 1 - g.p_home), projTot = g => (g.proj_home || 0) + (g.proj_away || 0);
+const GKEY = {fav: g => -winP(g), close: g => winP(g), upset: g => winP(g), high: g => -projTot(g), low: g => projTot(g), over: g => g.p_over == null ? 9 : -g.p_over};
 function slate() {
+  $('gsort').innerHTML = GSORT.map(([k, l]) => `<button data-gs="${k}" aria-pressed="${k === gSort}">${l}</button>`).join('');
+  $('gsort').querySelectorAll('[data-gs]').forEach(b => b.onclick = () => { gSort = b.dataset.gs; try { localStorage.setItem('pd_gsort', gSort); } catch (x) {} slate(); });
   const G = D.sports[sport].games; let last = '', o = '';
-  G.forEach((g, i) => { if (!upNow(g)) return; const day = fmtDay(g.date); if (day !== last) { o += `<div class="day">${esc(day)}</div>`; last = day; }
+  const idx = G.map((g, i) => i).filter(i => upNow(G[i]));
+  if (GKEY[gSort]) idx.sort((a, b) => etDay(G[a].date).localeCompare(etDay(G[b].date)) || GKEY[gSort](G[a]) - GKEY[gSort](G[b]) || new Date(G[a].date) - new Date(G[b].date));
+  const extra = g => gSort === 'high' || gSort === 'low' ? `<span>Total ${projTot(g).toFixed(sport === 'nhl' ? 1 : 0)}</span>` : gSort === 'over' && g.p_over != null ? `<span>Over ${esc(g.total)}: ${pct(g.p_over)}</span>` : gSort === 'upset' ? `<span>${esc(g.p_home >= .5 ? g.away : g.home)} ${pct(1 - winP(g))}</span>` : '';
+  idx.forEach(i => { const g = G[i]; const day = fmtDay(g.date); if (day !== last) { o += `<div class="day">${esc(day)}</div>`; last = day; }
     const gap = gapOf(g), fav = g.p_home >= .5 ? g.home : g.away;
     o += `<button class="g" data-i="${i}" aria-current="${sel === g}">
       <div class="row"><span class="tm">${g.away_rank ? '<span class="rec">#' + esc(g.away_rank) + '</span> ' : ''}${chip(g.away)} <span class="rec">${esc(g.away_rec || '')}</span></span><span class="sc">${ps(g.proj_away, sport)}</span></div>
       <div class="row"><span class="tm">${g.home_rank ? '<span class="rec">#' + esc(g.home_rank) + '</span> ' : ''}${chip(g.home)} <span class="rec">${esc(g.home_rec || '')}</span></span><span class="sc">${ps(g.proj_home, sport)}</span></div>
       ${g.note ? `<div class="meta">${esc(g.note)}</div>` : ''}
       <div class="split" style="height:7px;margin:0"><i style="width:${(1 - g.p_home) * 100}%;background:var(--away)"></i><i style="width:${g.p_home * 100}%;background:var(--home)"></i></div>
-      <div class="foot"><span>${esc(fmtTime(g.date))}</span><span>${esc(fav)} ${pct(Math.max(g.p_home, 1 - g.p_home))}</span><span>${g.anchored ? esc(lineTxt(g) || 'Line set') : 'No line yet'}</span></div></button>`; });
+      <div class="foot"><span>${esc(fmtTime(g.date))}</span><span>${esc(fav)} ${pct(Math.max(g.p_home, 1 - g.p_home))}</span>${extra(g) || `<span>${g.anchored ? esc(lineTxt(g) || 'Line set') : 'No line yet'}</span>`}</div></button>`; });
   $('slate').innerHTML = o || '<p class="note">No games in this window.</p>';
 }
 
