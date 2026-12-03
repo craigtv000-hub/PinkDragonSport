@@ -980,13 +980,14 @@ async function extraItems(sp) {
   return out;
 }
 /* fantasy cards: per-game start/sit and the weekly NFL trend cards */
+const OUTRX = /^out|injured reserve|\bir\b|suspen|doubtful|not playing lately/i, notPlaying = st => OUTRX.test(st || '');
 const FTAG_N = {QB: [12, 18], RB: [24, 36], WR: [30, 42], TE: [10, 14], 'WR/TE': [38, 52]};
 const nflWeekGames = () => { const now = Date.now(); return ((D.sports.nfl || {}).games || []).filter(g => { const t = new Date(g.date) - now; return t > -4 * 3600e3 && t < 7 * 864e5; }); };
 let NWP = null;
 async function nflWeekPool() {
   if (NWP) return NWP;
   const F = await fseason('nfl'), T = new Set(nflWeekGames().flatMap(g => [g.home, g.away]));
-  const P = (F || []).filter(p => T.has(p.t) && FTAG_N[p.pos] && p.gp >= 3 && p.s && !/out|ir\b|injur|doubt|suspend/i.test(p.st || ''))
+  const P = (F || []).filter(p => T.has(p.t) && FTAG_N[p.pos] && p.gp >= 3 && p.s && !notPlaying(p.st))
     .map(p => ({...p, v: .5 * p.s.ppr + .5 * (p.l5 ? p.l5.ppr : p.s.ppr)}));
   const rk = {}; for (const pos in FTAG_N) P.filter(p => p.pos === pos).sort((a, b) => b.v - a.v).forEach((p, i) => rk[p.n + '|' + p.t] = i + 1);
   return NWP = {P, rk};
@@ -994,7 +995,7 @@ async function nflWeekPool() {
 const ftag = (pos, r) => { const t = FTAG_N[pos]; if (!t || !r) return null; return r <= t[0] ? 'START' : r <= t[1] ? (pos === 'QB' ? 'STREAM' : 'FLEX') : 'SIT'; };
 async function kitFantasyRows(sp, g) {
   let R = [];
-  if (!D.sports[sp].no_props) { try { const d = await props(sp), PL = d.players.filter(P => P.gid === g.id && P.fp && (sp !== 'nfl' || FTAG_N[P.pos]) && !/^out/i.test(P.status || ''));
+  if (!D.sports[sp].no_props) { try { const d = await props(sp), PL = d.players.filter(P => P.gid === g.id && P.fp && (sp !== 'nfl' || FTAG_N[P.pos]) && !notPlaying(P.status));
     const f = sp === 'nfl' ? 'ppr' : Object.keys((PL[0] || {}).fp || {})[0];
     R = PL.filter(P => P.fp[f]).sort((a, b) => b.fp[f].mean - a.fp[f].mean).slice(0, 6).map(P => ({name: P.name, team: P.team, pos: P.pos, mean: P.fp[f].mean, lo: P.fp[f].p10, hi: P.fp[f].p90, src: 'sim'})); } catch (x) {} }
   if (sp === 'nfl') { const W = await nflWeekPool();
@@ -1695,7 +1696,7 @@ async function renderWaiver() {
   const L = await fseason(sport), C = WW[sport]; if (!L.length || !C) { $('waiver').hidden = true; return; } $('waiver').hidden = false;
   const f = fFmt in (L[0].s || {}) ? fFmt : Object.keys(L[0].s)[0];
   const ranked = [...L].sort((a, b) => b.s[f] - a.s[f]); ranked.forEach((p, i) => p._rk = i + 1);
-  const list = ranked.filter(p => p._rk > C.rank && p.gp >= C.g && p.left > 0 && !/^out/i.test(p.st || '') && p.l5[f] >= C.min && p.l5[f] >= 1.25 * p.s[f])
+  const list = ranked.filter(p => p._rk > C.rank && p.gp >= C.g && p.left > 0 && !notPlaying(p.st) && p.l5[f] >= C.min && p.l5[f] >= 1.25 * p.s[f])
     .sort((a, b) => b.l5[f] - a.l5[f]).slice(0, 12);
   $('ww-n').textContent = `Players heating up who rank outside the top ${C.rank} for the season, so they're often still available. We can't see your league, so check who's free.`;
   $('ww').innerHTML = list.length ? list.map(p => `<div class="ww"><div><b>${esc(p.n)}</b> <span class="meta">${esc(p.t)}${p.pos ? ' · ' + esc(POSN(p.pos)) : ''}${p.st ? ' · ' + esc(p.st) : ''}</span>
@@ -1708,7 +1709,7 @@ async function renderTrade() {
   const lab = p => `${p.n} (${p.t}${p.pos ? ', ' + POSN(p.pos) : ''})`;
   $('tlist').innerHTML = L.map(p => `<option value="${esc(lab(p))}">`).join('');
   const ppg = p => 0.5 * p.s[f] + 0.5 * p.l5[f], ros = p => ppg(p) * p.left;
-  const side = k => TR[k].map((p, i) => `<div class="tp"><span><b>${esc(p.n)}</b><br><span class="meta">${esc(p.t)} · ${ppg(p).toFixed(1)} per game × ${p.left} left${p.st ? ' · ' + esc(p.st) : ''}</span></span><span style="white-space:nowrap"><b>${Math.round(ros(p))}</b><button aria-label="Remove ${esc(p.n)}" data-k="${k}" data-i="${i}">×</button></span></div>`).join('');
+  const side = k => TR[k].map((p, i) => `<div class="tp"><span><b>${esc(p.n)}</b><br><span class="meta">${esc(p.t)} · ${ppg(p).toFixed(1)} per game × ${p.left} left${p.st ? ' · <b style="color:var(--away)">' + esc(p.st) + '</b>' : ''}</span></span><span style="white-space:nowrap"><b>${Math.round(ros(p))}</b><button aria-label="Remove ${esc(p.n)}" data-k="${k}" data-i="${i}">×</button></span></div>`).join('');
   $('tg').innerHTML = side('give'); $('tr').innerHTML = side('get');
   const tg = TR.give.reduce((a, p) => a + ros(p), 0), tr = TR.get.reduce((a, p) => a + ros(p), 0);
   if (TR.give.length && TR.get.length) {
@@ -1732,7 +1733,8 @@ async function renderFantasy() {
   $('f-fmt').innerHTML = FMT[sport].length > 1 ? FMT[sport].map(([k, l]) => `<button data-f="${k}" aria-pressed="${k === fFmt}">${l}</button>`).join('') : '';
   $('f-day').innerHTML = days.length > 1 ? days.map(x => `<button data-d="${esc(x)}" aria-pressed="${x === fDay}">${esc(x)}</button>`).join('') : '';
   $('f-pos').innerHTML = POSG[sport].map(x => `<button data-p="${esc(x)}" aria-pressed="${x === fPos}">${esc(x)}</button>`).join('');
-  const L = d.players.filter(P => fpOf(P) && pday(P) === fDay && posOk(P, fPos)).sort((a, b) => fpOf(b).mean - fpOf(a).mean).slice(0, 150);
+  const outNames = new Set(D.sports[sport].games.flatMap(g => [...((g.notes_h || {}).out || []), ...((g.notes_a || {}).out || [])]));
+  const L = d.players.filter(P => fpOf(P) && pday(P) === fDay && posOk(P, fPos) && !notPlaying(P.status) && !outNames.has(P.name)).sort((a, b) => fpOf(b).mean - fpOf(a).mean).slice(0, 150);
   $('frank').innerHTML = `<thead><tr><th>#</th><th style="text-align:left">Player</th><th>Pos</th><th style="text-align:left">Game</th><th>Proj</th><th>80% range</th></tr></thead><tbody>${L.map((P, i) => { const f = fpOf(P), on = fCmp.includes(P);
     return `<tr data-k="${esc(P.pid)}|${esc(P.gid)}" style="cursor:pointer${on ? ';background:var(--sky2)' : ''}"><td>${i + 1}</td><td style="text-align:left">${esc(P.name)}${P.status ? ' <span class="meta">' + esc(P.status) + '</span>' : ''}</td><td>${esc(P.pos || '')}</td><td style="text-align:left">${esc(P.team)} ${P.home ? 'v' : '@'} ${esc(P.opp)}</td><td><b>${f.mean.toFixed(1)}</b></td><td>${f.p10.toFixed(0)}–${f.p90.toFixed(0)}</td></tr>`; }).join('')}</tbody>`;
   renderCmp(); renderTrade(); renderWaiver();
@@ -1960,7 +1962,7 @@ async function sleeperLoad() {
     const byPid = Object.fromEntries(F.filter(p => p.pid).map(p => [p.pid, p])), plays = new Set(nflWeekGames().flatMap(g => [g.home, g.away]));
     const rows = (mine.players || []).map(id => { const m = SLP[id]; if (!m) return null; const [pid, pos, team, name] = m, f = byPid[pid], sim = PR.players.find(P => String(P.pid) === pid && P.fp && P.fp[fmt]);
         const proj = sim ? sim.fp[fmt].mean : f ? .5 * f.s[fmt] + .5 * (f.l5 ? f.l5[fmt] : f.s[fmt]) : null;
-        const bye = team && plays.size >= 20 && !plays.has(team), hurt = f && /out|ir\b|injur|doubt|suspend/i.test(f.st || '');
+        const bye = team && plays.size >= 20 && !plays.has(team), hurt = f && notPlaying(f.st);
         const tag = bye ? 'NO GAME' : hurt ? 'OUT' : f ? ftag(f.pos, W.rk[f.n + '|' + f.t]) : null;
         return {name, pos, team, proj, tag, starter: (mine.starters || []).includes(id), src: sim ? 'sim' : 'avg'}; }).filter(Boolean)
       .sort((a, b) => ['QB', 'RB', 'WR', 'TE'].indexOf(a.pos) - ['QB', 'RB', 'WR', 'TE'].indexOf(b.pos) || (b.proj || 0) - (a.proj || 0));
