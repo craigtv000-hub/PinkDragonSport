@@ -3,6 +3,9 @@
 <head>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-8SPYW7LWRC"></script>
 <script>
+(function(){try{var h=location.hash;if(h==='#me'||h==='#me-off'){h==='#me'?localStorage.setItem('pd_me','1'):localStorage.removeItem('pd_me');history.replaceState(null,'',location.pathname);
+addEventListener('DOMContentLoaded',function(){var d=document.createElement('div');d.textContent=h==='#me'?'Done. This device no longer counts in Google Analytics.':'This device counts in Google Analytics again.';d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f1220;color:#fff;padding:12px 18px;border-radius:12px;font:600 15px system-ui;z-index:9999';document.body.appendChild(d);setTimeout(function(){d.remove()},5000);});}
+if(localStorage.getItem('pd_me'))window['ga-disable-G-8SPYW7LWRC']=true;}catch(e){}})();
 window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
 gtag('js',new Date());gtag('config','G-8SPYW7LWRC',{send_page_view:false});
 (function(){var last='';function pv(){var h=(location.hash||'').replace(/^#/,'').split('?')[0];var path=!h?'/home':h.indexOf('-')>0?'/games/'+h:'/'+h;if(path===last)return;last=path;
