@@ -1441,7 +1441,15 @@ const THEMES = [
   {k: 'late', n: 'Night owl', d: 'Only tonight’s later games.'},
   {k: 'spicy', n: 'Bigger payout', d: 'Mostly safe legs plus one closer call for a better price.'},
 ];
-const TH = k => THEMES.find(t => t.k === k);
+// the two fixed cards at the top: one built to cash, one built for a massive payout
+const XTH = [
+  {k: 'steady', n: 'Conservative', d: 'The most likely legs tonight that still pay around even money. Best chance to cash.'},
+  {k: 'moon', n: 'Aggressive: Moonshot', d: 'A long shot for a massive payout. Every leg is one our sims like at least as much as the books do.'}];
+const TH = k => THEMES.find(t => t.k === k) || XTH.find(t => t.k === k);
+const MOONST = new Set([...MAINST_LIST(), 'TPM', 'TD', 'G', 'A']);
+function MAINST_LIST() { return ['PTS', 'PRA', 'PYD', 'RYD', 'RECYD', 'SOG', 'REB', 'AST']; }
+const moonPool = A => A.filter(c => !isUnder(c) && c.m >= .3 && c.m <= .72 && c.p >= c.m - .005 && (c.l.kind === 'prop' ? MOONST.has(c.l.stat) : true)).sort((a, b) => (b.p - b.m) - (a.p - a.m)).slice(0, 60);
+function buildFixed(t) { let L = buildTheme(t, 3); if (!L) { (SEEN[sport] || new Set()).clear(); L = buildTheme(t, 3); } return L; }
 const MAINST = new Set(['PTS', 'PRA', 'PYD', 'RYD', 'RECYD', 'SOG', 'REB', 'AST']);
 function allCands() {   // every priced side of every upcoming leg, with both chances
   const now = new Date(), C = [];
@@ -1463,6 +1471,8 @@ function themePool(t, A, gid) {
     case 'late': { const ts = [...new Set(A.map(c => +new Date(c.l.game.date)))].sort((a, b) => a - b), cut = ts[Math.floor(ts.length / 2)];
       C = A.filter(c => +new Date(c.l.game.date) >= cut && ok(c) >= .68 && (c.l.kind === 'prop' ? c.s === 'a' : gm(c))); break; }
     case 'spicy': C = A.filter(c => ok(c) >= .70 && (c.l.kind === 'prop' ? c.s === 'a' : gm(c))); break;
+    case 'steady': C = A.filter(c => ok(c) >= .76 && (c.l.kind === 'prop' ? c.s === 'a' : gm(c))); if (C.length < 4) C = A.filter(c => ok(c) >= .70 && (c.l.kind === 'prop' ? c.s === 'a' : gm(c))); break;
+    case 'moon': C = moonPool(A); break;
   }
   return C.sort((a, b) => b.q - a.q).slice(0, 80);
 }
@@ -1499,6 +1509,15 @@ function buildTheme(t, n) {
     for (const B of base) { const ext = topCombos(X, k, L => joint([...B, ...L]), 1, 6).map(E => [...B, ...E]).filter(L => new Set(L.map(LKEY)).size === L.length && !L.some((x, i) => L.some((y, j) => j > i && (x.l === y.l || conflict(x, y)))));
       tries.push(...ext); }
     tries.sort((a, b) => joint(b) * fresh(b) - joint(a) * fresh(a));
+  } else if (t === 'moon') {
+    // add legs until the books would pay at least about +9000 ($10 wins $900+), up to about +65000, keeping the combos our sims like most vs the books
+    const X = moonPool(A), cap = games >= 3 ? 2 : 9;
+    for (let k = 5; k <= 12 && !tries.length; k++) tries = topCombos(X, k, L => joint(L) / Math.max(mktJoint(L), 1e-6) * Math.sqrt(joint(L)) * fresh(L), cap, 24).filter(L => mktJoint(L) <= .011 && mktJoint(L) >= .0015);
+  } else if (t === 'steady') {
+    // the most likely combo that still pays around even money ($10 wins about $6 to $15)
+    const C = themePool('steady', A), cap = games >= 3 ? 1 : 3;
+    for (let k = 3; k <= 6 && !tries.length; k++) tries = topCombos(C, k, L => joint(L) * fresh(L), cap, 60).filter(L => mktJoint(L) <= .56 && mktJoint(L) >= .38);
+    if (!tries.length) tries = topCombos(C, 3, L => joint(L) * fresh(L), cap, 16);
   } else {
     const C = themePool(t, A), cap = t === 'wide' ? 1 : (new Set(C.map(c => c.l.gid)).size >= 3 ? 2 : n);
     if (C.length >= n) tries = topCombos(C, n, t === 'value' ? L => joint(L) / Math.max(mktJoint(L), .01) * fresh(L) : L => joint(L) * fresh(L), cap, 16);
@@ -1523,7 +1542,7 @@ function makeLay(n, startAt) {
 }
 function refill(L) {
   // best single leg to add back after a removal, staying true to the card's idea
-  const A = allCands(), P = L.theme === 'sgp' ? themePool('sgp', A, L.gid) : L.theme === 'spicy' ? themePool('safe', A) : themePool(L.theme || 'safe', A);
+  const A = allCands(), P = L.theme === 'sgp' ? themePool('sgp', A, L.gid) : L.theme === 'spicy' ? themePool('safe', A) : L.theme === 'moon' ? moonPool(A) : themePool(L.theme || 'safe', A);
   const cap = L.theme === 'wide' ? 1 : L.theme === 'sgp' ? 99 : (new Set(P.map(c => c.l.gid)).size >= 3 ? 2 : 99);
   let best = null, bj = -1;
   for (const c of P) {
@@ -1535,7 +1554,7 @@ function refill(L) {
 }
 async function renderLayups(fresh) {
   const d = await pz(sport); LG = dayGames(d.games); LC = layupCands(LG);
-  if (fresh || !LS[sport]) LS[sport] = [3, 4, 5, 6, 7].map((n, i) => makeLay(n, [0, 1, 3, 4, 7][i]));
+  if (fresh || !LS[sport]) LS[sport] = [buildFixed('steady'), buildFixed('moon'), ...[3, 4, 5, 6, 7].map((n, i) => makeLay(n, [0, 1, 3, 4, 7][i]))];
   LAY = LS[sport]; drawLayups();
 }
 function drawLayups() {
@@ -1546,10 +1565,10 @@ function drawLayups() {
     <p class="note">Each card is a different idea. Tap ↻ for a new one, or × to swap out a leg.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" type="button" data-lall="1">↻ New set</button>${nx ? `<button class="btn ghost" type="button" data-lreset="1">Bring back removed legs (${nx})</button>` : ''}</div>
     <div class="lays">${LAY.map((L, i) => { if (!L) return ''; const jp = joint(L), mk = mktJoint(L), T = TH(L.theme || 'safe');
-      return `<div class="lay"><div class="lh"><b>${L.length}-leg · ${esc(T.n)}</b><span><b class="or">${pct(jp)}</b> to hit</span></div>
+      return `${i === 0 ? '<div style="grid-column:1/-1;font-weight:700;margin-top:4px">Conservative or aggressive</div>' : i === 2 ? '<div style="grid-column:1/-1;font-weight:700;margin-top:10px">More ideas</div>' : ''}<div class="lay"${L.theme === 'moon' ? ' style="border:2px solid #ee1173"' : L.theme === 'steady' ? ' style="border:2px solid #0a7a3d"' : ''}><div class="lh"><b>${L.length}-leg · ${esc(T.n)}</b><span><b class="or">${pct(jp)}</b> to hit</span></div>
         <p class="meta" style="margin:2px 0 6px">${esc(T.d)}${L.theme === 'sgp' && L[0] ? ' ' + esc(L[0].l.game.away + ' @ ' + L[0].l.game.home) + '.' : ''}</p>
         ${L.map((x, j) => `<div class="ll"><span>${sideM(x.l, x.s) != null ? gbadge(sideP(x.l, x.s) - sideM(x.l, x.s), 'Grade: our sims vs the market') : ''}${esc(sideLbl(x.l, x.s))}<br><span class="meta">${esc(x.l.game.away)} @ ${esc(x.l.game.home)} · ${esc(fmtTime(x.l.game.date))} · ${pct(sideP(x.l, x.s))}${L.theme === 'value' && sideM(x.l, x.s) != null ? ' · market ' + pct(sideM(x.l, x.s)) : ''}</span></span><button class="lx" type="button" data-lc="${i}" data-lj="${j}" aria-label="Remove ${esc(sideLbl(x.l, x.s))}">×</button></div>`).join('')}
-        <p class="meta" style="margin:8px 0">Fair odds ${esc(amer(jp))}. Market prices put it at ${pct(mk)} (${esc(amer(mk))}); a book will usually pay a bit less.</p>
+        ${L.theme === 'moon' || L.theme === 'steady' ? `<p style="margin:8px 0 0;font-weight:700">$10 pays about $${(10 / Math.max(mk, 1e-4) - 10).toFixed(0)} at market prices · ${esc(amer(mk))}</p>` : ''}<p class="meta" style="margin:8px 0">Fair odds ${esc(amer(jp))}. Market prices put it at ${pct(mk)} (${esc(amer(mk))}); a book will usually pay a bit less.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" type="button" data-lnew="${i}">↻ New one</button><button class="btn ghost" type="button" data-lay="${i}">Open in builder</button><button class="btn ghost" type="button" data-limg="${i}">Save image</button><button class="btn ghost" type="button" data-ltxt="${i}">Copy post text</button></div></div>`; }).join('')}</div>`;
 }
 $('layups').addEventListener('click', e => {
@@ -1557,8 +1576,8 @@ $('layups').addEventListener('click', e => {
   if (D2.lay != null) { slip = [...LAY[+D2.lay]]; slipOdds = ''; renderParlay(); $('slip').scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
   if (D2.limg != null) { const L = LAY[+D2.limg], T = TH(L.theme || 'safe'); saveSlipImage(L, `${L.length}-leg`, T.n.replace(/ on the board$/, ''), T.d, '', t); return; }
   if (D2.ltxt != null) { const L = LAY[+D2.ltxt], T = TH(L.theme || 'safe'); copySlipText(slipText(sport, L, `${L.length}-leg parlay: ${T.n}`), t); return; }
-  if (D2.lnew != null) { const i = +D2.lnew; LAY[i] = makeLay(LAY[i] ? LAY[i].length : i + 3) || LAY[i]; drawLayups(); return; }
-  if (D2.lall) { const off = Math.floor(Math.random() * THEMES.length); LS[sport] = LAY = LAY.map((L, i) => makeLay(L ? L.length : i + 3, off + i * 2)); drawLayups(); return; }
+  if (D2.lnew != null) { const i = +D2.lnew, th = LAY[i] && LAY[i].theme; LAY[i] = (th === 'steady' || th === 'moon' ? buildFixed(th) : makeLay(LAY[i] ? LAY[i].length : i + 1)) || LAY[i]; drawLayups(); return; }
+  if (D2.lall) { const off = Math.floor(Math.random() * THEMES.length); LS[sport] = LAY = LAY.map((L, i) => i < 2 ? buildFixed(i ? 'moon' : 'steady') || L : makeLay(L ? L.length : i + 1, off + i * 2)); drawLayups(); return; }
   if (D2.lreset) { removed().clear(); drawLayups(); return; }
   if (D2.lc != null) {
     const k = LKEY(LAY[+D2.lc][+D2.lj]); removed().add(k);
@@ -1963,9 +1982,12 @@ function qPropText(k, g, p, P, key) {
   const hook = qPick(r, [`${p.name} ${p.strike + .5}+ ${st} tonight.`, `One prop we like: ${p.name} over ${p.strike + .5} ${st}.`, `${p.name}, ${p.strike + .5}+ ${st} vs ${P.opp}.`, `Grade ${grade(p.edge)}: ${p.name} ${p.strike + .5}+ ${st}.`]);
   return qPost(r, hook, [`Hits in ${pct(p.p)} of our sims.`, L.length ? `Went over in ${h} of his last ${L.length}.` : '', /Grade/.test(hook) ? '' : `Grade ${grade(p.edge)}.`], kitLink(k, g), HT[k]);
 }
-function qSlipText(k, L, name, key) {
-  const r = qRng(key), hook = qPick(r, [`${name}: ${L.length} legs, ${SHORTN[k]} tonight.`, `Tonight's ${SHORTN[k]} ${L.length}-leg: ${name}.`, `${L.length}-leg ${SHORTN[k]} parlay, built from 10,000 sims.`]);
-  return qPost(r, `${hook}\nAll ${L.length} hit in ${pct(joint(L))} of our sims (fair ${amer(joint(L))}).`, L.map(c => `• ${sideLbl(c.l, c.s)}`), `https://${kitHost()}/#parlay`, HT[k]);
+function qSlipText(k, L, t, key) {
+  const r = qRng(key), S = SHORTN[k], jp = joint(L), mk = mktJoint(L), pay = (10 / Math.max(mk, 1e-4) - 10).toFixed(0);
+  const hook = t === 'moon' ? qPick(r, [`${S} moonshot: ${L.length} legs, about ${amer(mk)}.`, `Swinging big tonight. ${L.length}-leg ${S} moonshot.`, `$10 to win about $${pay}. Tonight's ${S} moonshot:`, `Long shot, massive payout. ${S} ${L.length}-leg:`])
+    : qPick(r, [`Tonight's conservative ${S} parlay:`, `Playing it safe: our most likely ${S} legs.`, `${S} parlay built to cash, not to brag:`, `Low risk, about even money. Tonight's ${S} ${L.length}-leg:`]);
+  const sum = t === 'moon' ? `Hits in ${pct(jp, 1)} of our sims. Books price it near ${amer(mk)}.` : `All ${L.length} hit in ${pct(jp)} of our sims. Books: about ${amer(mk)}.`;
+  return qPost(r, `${hook}\n${sum}`, L.map(c => `• ${sideLbl(c.l, c.s)}`), `https://${kitHost()}/#parlay`, HT[k]);
 }
 function qUpsetText(k, U, key) {
   const r = qRng(key), hook = qPick(r, [`${SHORTN[k]} upset watch:`, `Underdogs with a real shot tonight (${SHORTN[k]}):`, `Live dogs on the ${SHORTN[k]} board:`, `The sims like these ${SHORTN[k]} underdogs more than you'd think:`]);
@@ -2010,11 +2032,11 @@ async function renderQueue() {
       if (d) d.picks.filter(p => G.some(g => g.id === p.gid) && solid(p)).sort((a, b) => b.edge - a.edge).slice(0, 4).forEach((p, i) => { const g = G.find(x => x.id === p.gid), P = d.players.find(x => x.pid === p.pid); if (!g || !P) return;
         add(i < 2 ? 6 : 8, at(12, 30 + i * 45 + pro(k) * 20), {label: `Prop: ${p.name} ${p.strike + .5}+ ${LBL[p.stat]}`, kind: 'prop', slug: gslug(k, g), w: 1080, h: 1350, make: () => kitOnePropCard(A, k, g, p, P), text: qPropText(k, g, p, P, K(`p-${p.pid}-${p.stat}`)), key: `p1-${p.pid}-${p.stat}`}, Date.parse(g.date) - 20 * 6e4); });
     }
-    // 4. parlays (groups of games, NHL included): two themes per pro sport, rotating by day
-    const TROT = ['safe', 'stars', 'fav', 'value', 'wide', 'late', 'spicy', 'sgp'], NLEG = {safe: 4, stars: 3, fav: 3, sgp: 3, value: 4, wide: 5, late: 3, spicy: 4}, dn = Math.floor(Date.parse(td) / 864e5);
+    // 4. parlays (groups of games, NHL included): a conservative one midday and a moonshot in the evening, per sport
     for (const k of live.filter(k => !D.sports[k].no_props)) await withSport(k, async () => { LG = dayGames((await pz(k)).games);
-      [TROT[(dn + pro(k)) % 8], TROT[(dn + pro(k) + 3) % 8]].forEach((t, i) => { const n = NLEG[t], L = buildTheme(t, n); if (!L) return; const T2 = TH(t), first = Math.min(...L.map(c => Date.parse(c.l.game.date)));
-        add(k === 'nhl' && i ? 8 : 7, at(13 + i * 3, pro(k) * 20), {label: `Parlay: ${SHORTN[k]} ${T2.n}`, kind: `${n}-leg-parlay`, slug: k, w: 1080, h: 1350, make: () => kitSlipCard(A, k, L, `${n}-leg`, T2.n.replace(/ on the board$/, ''), t === 'sgp' ? `${L[0].l.game.away} @ ${L[0].l.game.home}` : T2.d, ''), text: qSlipText(k, L, T2.n.replace(/ on the board$/, ''), K(`pz-${k}-${t}`)), key: `pz-${k}-${t}`}, first - 15 * 6e4); }); });
+      ['steady', 'moon'].forEach((t, i) => { const L = buildFixed(t); if (!L) return; const T2 = TH(t), first = Math.min(...L.map(c => Date.parse(c.l.game.date))), mk = mktJoint(L);
+        add(k === 'nhl' ? 8 : 6, at(i ? 16 : 13, pro(k) * 20), {label: `Parlay: ${SHORTN[k]} ${T2.n}`, kind: t === 'moon' ? 'moonshot-parlay' : 'conservative-parlay', slug: k, w: 1080, h: 1350,
+          make: () => kitSlipCard(A, k, L, `${L.length}-leg`, t === 'moon' ? 'Moonshot' : 'Conservative', t === 'moon' ? `Long shot. $10 pays about $${(10 / Math.max(mk, 1e-4) - 10).toFixed(0)}.` : 'Our most likely legs tonight.', ''), text: qSlipText(k, L, t, K(`pz-${k}-${t}`)), key: `pz-${k}-${t}`}, first - 15 * 6e4); }); });
     // 5. upset watch per sport (a group card)
     for (const [j, k] of live.entries()) { const U = upsetGames(k).filter(u => k !== 'ncaab' || bigCbb(u.g)); if (U.length < 2) continue; const first = Math.min(...U.map(u => Date.parse(u.g.date)));
       add(5, Math.min(at(15, 30 + j * 15), first - 45 * 6e4), {label: `Upset watch: ${SHORTN[k]}`, kind: 'upset', slug: k, w: 1080, h: 1350, make: () => kitUpsetCard(A, k, U), text: qUpsetText(k, U, K('up-' + k)), key: `upset-${k}`}, first - 10 * 6e4); }
