@@ -1554,7 +1554,7 @@ function refill(L) {
 }
 async function renderLayups(fresh) {
   const d = await pz(sport); LG = dayGames(d.games); LC = layupCands(LG);
-  if (fresh || !LS[sport]) LS[sport] = [buildFixed('steady'), buildFixed('moon'), ...[3, 4, 5, 6, 7].map((n, i) => makeLay(n, [0, 1, 3, 4, 7][i]))];
+  if (fresh || !LS[sport]) LS[sport] = [...[3, 4, 5, 6, 7].map((n, i) => makeLay(n, [0, 1, 3, 4, 7][i])), buildFixed('steady'), buildFixed('moon')];
   LAY = LS[sport]; drawLayups();
 }
 function drawLayups() {
@@ -1565,7 +1565,7 @@ function drawLayups() {
     <p class="note">Each card is a different idea. Tap ↻ for a new one, or × to swap out a leg.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" type="button" data-lall="1">↻ New set</button>${nx ? `<button class="btn ghost" type="button" data-lreset="1">Bring back removed legs (${nx})</button>` : ''}</div>
     <div class="lays">${LAY.map((L, i) => { if (!L) return ''; const jp = joint(L), mk = mktJoint(L), T = TH(L.theme || 'safe');
-      return `${i === 0 ? '<div style="grid-column:1/-1;font-weight:700;margin-top:4px">Conservative or aggressive</div>' : i === 2 ? '<div style="grid-column:1/-1;font-weight:700;margin-top:10px">More ideas</div>' : ''}<div class="lay"${L.theme === 'moon' ? ' style="border:2px solid #ee1173"' : L.theme === 'steady' ? ' style="border:2px solid #0a7a3d"' : ''}><div class="lh"><b>${L.length}-leg · ${esc(T.n)}</b><span><b class="or">${pct(jp)}</b> to hit</span></div>
+      return `${i === 0 ? '<div style="grid-column:1/-1;font-weight:700;margin-top:4px">3 to 7 legs</div>' : i === 5 ? '<div style="grid-column:1/-1;font-weight:700;margin-top:10px">Conservative or aggressive</div>' : ''}<div class="lay"${L.theme === 'moon' ? ' style="border:2px solid #ee1173"' : L.theme === 'steady' ? ' style="border:2px solid #0a7a3d"' : ''}><div class="lh"><b>${L.length}-leg · ${esc(T.n)}</b><span><b class="or">${pct(jp)}</b> to hit</span></div>
         <p class="meta" style="margin:2px 0 6px">${esc(T.d)}${L.theme === 'sgp' && L[0] ? ' ' + esc(L[0].l.game.away + ' @ ' + L[0].l.game.home) + '.' : ''}</p>
         ${L.map((x, j) => `<div class="ll"><span>${sideM(x.l, x.s) != null ? gbadge(sideP(x.l, x.s) - sideM(x.l, x.s), 'Grade: our sims vs the market') : ''}${esc(sideLbl(x.l, x.s))}<br><span class="meta">${esc(x.l.game.away)} @ ${esc(x.l.game.home)} · ${esc(fmtTime(x.l.game.date))} · ${pct(sideP(x.l, x.s))}${L.theme === 'value' && sideM(x.l, x.s) != null ? ' · market ' + pct(sideM(x.l, x.s)) : ''}</span></span><button class="lx" type="button" data-lc="${i}" data-lj="${j}" aria-label="Remove ${esc(sideLbl(x.l, x.s))}">×</button></div>`).join('')}
         ${L.theme === 'moon' || L.theme === 'steady' ? `<p style="margin:8px 0 0;font-weight:700">$10 pays about $${(10 / Math.max(mk, 1e-4) - 10).toFixed(0)} at market prices · ${esc(amer(mk))}</p>` : ''}<p class="meta" style="margin:8px 0">Fair odds ${esc(amer(jp))}. Market prices put it at ${pct(mk)} (${esc(amer(mk))}); a book will usually pay a bit less.</p>
@@ -1576,8 +1576,8 @@ $('layups').addEventListener('click', e => {
   if (D2.lay != null) { slip = [...LAY[+D2.lay]]; slipOdds = ''; renderParlay(); $('slip').scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
   if (D2.limg != null) { const L = LAY[+D2.limg], T = TH(L.theme || 'safe'); saveSlipImage(L, `${L.length}-leg`, T.n.replace(/ on the board$/, ''), T.d, '', t); return; }
   if (D2.ltxt != null) { const L = LAY[+D2.ltxt], T = TH(L.theme || 'safe'); copySlipText(slipText(sport, L, `${L.length}-leg parlay: ${T.n}`), t); return; }
-  if (D2.lnew != null) { const i = +D2.lnew, th = LAY[i] && LAY[i].theme; LAY[i] = (th === 'steady' || th === 'moon' ? buildFixed(th) : makeLay(LAY[i] ? LAY[i].length : i + 1)) || LAY[i]; drawLayups(); return; }
-  if (D2.lall) { const off = Math.floor(Math.random() * THEMES.length); LS[sport] = LAY = LAY.map((L, i) => i < 2 ? buildFixed(i ? 'moon' : 'steady') || L : makeLay(L ? L.length : i + 1, off + i * 2)); drawLayups(); return; }
+  if (D2.lnew != null) { const i = +D2.lnew, th = LAY[i] && LAY[i].theme; LAY[i] = (th === 'steady' || th === 'moon' ? buildFixed(th) : makeLay(LAY[i] ? LAY[i].length : i + 3)) || LAY[i]; drawLayups(); return; }
+  if (D2.lall) { const off = Math.floor(Math.random() * THEMES.length); LS[sport] = LAY = LAY.map((L, i) => i >= 5 ? buildFixed(i === 6 ? 'moon' : 'steady') || L : makeLay(L ? L.length : i + 3, off + i * 2)); drawLayups(); return; }
   if (D2.lreset) { removed().clear(); drawLayups(); return; }
   if (D2.lc != null) {
     const k = LKEY(LAY[+D2.lc][+D2.lj]); removed().add(k);
