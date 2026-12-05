@@ -297,8 +297,8 @@ html.web .needs-claude{display:none!important}
     <h3 class="th">Who can use it</h3>
     <p>You must be 21 or older and follow the laws where you live. Sports betting is not legal everywhere.</p>
     <h3 class="th">Where the numbers come from</h3>
-    <p>Scores, schedules, injuries and DraftKings lines come from ESPN's public feeds. Prop prices come from Kalshi's public prediction-market data. Pink Dragon Sports is not affiliated with or endorsed by any league, team, player, sportsbook or Kalshi. Team names and abbreviations are used only to identify games.</p>
-    <h3 class="th">Your uploads and questions</h3>
+    <p>Scores, schedules, injuries and DraftKings lines come from ESPN's public feeds. Prop prices come from Kalshi's public prediction-market data. Draft prospect rankings come from ESPN's public prospect board, and Fantasy roster sync uses Sleeper's public API. See the <a href="#privacy">privacy policy</a> for what the site collects. Pink Dragon Sports is not affiliated with or endorsed by any league, team, player, sportsbook or Kalshi. Team names and abbreviations are used only to identify games.</p>
+    <h3 class="th needs-claude">Your uploads and questions</h3>
     <p class="needs-claude">Screenshots you upload and questions you ask are sent to Claude, an AI assistant, to read and answer. This page doesn't save them. Don't upload anything with personal account details you don't want shared.</p>
     <h2 style="margin-top:34px" id="rg">Responsible gaming</h2>
     <div class="feat3 plain">
@@ -312,6 +312,26 @@ html.web .needs-claude{display:none!important}
       <span>National Council on Problem Gambling: <a href="https://www.ncpgambling.org">ncpgambling.org</a></span>
       <span>Most legal-betting states run self-exclusion programs that let you block yourself from sportsbooks. Your state gaming regulator's site explains how.</span>
     </div>
+  </div>
+</section>
+<section class="view band" id="v-privacy">
+  <div class="wrap" style="max-width:760px">
+    <h2>Privacy policy</h2>
+    <p class="note">Last updated December 5, 2026. This applies to pinkdragonai.co.</p>
+    <h3 class="th">What we collect</h3>
+    <p>We don't have accounts, and we don't ask for your name, email or payment details on this site. We use Google Analytics to count visits. It sets cookies and collects things like the pages you open, your approximate location (from your IP address), your device and browser, and the site that sent you. We use those numbers only to see which pages and posts people find useful.</p>
+    <h3 class="th">Google Analytics</h3>
+    <p>Google Analytics is run by Google, which processes this data under its own policies. You can read <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">how Google uses information from sites that use its services</a>, and block it with Google's <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">opt-out browser add-on</a> or your browser's cookie settings.</p>
+    <h3 class="th">What stays on your device</h3>
+    <p>Saved parlays, slips you graded, teams you follow, your sport and sort choices, and a Sleeper username if you enter one are kept in your own browser's storage. They are not sent to us. Clearing your browser data deletes them.</p>
+    <h3 class="th">Sleeper</h3>
+    <p>If you enter a Sleeper username, your browser asks Sleeper's public service for that league's rosters. That request goes from your browser to Sleeper, under Sleeper's privacy policy.</p>
+    <h3 class="th">What we don't do</h3>
+    <p>We don't sell or rent personal information, we don't run ads, and we don't share analytics with anyone except Google as described above. The site is for adults 21 and older and is not directed at children.</p>
+    <h3 class="th">Email</h3>
+    <p>We don't collect email addresses yet. If we start a newsletter, this page will say what we collect, and every email will have a one-click unsubscribe.</p>
+    <h3 class="th">Changes and contact</h3>
+    <p>If this policy changes, we'll update the date at the top. Questions or requests: <span id="pv-contact">send a message to Pink Dragon Sports on X</span>.</p>
   </div>
 </section>
 
@@ -573,7 +593,7 @@ html.web .needs-claude{display:none!important}
     </div>
     <p class="note" id="stamp" style="margin-top:18px"></p>
     <p class="note">Pink Dragon Sports. For research and entertainment, not betting advice. 21+. If gambling stops being fun, call 1-800-GAMBLER.</p>
-    <p class="note"><a href="#welcome">About</a> · <a href="#terms">Terms</a> · <a href="#terms">Responsible gaming</a></p>
+    <p class="note"><a href="#welcome">About</a> · <a href="#terms">Terms</a> · <a href="#privacy">Privacy</a> · <a href="#terms">Responsible gaming</a></p>
   </div>
 </footer>
 
@@ -761,7 +781,7 @@ text{font-family:KI,Inter,Arial,sans-serif}.o{font-family:KO,Outfit,Arial,sans-s
 <rect x="${W - 56 - 430}" y="66" width="430" height="52" rx="26" fill="${KC.ink}"/>
 <text x="${W - 56 - 215}" y="100" text-anchor="middle" font-size="22" font-weight="600" fill="#fff">${kx(g.chip || `Sims · ${SNAME[sp].toUpperCase()} · ${kday(g.date)}`)}</text>
 ${body}
-<text x="56" y="${H - 40}" font-size="20" fill="#fff" opacity=".9">Research, not betting advice. 21+</text>
+<text x="56" y="${H - 40}" font-size="17" fill="#fff" opacity=".9">Research, not betting advice. 21+. Not affiliated with any league or sportsbook.</text>
 <text x="${W - 56}" y="${H - 40}" text-anchor="end" font-size="22" font-weight="700" fill="#fff">${kx(kitHost())}</text></svg>`;
 }
 const kpanel = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="26" fill="#fff"/>`;
@@ -830,7 +850,7 @@ function kitPropsCard(A, sp, g, R) {
 <text x="${x + 40}" y="${yy + 96}" font-size="24" font-weight="700" fill="${r.side === 'over' ? KC.over : KC.under}">${kx(`${r.side.toUpperCase()} ${r.strike} ${LBL[r.st].toUpperCase()}`)}<tspan fill="${KC.quiet}" font-weight="500">  ·  ${r.hits}/${r.n}</tspan></text>
 <text class="o" x="${x + w - 230}" y="${yy + 80}" text-anchor="end" font-size="52" font-weight="700" fill="${KC.accent}">${pct(r.p)}</text>
 <text class="o" x="${x + w - 40}" y="${yy + 80}" text-anchor="end" font-size="38" font-weight="700" fill="${KC.ink}">${r.price != null ? Math.round(r.price * 100) + '¢' : '—'}</text>`; });
-  s += `<rect x="${x}" y="${H - 150}" width="${w}" height="80" rx="20" fill="${KC.ink}"/><text x="${x + 32}" y="${H - 100}" font-size="24" fill="#fff">★ = worth a look: our chance beats the price after fees. 10,000 sims.</text>`;
+  s += `<rect x="${x}" y="${H - 150}" width="${w}" height="80" rx="20" fill="${KC.ink}"/><text x="${x + 32}" y="${H - 100}" font-size="24" fill="#fff">★ = our sims rate it above the price after fees. Not a guarantee.</text>`;
   return kitFrame(A, W, H, sp, g, s);
 }
 function kitParlayCard(A, sp, g, L) {
@@ -1356,7 +1376,7 @@ async function renderProps() {
     hitStat = 'all'; hitBoard(d); return;
   }
   $('pr-h').textContent = `${sport.toUpperCase()} props worth a look`;
-  $('pr-n').textContent = picks.length ? `${picks.length} ${picks.length === 1 ? 'prop' : 'props'} where our number beats the price, even after we meet the market halfway. Tap one to see why.` : 'Nothing worth a look right now. We only list a prop when the price looks clearly off.';
+  $('pr-n').textContent = picks.length ? `${picks.length} ${picks.length === 1 ? 'prop' : 'props'} our sims rate above the market price, even after meeting the market halfway. A comparison, not a guarantee; past results don't predict future ones. Tap one to see why.` : 'Nothing worth a look right now. We only list a prop when the price looks clearly off.';
   const fol = ST.follows.filter(f => f.sport === sport).map(f => f.name);
   const folPicks = d.players.filter(P => fol.includes(P.name));
   if (!pickSel || !picks.includes(pickSel)) pickSel = picks[0] || null;
@@ -1580,7 +1600,7 @@ function drawLayups() {
       return `${i === 0 ? '<div style="grid-column:1/-1;font-weight:700;margin-top:4px">3 to 7 legs</div>' : i === 5 ? '<div style="grid-column:1/-1;font-weight:700;margin-top:10px">Conservative or aggressive</div>' : ''}<div class="lay"${L.theme === 'moon' ? ' style="border:2px solid #ee1173"' : L.theme === 'steady' ? ' style="border:2px solid #0a7a3d"' : ''}><div class="lh"><b>${L.length}-leg · ${esc(T.n)}</b><span><b class="or">${pct(jp)}</b> to hit</span></div>
         <p class="meta" style="margin:2px 0 6px">${esc(T.d)}${L.theme === 'sgp' && L[0] ? ' ' + esc(L[0].l.game.away + ' @ ' + L[0].l.game.home) + '.' : ''}</p>
         ${L.map((x, j) => `<div class="ll"><span>${sideM(x.l, x.s) != null ? gbadge(sideP(x.l, x.s) - sideM(x.l, x.s), 'Grade: our sims vs the market') : ''}${esc(sideLbl(x.l, x.s))}<br><span class="meta">${esc(x.l.game.away)} @ ${esc(x.l.game.home)} · ${esc(fmtTime(x.l.game.date))} · ${pct(sideP(x.l, x.s))}${L.theme === 'value' && sideM(x.l, x.s) != null ? ' · market ' + pct(sideM(x.l, x.s)) : ''}</span></span><button class="lx" type="button" data-lc="${i}" data-lj="${j}" aria-label="Remove ${esc(sideLbl(x.l, x.s))}">×</button></div>`).join('')}
-        ${L.theme === 'moon' || L.theme === 'steady' ? `<p style="margin:8px 0 0;font-weight:700">$10 pays about $${(10 / Math.max(mk, 1e-4) - 10).toFixed(0)} at market prices · ${esc(amer(mk))}</p>` : ''}<p class="meta" style="margin:8px 0">Fair odds ${esc(amer(jp))}. Market prices put it at ${pct(mk)} (${esc(amer(mk))}); a book will usually pay a bit less.</p>
+        ${L.theme === 'moon' || L.theme === 'steady' ? `<p style="margin:8px 0 0;font-weight:700">$10 pays about $${(10 / Math.max(mk, 1e-4) - 10).toFixed(0)} at market prices · ${esc(amer(mk))}</p><p class="meta" style="margin:2px 0 0">Your book's payout will differ.</p>` : ''}<p class="meta" style="margin:8px 0">Fair odds ${esc(amer(jp))}. Market prices put it at ${pct(mk)} (${esc(amer(mk))}); a book will usually pay a bit less.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" type="button" data-lnew="${i}">↻ New one</button><button class="btn ghost" type="button" data-lay="${i}">Open in builder</button><button class="btn ghost" type="button" data-limg="${i}">Save image</button><button class="btn ghost" type="button" data-ltxt="${i}">Copy post text</button></div></div>`; }).join('')}</div>`;
 }
 $('layups').addEventListener('click', e => {
@@ -1645,7 +1665,7 @@ async function buildParlay() {
   else { games.forEach(g => g.legs.forEach(l => ['a', 'b'].forEach(s => { const p = sideP(l, s), m = sideM(l, s); if (m == null || new Date(g.date) <= new Date()) return;
     const gap = p - m; if (gap <= .12 && p <= .85 && p >= .4 && gap >= .02) C.push({l, s, v: gap}); })));
     C.sort((a, b) => b.v - a.v); C = C.slice(0, 50); }
-  if (C.length < bLegs) { $('b-note').textContent = bStyle === 'safe' ? 'Not enough likely legs in this scope. Try "Any game" or fewer legs.' : 'Not enough legs beat the market in this scope. Try "Any game" or fewer legs.'; return; }
+  if (C.length < bLegs) { $('b-note').textContent = bStyle === 'safe' ? 'Not enough likely legs in this scope. Try "Any game" or fewer legs.' : 'Not enough legs rate above the market in this scope. Try "Any game" or fewer legs.'; return; }
   if (bStyle === 'safe') { slip = bestCombo(C, bLegs, joint) || []; slipOdds = ''; const jp = joint(slip);
     $('b-note').textContent = slip.length ? `Hits ${pct(jp, 1)} of the time in our sims (fair odds ${amer(jp)}). Check your book's odds above before playing.` : 'No combination found.'; renderParlay(); return; }
   let beam = [[]];
@@ -1964,7 +1984,7 @@ function kitMockCard(A, M) {
       `<text x="${x + 214}" y="${yy + 80}" font-size="22" fill="${KC.quiet}">${kx(`${m.pos} · ${m.school}`)}</text>` +
       `<text class="o" x="${x + w - 36}" y="${yy + 58}" text-anchor="end" font-size="34" font-weight="800" fill="${KC.accent}">${kx(m.pos)}</text>`; });
   const fy = y0 + h + 36;
-  s += `<rect x="${x}" y="${fy}" width="${w}" height="104" rx="22" fill="${KC.ink}"/><text x="${x + 32}" y="${fy + 44}" font-size="24" fill="#fff">Prospects: ESPN's top-50 board. Picks weigh each team's needs.</text><text x="${x + 32}" y="${fy + 78}" font-size="24" fill="#fff">Full first round, updated daily: pinkdragonai.co/#draft</text>`;
+  s += `<rect x="${x}" y="${fy}" width="${w}" height="104" rx="22" fill="${KC.ink}"/><text x="${x + 32}" y="${fy + 44}" font-size="24" fill="#fff">Prospects from a public top-50 board. Picks weigh each team's needs.</text><text x="${x + 32}" y="${fy + 78}" font-size="24" fill="#fff">Full first round, updated daily: pinkdragonai.co/#draft</text>`;
   return kitFrame(A, W, H, 'nfl', g0, s);
 }
 function drPost(sp, R, mock) {
@@ -1987,8 +2007,8 @@ async function renderDraft() {
   show.forEach((r, i) => { const tm = (D.sports[sport].teams || {})[r.team] || {}; o += `<tr><td>${i + 1}</td><td style="text-align:left"><b>${esc(r.team)}</b> <span class="meta">${esc(tm.nick || tm.short || '')}</span></td><td><b style="color:var(--away)">${pct(r.p1)}</b></td><td>${pct(r[tk])}</td><td>${pct(r.top10)}</td><td>${esc(r.rec)}</td><td>${r.proj.toFixed(sport === 'nhl' ? 0 : 1)}</td><td>${r.low === r.high ? r.low : r.low + '–' + r.high}</td></tr>`; });
   o += `</tbody></table></div></div>${R.length > show.length || drAll ? `<button class="btn ghost" type="button" id="dr-all" style="margin-top:10px">${drAll ? 'Show fewer' : `Show all ${R.length} teams`}</button>` : ''}`;
   if (sport === 'nfl' && (X.mock || []).length) {
-    o += `<h2 style="margin-top:28px">NFL mock draft, round 1</h2><p class="note">In the projected order above. Players come from ESPN's public top-${X.board_n || 50} prospect board; each pick weighs the team's needs from our offense and defense ratings and this season's QB play.</p><div class="mock">` +
-      X.mock.map(m => `<div class="mk"><span class="mkp">${m.pick}</span><span class="mkt">${esc(m.team)}</span><span><b>${esc(m.name)}</b> <span class="meta">${esc(m.pos)} · ${esc(m.school)} · board #${m.rank}</span><br><span class="meta">${esc(m.why)}</span></span></div>`).join('') + `</div>`;
+    o += `<h2 style="margin-top:28px">NFL mock draft, round 1</h2><p class="note">In the projected order above. Players come from a public top-${X.board_n || 50} prospect board; each pick weighs the team's needs from our offense and defense ratings and this season's QB play.</p><div class="mock">` +
+      X.mock.map(m => `<div class="mk"><span class="mkp">${m.pick}</span><span class="mkt">${esc(m.team)}</span><span><b>${esc(m.name)}</b> <span class="meta">${esc(m.pos)} · ${esc(m.school)}</span><br><span class="meta">${esc(m.why)}</span></span></div>`).join('') + `</div>`;
   } else if (sport !== 'nfl') o += `<p class="note" style="margin-top:20px">Player picks for the ${SNAME[sport]} mock come once a public prospect board is out for the ${SHORTN[sport]} draft. Until then, this is the order and the lottery odds.</p>`;
   o += `<h2 style="margin-top:28px">Share it</h2><div id="dr-kit"></div>`;
   box.innerHTML = o;
@@ -2052,7 +2072,7 @@ function qGameText(k, g, key) {
   return qPost(r, hook, body, kitLink(k, g), HT[k]);
 }
 function qPropsText(k, g, R, key) {
-  const r = qRng(key), hook = qPick(r, [`Props we like in ${g.away}–${g.home}:`, `${g.away} at ${g.home}: player props worth a look.`, `Props off the 10,000-sim board, ${g.away} at ${g.home}:`, `Where the sims beat the prop line, ${g.away}–${g.home}:`]);
+  const r = qRng(key), hook = qPick(r, [`Props our sims rate highest, ${g.away}–${g.home}:`, `${g.away} at ${g.home}: props our sims rate above the price.`, `Props off the 10,000-sim board, ${g.away} at ${g.home}:`, `Where our sims sit above the prop price, ${g.away}–${g.home}:`]);
   return qPost(r, hook, R.slice(0, 3).map(x => `${x.P.name} ${x.side} ${x.strike} ${LBL[x.st]}: ${pct(x.p)} (${x.hits}/${x.n} last ${x.n})`), kitLink(k, g), HT[k]);
 }
 function qFantasyText(k, g, R, key) {
@@ -2066,9 +2086,9 @@ function qPropText(k, g, p, P, key) {
 }
 function qSlipText(k, L, t, key) {
   const r = qRng(key), S = SHORTN[k], jp = joint(L), mk = mktJoint(L), pay = (10 / Math.max(mk, 1e-4) - 10).toFixed(0);
-  const hook = t === 'moon' ? qPick(r, [`${S} moonshot: ${L.length} legs, about ${amer(mk)}.`, `Swinging big tonight. ${L.length}-leg ${S} moonshot.`, `$10 to win about $${pay}. Tonight's ${S} moonshot:`, `Long shot, massive payout. ${S} ${L.length}-leg:`])
+  const hook = t === 'moon' ? qPick(r, [`${S} moonshot: ${L.length} legs, about ${amer(mk)}.`, `Swinging big tonight. ${L.length}-leg ${S} moonshot.`, `$10 to win about $${pay} at market prices. Tonight's ${S} moonshot:`, `Long shot, massive payout. ${S} ${L.length}-leg:`])
     : qPick(r, [`Tonight's conservative ${S} parlay:`, `Playing it safe: our most likely ${S} legs.`, `${S} parlay built to cash, not to brag:`, `Low risk, about even money. Tonight's ${S} ${L.length}-leg:`]);
-  const sum = t === 'moon' ? `Hits in ${pct(jp, 1)} of our sims. Books price it near ${amer(mk)}.` : `All ${L.length} hit in ${pct(jp)} of our sims. Books: about ${amer(mk)}.`;
+  const sum = t === 'moon' ? `Hits in ${pct(jp, 1)} of our sims. Market prices put it near ${amer(mk)}; your book will differ.` : `All ${L.length} hit in ${pct(jp)} of our sims. Market price about ${amer(mk)}; your book will differ.`;
   return qPost(r, `${hook}\n${sum}`, L.map(c => `• ${sideLbl(c.l, c.s)}`), `https://${kitHost()}/#parlay`, HT[k]);
 }
 function qUpsetText(k, U, key) {
@@ -2119,7 +2139,7 @@ async function renderQueue() {
     for (const k of live.filter(k => !D.sports[k].no_props)) await withSport(k, async () => { LG = dayGames((await pz(k)).games);
       ['steady', 'moon'].forEach((t, i) => { const L = buildFixed(t); if (!L) return; const T2 = TH(t), first = Math.min(...L.map(c => Date.parse(c.l.game.date))), mk = mktJoint(L);
         add(k === 'nhl' ? 8 : 6, at(i ? 16 : 13, pro(k) * 20), {label: `Parlay: ${SHORTN[k]} ${T2.n}`, kind: t === 'moon' ? 'moonshot-parlay' : 'conservative-parlay', slug: k, w: 1080, h: 1350,
-          make: () => kitSlipCard(A, k, L, `${L.length}-leg`, t === 'moon' ? 'Moonshot' : 'Conservative', t === 'moon' ? `Long shot. $10 pays about $${(10 / Math.max(mk, 1e-4) - 10).toFixed(0)}.` : 'Our most likely legs tonight.', ''), text: qSlipText(k, L, t, K(`pz-${k}-${t}`)), key: `pz-${k}-${t}`}, first - 15 * 6e4); }); });
+          make: () => kitSlipCard(A, k, L, `${L.length}-leg`, t === 'moon' ? 'Moonshot' : 'Conservative', t === 'moon' ? `Long shot. About $${(10 / Math.max(mk, 1e-4) - 10).toFixed(0)} on $10 at market prices; books differ.` : 'Our most likely legs tonight.', ''), text: qSlipText(k, L, t, K(`pz-${k}-${t}`)), key: `pz-${k}-${t}`}, first - 15 * 6e4); }); });
     // 5. upset watch per sport (a group card)
     for (const [j, k] of live.entries()) { const U = upsetGames(k).filter(u => k !== 'ncaab' || bigCbb(u.g)); if (U.length < 2) continue; const first = Math.min(...U.map(u => Date.parse(u.g.date)));
       add(5, Math.min(at(15, 30 + j * 15), first - 45 * 6e4), {label: `Upset watch: ${SHORTN[k]}`, kind: 'upset', slug: k, w: 1080, h: 1350, make: () => kitUpsetCard(A, k, U), text: qUpsetText(k, U, K('up-' + k)), key: `upset-${k}`}, first - 10 * 6e4); }
@@ -2470,7 +2490,7 @@ const roC = new ResizeObserver(drawCal); roC.observe($('cal'));
 function renderRecord() {
   const S = D.sports[sport], T = S.track;
   $('tr-h').textContent = `${SNAME[sport].replace(/^./, c => c.toUpperCase())} track record, this season`;
-  $('tr-n').textContent = `${T.games} games${S.no_props ? ' the sportsbooks priced' : ''}, each picked before it started${S.no_props ? '' : ' with the lineup-aware model'}. ${T.model_brier < T.mkt_brier ? 'The model beat the sportsbook on win probability.' : 'The sportsbook is still more accurate on game winners; we say so on every card.'}`;
+  $('tr-n').textContent = `Past results don't predict future results. ${T.games} games${S.no_props ? ' the sportsbooks priced' : ''}, each picked before it started${S.no_props ? '' : ' with the lineup-aware model'}. ${T.model_brier < T.mkt_brier ? 'The model beat the sportsbook on win probability.' : 'The sportsbook is still more accurate on game winners; we say so on every card.'}`;
   const ats = T.ats_result, ou = T.ou_result, ml = T.ml_bets;
   const tiles = [[pct(T.model_acc), 'model picked the winner', ''], [pct(T.mkt_acc), 'sportsbook favorite won', '']];
   if (sport !== 'nhl') tiles.push([`${ats.w}–${ats.l}${ats.p ? '–' + ats.p : ''}`, `against the spread (${pct(ats.pct)})`, ats.pct < .524 ? 'bad' : '']);
@@ -2596,7 +2616,7 @@ const siteBase = () => { let s = ''; try { s = localStorage.getItem('pd-site') |
 const gameLink = (sp, g) => siteBase() ? siteBase() + '#' + gslug(sp, g) : '';
 function route() { const h = location.hash.slice(1);
   const m = /^(nfl|nba|nhl|ncaab|ncaaf)-(.+)$/.exec(h);
-  if (m && D && D.sports[m[1]]) { sport = m[1]; view = 'games'; sel = D.sports[sport].games.find(g => gslug(sport, g) === h) || null; render(); window.scrollTo(0, 0); return; } if (['today', 'welcome', 'terms', 'games', 'props', 'parlay', 'fantasy', 'players', 'ask', 'share', 'record', 'more', 'queue', 'mine', 'draft'].includes(h)) view = h; else if (D && D.sports[h]) sport = h; render(); }
+  if (m && D && D.sports[m[1]]) { sport = m[1]; view = 'games'; sel = D.sports[sport].games.find(g => gslug(sport, g) === h) || null; render(); window.scrollTo(0, 0); return; } if (['today', 'welcome', 'terms', 'privacy', 'games', 'props', 'parlay', 'fantasy', 'players', 'ask', 'share', 'record', 'more', 'queue', 'mine', 'draft'].includes(h)) view = h; else if (D && D.sports[h]) sport = h; render(); }
 document.querySelector('.pills').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; sport = b.dataset.s; sportPicked = true; sel = pickSel = plSel = plStat = pzGame = null; slip = []; fCmp = []; fFmt = fDay = null; fPos = 'All'; try { localStorage.setItem('sb-sport', sport); } catch (x) {} render(); });
 addEventListener('hashchange', route);
 $('siteurl-go').addEventListener('click', () => { let v = $('siteurl').value.trim(); if (v && !/^https?:\/\//.test(v)) v = 'https://' + v; try { localStorage.setItem('pd-site', v); } catch (x) {} renderShare(); $('siteurl-go').textContent = 'Saved'; });
@@ -2667,6 +2687,9 @@ pickBase().then(b => { DBASE = b; return Promise.all([fetch(DBASE + 'data.json',
   let saved = null; try { saved = localStorage.getItem('sb-sport'); } catch (x) {}
   if (D.sports[saved]) sport = saved;
   $('stamp').textContent = `Updated ${new Date(D.generated).toLocaleString('en-US', {timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})} ET. Scores, injuries and DraftKings lines from ESPN's public feeds; prop prices from Kalshi's public data.`;
+  { const age = (Date.now() - Date.parse(D.generated)) / 36e5; let b = $('stale');
+    if (age > 12) { if (!b) { b = document.createElement('div'); b.id = 'stale'; b.setAttribute('role', 'status'); b.style.cssText = 'background:#22101a;color:#fff;padding:10px 16px;text-align:center;font:600 14px Inter,sans-serif'; document.body.prepend(b); }
+      b.textContent = `Heads up: these numbers were last updated ${Math.round(age)} hours ago. Injuries and lines may have changed since.`; } else if (b) b.remove(); }
   route();
 }).catch(() => { $('sub').textContent = 'The game data did not load. Try reloading the page.'; });
 function hook() {
