@@ -17,7 +17,8 @@ addEventListener('hashchange',pv);addEventListener('load',pv);})();
 <script>if(!(window.claude&&window.claude.use))document.documentElement.classList.add("web")</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pink Dragon Sports</title>
+<title>Pink Dragon Sports · Sports predictions you can audit</title>
+<meta name="description" content="Free sports predictions for the NFL, NBA, NHL and college games, published before every game, graded after and never deleted. Three numbers on every game, each with a public record.">
 <link rel="artifact-thumbnail" href="thumb.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ee1173">
@@ -142,6 +143,12 @@ input[type=search],input[type=text]{font-size:16px;min-height:46px;width:100%;pa
 .wh{font-size:clamp(34px,5vw,52px);line-height:1.02}.wh span{color:var(--or)}
 .wl{font-size:18px;max-width:58ch;margin:14px 0 18px}
 .ctas{display:flex;flex-wrap:wrap;gap:10px}.ctas .btn{display:inline-flex;align-items:center;text-decoration:none}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px}.three>div{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}.three .tn{font:700 13px Inter,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--quiet,#6e5a66)}.three b{font:800 22px Outfit,sans-serif}.three .tr{font-size:12px;color:var(--ink);margin-top:4px}
+@media(max-width:560px){.three{grid-template-columns:1fr}.three>div{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 10px}.three .meta,.three .tr{flex-basis:100%;margin:0}}
+.audit{background:var(--sky2);border-radius:18px;padding:18px 20px;margin:0 0 18px}.audit .ah{margin:0 0 6px;font:800 clamp(26px,4vw,40px)/1.05 Outfit,sans-serif;letter-spacing:-.5px}.audit .al{margin:0 0 12px;max-width:62ch}
+.aproof{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.aproof div{background:var(--card);border-radius:12px;padding:12px}.aproof b{display:block;font:800 clamp(24px,3vw,32px)/1.05 Outfit,sans-serif;color:var(--or)}.aproof span{font-size:13px}
+@media(max-width:560px){.aproof{grid-template-columns:1fr}}
+table.perf td,table.perf th{vertical-align:top}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .proof{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:var(--sky2);border-radius:16px;padding:18px}
 .proof div{background:var(--card);border-radius:12px;padding:14px}.proof b{display:block;font:700 clamp(26px,3.4vw,34px)/1.05 Outfit,sans-serif;color:var(--or)}.proof span{font-size:13px;color:var(--soft)}
 .feat3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(20em,100%),1fr));gap:12px;margin-top:12px}
@@ -261,8 +268,8 @@ html.web .needs-claude{display:none!important}
   <div class="wrap">
     <div class="wel">
       <div>
-        <h2 class="wh">Every game, 10,000 times. <span>With receipts.</span></h2>
-        <p class="wl">Pink Dragon Sports simulates every NFL, NBA, NHL and college game 10,000 times, prices every player prop against live markets, and posts its record: wins, losses, and where the sportsbooks still beat us.</p>
+        <h2 class="wh">Sports predictions you can audit. <span>Nothing hidden.</span></h2>
+        <p class="wl">Pink Dragon Sports publishes a prediction for every NFL, NBA, NHL and college game before it starts, grades it after, and never deletes one. Every game shows three numbers, the sportsbook's, our own model's and ours, and each keeps a public record, including where the sportsbooks still beat us.</p>
         <div class="ctas"><a class="btn" href="#games">See today's sims</a><a class="btn ghost" href="#props">Today's best props</a><a class="btn ghost" href="#parlay">Grade my slip</a></div>
       </div>
       <div class="proof" id="proof"></div>
@@ -337,6 +344,7 @@ html.web .needs-claude{display:none!important}
 
 <section class="view band" id="v-today">
   <div class="wrap">
+    <div class="audit" id="audit"></div>
     <h2 id="thead" style="margin:0 0 4px"></h2>
     <p class="note" id="tnote" style="margin:0 0 12px"></p>
     <div class="tchips" id="tchips" role="group" aria-label="Filter by sport"></div>
@@ -541,13 +549,14 @@ html.web .needs-claude{display:none!important}
 <section class="view band" id="v-record">
   <div class="wrap">
     <div class="sbar" data-sbar role="group" aria-label="Sport"></div>
+    <div class="panel" id="perf" style="margin-bottom:18px"></div>
     <div class="two">
       <div>
         <h2 id="tr-h">Track record</h2>
         <p class="note" id="tr-n"></p>
         <div class="stats" id="stats"></div>
         <h3 style="margin-top:16px">Are game probabilities honest?</h3>
-        <p class="note">Each dot is a group of games. On the diagonal means a 70% call won about 70% of the time.</p>
+        <p class="note">Each dot is a group of games. On the diagonal means a 70% call won about 70% of the time. Three colors: the sportsbook, our own model and Pink Dragon, on the same games.</p>
         <div class="fig calfig"><svg id="cal" role="img" aria-label="Game calibration chart"></svg></div>
       </div>
       <div>
@@ -737,7 +746,8 @@ function side() {
     <div class="big"><div><b>${esc(fav)} ${pct(Math.max(g.p_home, pa))}</b><span>chance to win</span></div><div><b>${ps(g.proj_away, sport)}–${ps(g.proj_home, sport)}</b><span>${sport === 'nhl' ? 'average goals' : 'predicted score'}, ${esc(g.away)}–${esc(g.home)}</span></div></div>
     <div class="split" aria-hidden="true"><i style="width:${pa * 100}%;background:var(--away)"></i><i style="width:${g.p_home * 100}%;background:var(--home)"></i></div>
     <div class="meta" style="display:flex;justify-content:space-between"><span>${esc(g.away)} ${pct(pa)}</span><span>${esc(g.home)} ${pct(g.p_home)}</span></div>
-    ${lineBit}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost" type="button" id="glink" style="min-height:40px;font-size:14px">Copy link to this game</button>${[g.away, g.home].map(t => `<button class="btn ghost" type="button" data-ft="${esc(t)}" style="min-height:40px;font-size:14px">${isTeamFol(sport, t) ? '★ Following' : '☆ Follow'} ${esc(t)}</button>`).join('')}</div>`;
+    <div id="three">${threeBit(g)}</div>${lineBit}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost" type="button" id="glink" style="min-height:40px;font-size:14px">Copy link to this game</button>${[g.away, g.home].map(t => `<button class="btn ghost" type="button" data-ft="${esc(t)}" style="min-height:40px;font-size:14px">${isTeamFol(sport, t) ? '★ Following' : '☆ Follow'} ${esc(t)}</button>`).join('')}</div>`;
+  if (LSUM === null) ledgerSum().then(() => { if ($('three') && sel === g) $('three').innerHTML = threeBit(g); });
   $('side').querySelectorAll('[data-ft]').forEach(b => b.onclick = () => { toggleTeam(sport, b.dataset.ft); side(); });
   $('glink').onclick = async () => { const L = gameLink(sport, g) || location.href.split('#')[0] + '#' + gslug(sport, g);
     try { await navigator.clipboard.writeText(L); $('glink').textContent = 'Link copied'; } catch (x) { $('glink').textContent = L; } };
@@ -1256,7 +1266,7 @@ const tRow = (sp, g) => { const fav = g.p_home >= .5 ? g.home : g.away, p = Math
     <span class="tn"><span class="tsg">${SHORTN[sp]}</span>${isTeamFol(sp, g.home) || isTeamFol(sp, g.away) ? '★ ' : ''}${g.away_rank ? '<small>#' + esc(g.away_rank) + '</small> ' : ''}${esc(g.away)} <small>at</small> ${g.home_rank ? '<small>#' + esc(g.home_rank) + '</small> ' : ''}${esc(g.home)}<br><small>${esc(g.anchored ? (lineTxt(g) || mlTxt(g) || 'Line set') + (g.total != null ? ' · o/u ' + g.total : '') : 'No line yet')}</small></span>
     <span class="tq"><b>${esc(fav)} ${pct(p)}</b>${ps(g.proj_away, sp)}–${ps(g.proj_home, sp)}</span></button>`; };
 let tFilter = 'all', tAllCbb = false;
-function renderToday() { setTimeout(liveToday, 50);
+function renderToday() { setTimeout(liveToday, 50); renderAudit();
   const t = etDay(new Date()), now = new Date();
   const per = TORDER.filter(sp => D.sports[sp]).map(sp => ({sp, games: (D.sports[sp].games || []).filter(g => etDay(g.date) === t)})).filter(b => b.games.length);
   const total = per.reduce((a, b) => a + b.games.length, 0), R = D.picks_record || {};
@@ -2476,16 +2486,69 @@ function renderShare() {
   $('vids').innerHTML = show.map(v => `<div class="panel" style="margin-top:12px"><h3 style="margin-bottom:10px">${esc(v.title)}</h3><video controls playsinline preload="metadata" src="${esc(v.file)}"></video><p class="note">${esc(v.note || '')}</p>${capBox(v)}</div>`).join('') || '<p class="note">No replay today for this sport.</p>';
 }
 
+/* ---------- auditable: three numbers on every game, the live ledger, the Performance Center ---------- */
+let LSUM = null;
+async function ledgerSum() { if (LSUM === null) LSUM = await fetch(DBASE + 'ledger/summary.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : false).catch(() => false); return LSUM; }
+const TV = [['market', 'Sportsbook', 'The betting line as a win chance.', '#8a7a84'],
+  ['independent', 'Our model', 'Our own ratings only. Never sees the line.', '#1f6fb2'],
+  ['blended', 'Pink Dragon', 'What we publish: sims started from the line, adjusted by our model.', '#ee1173']];
+const btKey = k => k === 'blended' ? 'blend' : k;
+function seasonRec(sp, k) { const T = ((D.sports[sp] || {}).track || {}).three, b = T && T[btKey(k)]; return b && b.n ? b : null; }
+function liveRec(sp, k) { const s = LSUM && LSUM.sports && LSUM.sports[sp], b = s && s[k]; return b && b.n ? b : null; }
+function threeBit(g) {
+  const V = {market: g.mkt_p_home, independent: g.model_p_home, blended: g.p_home};
+  if (V.market == null && V.independent == null) return '';
+  const home = g.p_home >= .5, team = home ? g.home : g.away, f = v => v == null ? null : home ? v : 1 - v;
+  return `<div class="three" aria-label="Three ways to call this game">${TV.map(([k, n, d, c]) => { const v = f(V[k]), s = seasonRec(sport, k), l = liveRec(sport, k);
+    return `<div style="border-top:4px solid ${c}"><span class="tn">${esc(n)}</span><b>${v == null ? '—' : esc(team) + ' ' + pct(v)}</b>
+      <span class="meta">${esc(d)}</span><span class="tr">${s ? `This season: ${pct(s.acc)} of winners, ${s.n} games${k === 'blended' ? ' (backtest of a 50/50 mix)' : ''}` : ''}${l ? `<br>Live since ${esc(new Date(LSUM.since).toLocaleDateString('en-US', {month: 'short', day: 'numeric', timeZone: TZ}))}: ${pct(l.acc)} of ${l.n}` : ''}</span></div>`; }).join('')}</div>
+    <p class="meta" style="margin:6px 0 0">All three are logged before the game in the <a href="#record">public ledger</a> and graded after. <a href="#record">How each has done</a></p>`;
+}
+function seasonTotals() {
+  const S = Object.values(D.sports).filter(x => x.track && x.track.three), M = k => S.reduce((a, x) => a + x.track.three[k].acc * x.track.three[k].n, 0) / Math.max(S.reduce((a, x) => a + x.track.three[k].n, 0), 1);
+  return {n: S.reduce((a, x) => a + x.track.three.market.n, 0), mkt: M('market'), ind: M('independent')};
+}
+async function renderAudit() {
+  const box = $('audit'); if (!box || !D) return; await ledgerSum();
+  const t = seasonTotals(), R = D.picks_record || {}, L = LSUM || {};
+  box.innerHTML = `<h2 class="ah">Sports predictions you can audit.</h2>
+    <p class="al">Every game and player prop is published before it starts, graded after, and never deleted. Each game shows three numbers, the sportsbook's, our model's and ours, and each one keeps its own public record.</p>
+    <div class="aproof">
+      <div><b>${L.predictions ? L.predictions.toLocaleString() : '—'}</b><span>predictions in the ledger since ${L.since ? esc(new Date(L.since).toLocaleDateString('en-US', {month: 'short', day: 'numeric', timeZone: TZ})) : 'Dec 5'}, none edited</span></div>
+      <div><b>${t.n ? pct(t.ind) : '—'}</b><span>winners our own model picked this season, ${t.n.toLocaleString()} games (sportsbook favorites: ${pct(t.mkt)})</span></div>
+      <div><b>${R.n ? R.w + '–' + (R.n - R.w) : '—'}</b><span>flagged props, every one graded, losses included</span></div>
+    </div>
+    <div class="ctas" style="margin-top:12px"><a class="btn" href="#record">See the proof</a><a class="btn ghost" href="#games">Today's games</a></div>`;
+}
+async function renderPerf() {
+  const box = $('perf'); if (!box || !D) return; await ledgerSum();
+  const sp = sport, S = D.sports[sp], three = (S.track || {}).three, live = LSUM && LSUM.sports && LSUM.sports[sp];
+  const row = ([k, n, d, c]) => { const s = seasonRec(sp, k), l = liveRec(sp, k);
+    return `<tr><td style="text-align:left"><span class="dot" style="background:${c}"></span><b>${esc(n)}</b><div class="meta">${esc(d)}</div></td><td>${s ? pct(s.acc) : '—'}</td><td>${s ? s.brier.toFixed(3) : '—'}</td><td>${l ? `${pct(l.acc)} <span class="meta">of ${l.n}</span>` : '<span class="meta">building</span>'}</td><td>${l ? l.brier.toFixed(3) : '—'}</td></tr>`; };
+  const lp = live && live.props;
+  box.innerHTML = `<h2 style="margin-top:0">Performance Center</h2>
+    <p class="note">Three ways to call every ${esc(SNAME[sp])} game, scored the same way on the same games. Winners picked is the share where the favorite won. The accuracy score (Brier) rewards confident calls that come true; lower is better. Past results don't predict future ones.</p>
+    ${three ? `<div class="scroll"><table class="perf"><thead><tr><th style="text-align:left">Who makes the call</th><th>Winners picked<br><span class="meta">this season</span></th><th>Accuracy score<br><span class="meta">this season</span></th><th>Winners picked<br><span class="meta">live ledger</span></th><th>Accuracy score<br><span class="meta">live ledger</span></th></tr></thead><tbody>${TV.map(row).join('')}</tbody></table></div>
+    <p class="meta" style="margin:6px 0 0">This season: ${three.market.n.toLocaleString()} games, each predicted using only games before it (a walk-forward backtest; "Pink Dragon" there is a 50/50 mix of the line and our model). Live ledger: the exact numbers published before each game since ${LSUM && LSUM.since ? esc(new Date(LSUM.since).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric', timeZone: TZ})) : 'Dec 5, 2026'}, never mixed with the backtest.</p>` : '<p class="note">College games: three-way records arrive as the ledger grows.</p>'}
+    ${lp && lp.n ? `<p class="note" style="margin-top:10px"><b>Flagged props, live:</b> ${lp.hits} of ${lp.n} hit (${pct(lp.hits / lp.n)}); our sims averaged ${pct(lp.avg_p)} on them.</p>` : ''}
+    <details style="margin-top:10px"><summary><b>Check it yourself</b></summary><p class="note" style="margin:8px 0 0">The ledger is public and append-only: <a href="${DBASE}ledger/${new Date().toISOString().slice(0, 7)}.jsonl" target="_blank" rel="noopener">this month's predictions and results</a> (one line per prediction), <a href="${DBASE}ledger/fingerprints.txt" target="_blank" rel="noopener">a fingerprint of every update</a>, and an independent <a href="https://opentimestamps.org" target="_blank" rel="noopener">OpenTimestamps</a> proof for each one in ledger/stamps. If any old line were changed, its fingerprint would stop matching. ${LSUM && LSUM.rows ? LSUM.rows.toLocaleString() + ' lines so far.' : ''}</p></details>`;
+}
 /* ---------- record ---------- */
 function drawCal() {
-  const s = $('cal'); if (!D) return; const C = D.sports[sport].track.calibration;
-  const W = s.clientWidth, H = s.clientHeight, m = {l: 44, r: 14, t: 10, b: 36}; if (W < 50 || H < 80) return;
+  const s = $('cal'); if (!D) return; const T = D.sports[sport].track, three = T.three;
+  const W = s.clientWidth, H = s.clientHeight, m = {l: 44, r: 14, t: three ? 30 : 10, b: 36}; if (W < 50 || H < 80) return;
   const X = v => m.l + (v - .5) / .5 * (W - m.l - m.r), Y = v => H - m.b - (v - .3) / .7 * (H - m.t - m.b);
   let o = `<line x1="${X(.5)}" y1="${Y(.5)}" x2="${X(1)}" y2="${Y(1)}" stroke="var(--rule)" stroke-width="2"/>`;
   [.5, .6, .7, .8, .9, 1].forEach(v => { o += `<text x="${X(v)}" y="${H - m.b + 18}" text-anchor="middle">${v * 100}%</text>`; });
   [.4, .6, .8, 1].forEach(v => { o += `<text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${v * 100}%</text><line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)" stroke-width=".5"/>`; });
-  o += `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle">Model's confidence</text><text x="${m.l + 6}" y="${m.t + 12}">How often it happened</text>`;
-  C.forEach(c => { o += `<circle cx="${X(c.pred)}" cy="${Y(Math.max(c.actual, .3))}" r="${4 + Math.sqrt(c.n) * 1.2}" fill="var(--or)" fill-opacity=".85"><title>${esc(c.bucket)}: ${c.n} games, won ${pct(c.actual)}</title></circle>`; });
+  o += `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle">How sure the call was</text>`;
+  if (three) {
+    const S = [['market', 'Sportsbook', '#8a7a84', -6], ['independent', 'Our model', '#1f6fb2', 0], ['blend', 'Pink Dragon', '#ee1173', 6]];
+    S.forEach(([k, n, c, dx], i) => { const C = (three[k] || {}).cal || [];
+      o += `<polyline fill="none" stroke="${c}" stroke-width="2" stroke-opacity=".6" points="${C.map(x => `${X(x.pred) + dx},${Y(Math.max(x.actual, .3))}`).join(' ')}"/>`;
+      C.forEach(x => { o += `<circle cx="${X(x.pred) + dx}" cy="${Y(Math.max(x.actual, .3))}" r="${3 + Math.sqrt(x.n) * .7}" fill="${c}" fill-opacity=".9"><title>${esc(n)}, ${Math.round(x.lo * 100)}–${Math.round(x.hi * 100)}% calls: ${x.n} games, favorite won ${pct(x.actual)}</title></circle>`; });
+      o += `<circle cx="${m.l + 8 + i * 118}" cy="12" r="5" fill="${c}"/><text x="${m.l + 18 + i * 118}" y="16">${esc(n)}</text>`; });
+  } else (T.calibration || []).forEach(c => { o += `<circle cx="${X(c.pred)}" cy="${Y(Math.max(c.actual, .3))}" r="${4 + Math.sqrt(c.n) * 1.2}" fill="var(--or)" fill-opacity=".85"><title>${esc(c.bucket)}: ${c.n} games, won ${pct(c.actual)}</title></circle>`; });
   s.innerHTML = o;
 }
 const roC = new ResizeObserver(drawCal); roC.observe($('cal'));
@@ -2596,7 +2659,7 @@ async function render() {
   $('sub').textContent = `${G.length} ${SNAME[sport]} games, each played out ${D.n_sims.toLocaleString()} times${S.no_props ? '' : ' · ' + S.n_picks + (S.n_picks === 1 ? ' prop' : ' props') + ' flagged'}.`;
   document.querySelector('.pills').style.display = ['today', 'props', 'parlay', 'fantasy', 'record', 'draft'].includes(view) ? 'none' : '';
   if (['props', 'parlay', 'fantasy', 'record'].includes(view)) drawSbar();
-  if (view === 'today') { renderToday(); $('sub').textContent = 'Today across every sport: every game played out 10,000 times.'; }
+  if (view === 'today') { renderToday(); $('sub').textContent = 'Sports predictions you can audit.'; }
   if (view === 'games') { if (!sel || !G.includes(sel)) sel = G.find(g => upNow(g) && new Date(g.date) > new Date()) || G.find(upNow) || G[0] || null; side(); drawHist(); slate(); }
   $('prmode').hidden = !!S.no_props; if (S.no_props) { $('trade').hidden = true; $('waiver').hidden = true; } if (S.no_props && view === 'props') { $('hits').hidden = true; $('prpicks').hidden = false; }
   if (S.no_props && ['props', 'players', 'fantasy'].includes(view)) { noProps({props: 'plist', players: 'plnames', fantasy: 'frank'}[view]); $({props: 'pdetail', players: 'pl', fantasy: 'fcmp'}[view]).innerHTML = ''; return; }
@@ -2611,7 +2674,7 @@ async function render() {
   if (view === 'queue') renderQueue();
   if (view === 'draft') await renderDraft();
   if (view === 'mine') renderMine();
-  if (view === 'record') renderRecord();
+  if (view === 'record') { renderRecord(); renderPerf(); }
 }
 const bookName = g => ({draftkings: 'DraftKings', fanduel: 'FanDuel', betmgm: 'BetMGM', caesars: 'Caesars'})[String(g.line_src || '').split(':')[1]] || 'DraftKings';
 const gslug = (sp, g) => `${sp}-${g.away}-${g.home}`.toLowerCase().replace(/[^a-z0-9-]/g, '');
