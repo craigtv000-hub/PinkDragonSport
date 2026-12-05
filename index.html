@@ -2493,7 +2493,8 @@ const TV = [['market', 'Sportsbook', 'The betting line as a win chance.', '#8a7a
   ['independent', 'Our model', 'Our own ratings only. Never sees the line.', '#1f6fb2'],
   ['blended', 'Pink Dragon', 'What we publish: sims started from the line, adjusted by our model.', '#ee1173']];
 const btKey = k => k === 'blended' ? 'blend' : k;
-function seasonRec(sp, k) { const T = ((D.sports[sp] || {}).track || {}).three, b = T && T[btKey(k)]; return b && b.n ? b : null; }
+function okThree(T) { const t = T && T.three; return t && t.market && t.independent && t.market.n && Math.abs((t.market.brier||0) - (t.independent.brier||0)) > 1e-9 ? t : null; }
+function seasonRec(sp, k) { const T = okThree((D.sports[sp] || {}).track), b = T && T[btKey(k)]; return b && b.n ? b : null; }
 function liveRec(sp, k) { const s = LSUM && LSUM.sports && LSUM.sports[sp], b = s && s[k]; return b && b.n ? b : null; }
 function threeBit(g) {
   const V = {market: g.mkt_p_home, independent: g.model_p_home, blended: g.p_home};
@@ -2505,7 +2506,7 @@ function threeBit(g) {
     <p class="meta" style="margin:6px 0 0">All three are logged before the game in the <a href="#record">public ledger</a> and graded after. <a href="#record">How each has done</a></p>`;
 }
 function seasonTotals() {
-  const S = Object.values(D.sports).filter(x => x.track && x.track.three), M = k => S.reduce((a, x) => a + x.track.three[k].acc * x.track.three[k].n, 0) / Math.max(S.reduce((a, x) => a + x.track.three[k].n, 0), 1);
+  const S = Object.values(D.sports).filter(x => okThree(x.track)), M = k => S.reduce((a, x) => a + x.track.three[k].acc * x.track.three[k].n, 0) / Math.max(S.reduce((a, x) => a + x.track.three[k].n, 0), 1);
   return {n: S.reduce((a, x) => a + x.track.three.market.n, 0), mkt: M('market'), ind: M('independent')};
 }
 async function renderAudit() {
@@ -2522,7 +2523,7 @@ async function renderAudit() {
 }
 async function renderPerf() {
   const box = $('perf'); if (!box || !D) return; await ledgerSum();
-  const sp = sport, S = D.sports[sp], three = (S.track || {}).three, live = LSUM && LSUM.sports && LSUM.sports[sp];
+  const sp = sport, S = D.sports[sp], three = okThree(S.track), live = LSUM && LSUM.sports && LSUM.sports[sp];
   const row = ([k, n, d, c]) => { const s = seasonRec(sp, k), l = liveRec(sp, k);
     return `<tr><td style="text-align:left"><span class="dot" style="background:${c}"></span><b>${esc(n)}</b><div class="meta">${esc(d)}</div></td><td>${s ? pct(s.acc) : '—'}</td><td>${s ? s.brier.toFixed(3) : '—'}</td><td>${l ? `${pct(l.acc)} <span class="meta">of ${l.n}</span>` : '<span class="meta">building</span>'}</td><td>${l ? l.brier.toFixed(3) : '—'}</td></tr>`; };
   const lp = live && live.props;
@@ -2535,7 +2536,7 @@ async function renderPerf() {
 }
 /* ---------- record ---------- */
 function drawCal() {
-  const s = $('cal'); if (!D) return; const T = D.sports[sport].track, three = T.three;
+  const s = $('cal'); if (!D) return; const T = D.sports[sport].track, three = okThree(T);
   const W = s.clientWidth, H = s.clientHeight, m = {l: 44, r: 14, t: three ? 30 : 10, b: 36}; if (W < 50 || H < 80) return;
   const X = v => m.l + (v - .5) / .5 * (W - m.l - m.r), Y = v => H - m.b - (v - .3) / .7 * (H - m.t - m.b);
   let o = `<line x1="${X(.5)}" y1="${Y(.5)}" x2="${X(1)}" y2="${Y(1)}" stroke="var(--rule)" stroke-width="2"/>`;
