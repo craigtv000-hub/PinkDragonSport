@@ -73,7 +73,7 @@ h3{font-size:19px}
 nav{display:flex;gap:2px;margin-top:18px;overflow-x:auto}
 nav a{flex:none;font:600 16px Outfit,sans-serif;color:inherit;text-decoration:none;padding:12px 16px 14px;border-radius:12px 12px 0 0;white-space:nowrap}
 nav a[aria-current=page]{background:var(--bg);color:var(--or)}
-@media(max-width:520px){nav{gap:0}nav a{flex:1 1 auto;text-align:center;padding:12px 4px 14px;font-size:15px}}
+@media(max-width:520px){nav{gap:0;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav a{flex:none;text-align:center;padding:12px 9px 14px;font-size:15px}}
 .more summary{justify-content:center;border:1.5px solid var(--ink);border-radius:10px;margin-top:4px;list-style:none}
 .more summary::-webkit-details-marker{display:none}
 .more summary::after{content:"\00a0\00a0▾"}.more[open] summary::after{content:"\00a0\00a0▴"}
@@ -204,6 +204,7 @@ footer{border-top:1px solid var(--rule)}
 .tp{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--rule);font-size:15px}
 .tp button{border:0;background:none;color:var(--muted);font-size:20px;min-width:44px;min-height:44px;cursor:pointer}
 .lays{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:10px}
+.mock{display:grid;gap:8px;margin-top:12px}.mk{display:grid;grid-template-columns:44px 64px 1fr;gap:10px;align-items:start;border:1px solid var(--rule);border-radius:12px;padding:12px 14px;background:var(--card)}.mkp{font:800 26px Outfit,sans-serif;color:var(--away)}.mkt{font:800 18px Outfit,sans-serif;padding-top:4px}
 .lay{border:1px solid var(--rule);border-radius:14px;background:var(--card);padding:14px 16px}
 .lh{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--rule);padding-bottom:8px;margin-bottom:4px}.lh b{font:700 20px Outfit,sans-serif}
 .ll{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--rule);font-size:15px}
@@ -250,7 +251,7 @@ html.web .needs-claude{display:none!important}
       <div class="srch"><input type="search" id="sq" placeholder="Search a player or team" autocomplete="off" aria-label="Search players and teams"><div id="sres" role="listbox" hidden></div></div>
     </div>
     <nav aria-label="Sections">
-      <a href="#today" data-v="today">Today</a><a href="#games" data-v="games">Games</a><a href="#props" data-v="props">Props</a><a href="#parlay" data-v="parlay">Parlays</a><a href="#fantasy" data-v="fantasy">Fantasy</a><a href="#record" data-v="record">Record</a><a href="#more" data-v="more">More</a>
+      <a href="#today" data-v="today">Today</a><a href="#games" data-v="games">Games</a><a href="#props" data-v="props">Props</a><a href="#parlay" data-v="parlay">Parlays</a><a href="#fantasy" data-v="fantasy">Fantasy</a><a href="#draft" data-v="draft">Draft</a><a href="#record" data-v="record">Record</a><a href="#more" data-v="more">More</a>
     </nav>
   </div>
 </section>
@@ -509,6 +510,14 @@ html.web .needs-claude{display:none!important}
   </div>
 </section>
 
+<section class="view band" id="v-draft">
+  <div class="wrap">
+    <div class="sbar" data-sbar role="group" aria-label="Sport"></div>
+    <h2 id="dr-h">Draft race</h2>
+    <p class="note" id="dr-n"></p>
+    <div id="dr-body"><p class="note">Loading…</p></div>
+  </div>
+</section>
 <section class="view band" id="v-record">
   <div class="wrap">
     <div class="sbar" data-sbar role="group" aria-label="Sport"></div>
@@ -1918,6 +1927,76 @@ $('myslips').addEventListener('click', slipClick); $('mine-slips').addEventListe
 
 /* ---------- post queue (owner only, in the Claude app) ---------- */
 async function withSport(sp, fn) { const prev = sport, prevLG = LG; sport = sp; try { return await fn(); } finally { sport = prev; LG = prevLG; } }
+/* ---------- The Draft Race: draft order from 10,000 season sims, lotteries drawn, plus an NFL first-round mock ---------- */
+let DR = null;
+const DRS = ['nfl', 'nba', 'nhl'];
+async function draftData() { if (!DR) DR = await fetch(`${DBASE}draft.json`, {cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null); return DR; }
+const drTop = sp => sp === 'nba' ? ['top4', 'Top 4'] : ['top3', 'Top 3'];
+const drUnit = sp => sp === 'nhl' ? 'pts' : 'wins';
+const drNote = {nfl: 'Picks 1–18 go to teams that miss the playoffs, worst record first. Ties broken at random.',
+  nba: 'The 14 worst teams go into the lottery. We draw it 10,000 times with the real odds (14% each for the bottom three), so the worst team is not a lock for #1.',
+  nhl: 'The 16 teams out of the playoffs go into the lottery. Two draws, and a winner can jump at most 10 spots, so the worst team picks no lower than 3rd.'};
+function kitDraftCard(A, sp, R) {
+  const W = 1080, x = 56, w = W - 112, n = Math.min(10, R.length), rh = 86, y0 = 330, h = 30 + n * rh, H = Math.max(1350, y0 + h + 200), [tk, tl] = drTop(sp);
+  const g0 = {date: new Date().toISOString(), chip: `Draft race · ${SNAME[sp].toUpperCase()} · ${kday(new Date().toISOString())}`};
+  let s = kitTitle(x, 230, 'Draft', 'race', 96) + `<text x="${x}" y="286" font-size="30" fill="#fff">Who picks first? The rest of the season played out 10,000 times</text>` + kpanel(x, y0, w, h);
+  s += `<text x="${x + w - 40}" y="${y0 - 14}" text-anchor="end" font-size="22" fill="#fff">#1 pick odds</text>`;
+  R.slice(0, n).forEach((r, i) => { const yy = y0 + 15 + i * rh, c = ((D.sports[sp].teams || {})[r.team] || {}).color || KC.pink;
+    s += (i ? `<line x1="${x + 30}" x2="${x + w - 30}" y1="${yy}" y2="${yy}" stroke="${KC.rule}" stroke-width="2"/>` : '') +
+      `<text class="o" x="${x + 34}" y="${yy + 56}" font-size="38" font-weight="800" fill="${KC.quiet}">${i + 1}</text>` +
+      `<rect x="${x + 100}" y="${yy + 22}" width="10" height="44" rx="4" fill="${c}"/>` +
+      `<text class="o" x="${x + 128}" y="${yy + 52}" font-size="36" font-weight="800" fill="${KC.ink}">${kx(kfit(r.name, 24))}</text>` +
+      `<text x="${x + 128}" y="${yy + 78}" font-size="21" fill="${KC.quiet}">${kx(`${r.rec} now · about ${r.proj.toFixed(sp === 'nhl' ? 0 : 1)} ${drUnit(sp)} · ${tl.toLowerCase()} ${pct(r[tk])}`)}</text>` +
+      `<text class="o" x="${x + w - 36}" y="${yy + 60}" text-anchor="end" font-size="50" font-weight="800" fill="${KC.accent}">${pct(r.p1)}</text>`; });
+  const fy = y0 + h + 36;
+  s += `<rect x="${x}" y="${fy}" width="${w}" height="104" rx="22" fill="${KC.ink}"/><text x="${x + 32}" y="${fy + 44}" font-size="24" fill="#fff">${kx(sp === 'nfl' ? 'Order by final record from our sims of every remaining game.' : 'Includes the draft lottery, drawn 10,000 times with the real odds.')}</text><text x="${x + 32}" y="${fy + 78}" font-size="24" fill="#fff">Updated every morning at pinkdragonai.co/#draft</text>`;
+  return kitFrame(A, W, H, sp, g0, s);
+}
+function kitMockCard(A, M) {
+  const W = 1080, x = 56, w = W - 112, n = Math.min(10, M.length), rh = 92, y0 = 330, h = 30 + n * rh, H = Math.max(1350, y0 + h + 200);
+  const g0 = {date: new Date().toISOString(), chip: `Mock draft · NFL · ${kday(new Date().toISOString())}`};
+  let s = kitTitle(x, 230, 'Mock', 'draft', 96) + `<text x="${x}" y="286" font-size="30" fill="#fff">Round 1, in the order our 10,000 season sims project</text>` + kpanel(x, y0, w, h);
+  M.slice(0, n).forEach((m, i) => { const yy = y0 + 15 + i * rh, c = ((D.sports.nfl.teams || {})[m.team] || {}).color || KC.pink;
+    s += (i ? `<line x1="${x + 30}" x2="${x + w - 30}" y1="${yy}" y2="${yy}" stroke="${KC.rule}" stroke-width="2"/>` : '') +
+      `<text class="o" x="${x + 34}" y="${yy + 58}" font-size="38" font-weight="800" fill="${KC.quiet}">${m.pick}</text>` +
+      `<rect x="${x + 96}" y="${yy + 20}" width="96" height="52" rx="12" fill="${c}"/><text class="o" x="${x + 144}" y="${yy + 57}" text-anchor="middle" font-size="28" font-weight="800" fill="#fff">${kx(m.team)}</text>` +
+      `<text class="o" x="${x + 214}" y="${yy + 52}" font-size="36" font-weight="800" fill="${KC.ink}">${kx(kfit(m.name, 22))}</text>` +
+      `<text x="${x + 214}" y="${yy + 80}" font-size="22" fill="${KC.quiet}">${kx(`${m.pos} · ${m.school}`)}</text>` +
+      `<text class="o" x="${x + w - 36}" y="${yy + 58}" text-anchor="end" font-size="34" font-weight="800" fill="${KC.accent}">${kx(m.pos)}</text>`; });
+  const fy = y0 + h + 36;
+  s += `<rect x="${x}" y="${fy}" width="${w}" height="104" rx="22" fill="${KC.ink}"/><text x="${x + 32}" y="${fy + 44}" font-size="24" fill="#fff">Prospects: ESPN's top-50 board. Picks weigh each team's needs.</text><text x="${x + 32}" y="${fy + 78}" font-size="24" fill="#fff">Full first round, updated daily: pinkdragonai.co/#draft</text>`;
+  return kitFrame(A, W, H, 'nfl', g0, s);
+}
+function drPost(sp, R, mock) {
+  const r = qRng(todayET() + '-dr-' + sp + (mock ? 'm' : '')), S = SHORTN[sp], a = R[0], b = R[1];
+  if (mock) { const M = DR.nfl.mock; return qPost(r, qPick(r, [`NFL mock draft, ${new Date().toLocaleDateString('en-US', {month: 'short', day: 'numeric', timeZone: TZ})}. Our top 5:`, 'Round 1 mock off 10,000 season sims. The top 5:', 'If the draft were today. Our NFL mock, top 5:']),
+    M.slice(0, 5).map(m => `${m.pick}. ${m.team}: ${m.name}, ${m.pos}, ${m.school}`), `https://${kitHost()}/#draft`, '#NFLDraft'); }
+  return qPost(r, qPick(r, [`${S} draft race: who picks first?`, `The race for the #1 pick (${S}), after 10,000 season sims:`, `Tank watch, ${S}. Odds at the #1 pick:`]),
+    R.slice(0, 5).map(x => `${x.team} (${x.rec}): ${pct(x.p1)}`), `https://${kitHost()}/#draft`, sp === 'nfl' ? '#NFLDraft' : sp === 'nba' ? '#NBADraft' : '#NHLDraft');
+}
+let drAll = false;
+async function renderDraft() {
+  if (!DRS.includes(sport)) sport = 'nfl';
+  drawSbar();
+  const d = await draftData(), box = $('dr-body'); drawSbar();
+  if (!d || !d[sport]) { box.innerHTML = '<p class="note">The draft race updates every morning. Check back after the next update.</p>'; return; }
+  const X = d[sport], R = X.teams, [tk, tl] = drTop(sport), show = drAll ? R : R.slice(0, sport === 'nfl' ? 18 : 16);
+  $('dr-h').textContent = `${SNAME[sport]} draft race`;
+  $('dr-n').textContent = `The rest of the season (${X.games_left} games) played out ${(d.n || 10000).toLocaleString()} times with our power ratings. ${drNote[sport]}`;
+  let o = `<div class="panel"><div class="scroll"><table><thead><tr><th>Proj.</th><th style="text-align:left">Team</th><th>#1 pick</th><th>${tl}</th><th>Top 10</th><th>Now</th><th>Proj. ${drUnit(sport)}</th><th>Likely pick</th></tr></thead><tbody>`;
+  show.forEach((r, i) => { const tm = (D.sports[sport].teams || {})[r.team] || {}; o += `<tr><td>${i + 1}</td><td style="text-align:left"><b>${esc(r.team)}</b> <span class="meta">${esc(tm.nick || tm.short || '')}</span></td><td><b style="color:var(--away)">${pct(r.p1)}</b></td><td>${pct(r[tk])}</td><td>${pct(r.top10)}</td><td>${esc(r.rec)}</td><td>${r.proj.toFixed(sport === 'nhl' ? 0 : 1)}</td><td>${r.low === r.high ? r.low : r.low + '–' + r.high}</td></tr>`; });
+  o += `</tbody></table></div></div>${R.length > show.length || drAll ? `<button class="btn ghost" type="button" id="dr-all" style="margin-top:10px">${drAll ? 'Show fewer' : `Show all ${R.length} teams`}</button>` : ''}`;
+  if (sport === 'nfl' && (X.mock || []).length) {
+    o += `<h2 style="margin-top:28px">NFL mock draft, round 1</h2><p class="note">In the projected order above. Players come from ESPN's public top-${X.board_n || 50} prospect board; each pick weighs the team's needs from our offense and defense ratings and this season's QB play.</p><div class="mock">` +
+      X.mock.map(m => `<div class="mk"><span class="mkp">${m.pick}</span><span class="mkt">${esc(m.team)}</span><span><b>${esc(m.name)}</b> <span class="meta">${esc(m.pos)} · ${esc(m.school)} · board #${m.rank}</span><br><span class="meta">${esc(m.why)}</span></span></div>`).join('') + `</div>`;
+  } else if (sport !== 'nfl') o += `<p class="note" style="margin-top:20px">Player picks for the ${SNAME[sport]} mock come once a public prospect board is out for the ${SHORTN[sport]} draft. Until then, this is the order and the lottery odds.</p>`;
+  o += `<h2 style="margin-top:28px">Share it</h2><div id="dr-kit"></div>`;
+  box.innerHTML = o;
+  if ($('dr-all')) $('dr-all').onclick = () => { drAll = !drAll; renderDraft(); };
+  const A = await kitAssets(), items = [{label: `${SHORTN[sport]} draft race`, kind: 'draft-race', slug: sport, w: 1080, h: 1350, make: () => kitDraftCard(A, sport, R), h: Math.max(1350, 360 + Math.min(10, R.length) * 86 + 200), text: drPost(sport, R)}];
+  if (sport === 'nfl' && (X.mock || []).length) items.push({label: 'NFL mock draft, top 10', kind: 'mock-draft', slug: 'nfl', w: 1080, h: 1350, make: () => kitMockCard(A, X.mock), h: Math.max(1350, 360 + Math.min(10, X.mock.length) * 92 + 200), text: drPost('nfl', R, true)});
+  kitGallery($('dr-kit'), items);
+}
 /* ---------- post queue: ~40-50 solid posts a day from 8 AM, each with its own wording, sized for X ---------- */
 const P4 = new Set(['Boston College Eagles', 'California Golden Bears', 'Clemson Tigers', 'Duke Blue Devils', 'Florida State Seminoles', 'Georgia Tech Yellow Jackets', 'Louisville Cardinals', 'Miami Hurricanes', 'NC State Wolfpack', 'North Carolina Tar Heels', 'Notre Dame Fighting Irish', 'Pittsburgh Panthers', 'SMU Mustangs', 'Stanford Cardinal', 'Syracuse Orange', 'Virginia Cavaliers', 'Virginia Tech Hokies', 'Wake Forest Demon Deacons',
   'Illinois Fighting Illini', 'Indiana Hoosiers', 'Iowa Hawkeyes', 'Maryland Terrapins', 'Michigan Wolverines', 'Michigan State Spartans', 'Minnesota Golden Gophers', 'Nebraska Cornhuskers', 'Northwestern Wildcats', 'Ohio State Buckeyes', 'Oregon Ducks', 'Penn State Nittany Lions', 'Purdue Boilermakers', 'Rutgers Scarlet Knights', 'UCLA Bruins', 'USC Trojans', 'Washington Huskies', 'Wisconsin Badgers',
@@ -2044,7 +2123,12 @@ async function renderQueue() {
     // 5. upset watch per sport (a group card)
     for (const [j, k] of live.entries()) { const U = upsetGames(k).filter(u => k !== 'ncaab' || bigCbb(u.g)); if (U.length < 2) continue; const first = Math.min(...U.map(u => Date.parse(u.g.date)));
       add(5, Math.min(at(15, 30 + j * 15), first - 45 * 6e4), {label: `Upset watch: ${SHORTN[k]}`, kind: 'upset', slug: k, w: 1080, h: 1350, make: () => kitUpsetCard(A, k, U), text: qUpsetText(k, U, K('up-' + k)), key: `upset-${k}`}, first - 10 * 6e4); }
-    // 6. NFL sim replay videos
+    // 6. draft race: NFL mock + race every day, NBA and NHL races on alternating days
+    const DD = await draftData();
+    if (DD) { const odd = Math.floor(Date.parse(td) / 864e5) % 2;
+      if ((DD.nfl || {}).mock && DD.nfl.mock.length) add(4, at(10, 45), {label: 'NFL mock draft, top 10', kind: 'mock-draft', slug: 'nfl', w: 1080, h: 1350, make: () => kitMockCard(A, DD.nfl.mock), h: Math.max(1350, 360 + Math.min(10, DD.nfl.mock.length) * 92 + 200), text: drPost('nfl', DD.nfl.teams, true), key: 'mock-nfl'});
+      [['nfl', 6, at(17, 15)], [odd ? 'nba' : 'nhl', 7, at(11, 15)]].forEach(([k, pr, t]) => { if (DD[k]) add(pr, t, {label: `${SHORTN[k]} draft race`, kind: 'draft-race', slug: k, w: 1080, h: 1350, make: () => kitDraftCard(A, k, DD[k].teams), h: Math.max(1350, 360 + Math.min(10, DD[k].teams.length) * 86 + 200), text: drPost(k, DD[k].teams), key: 'dr-' + k}); }); }
+    // 6b. NFL sim replay videos
     if (D.sports.nfl) D.sports.nfl.games.filter(g => etDay(g.date) === td).forEach(g => { const v = shareM.find(m => /\.mp4/.test(m.file) && m.gid === g.id); if (v) add(4, Date.parse(g.date) - 2 * 3600e3, {label: `Replay video: ${g.away} at ${g.home}`, video: v.file, text: qGameText('nfl', g, K('v-' + g.id)), key: 'vid-' + g.id}, Date.parse(g.date)); });
     // keep the best QMAX, then space them at least QGAP minutes apart, dropping anything pushed past its deadline
     let Q = items.sort((a, b) => a.pri - b.pri || a.t - b.t).slice(0, QMAX).sort((a, b) => a.t - b.t), last = 0; const out = [];
@@ -2470,11 +2554,12 @@ async function propTable() {
 /* big, simple sport switcher at the top of Props and Parlays */
 function drawSbar() {
   if (!D) return; const now = new Date(), tday = todayET();
-  const list = view === 'fantasy' ? ['nfl', 'nba', 'nhl'] : TORDER, rec = view === 'record';
+  const list = view === 'fantasy' || view === 'draft' ? ['nfl', 'nba', 'nhl'] : TORDER, rec = view === 'record';
   const html = list.filter(k => D.sports[k]).map(k => { const up = D.sports[k].games.filter(g => new Date(g.date) > now), td = up.filter(g => etDay(g.date) === tday).length;
     let sub = td ? `${td} today` : up.length ? `next: ${new Date(up[0].date).toLocaleDateString('en-US', {timeZone: TZ, weekday: 'short'})}` : 'no games';
+    if (view === 'draft') sub = DR && DR[k] && DR[k].teams[0] ? `#1: ${DR[k].teams[0].team} ${pct(DR[k].teams[0].p1)}` : 'odds';
     if (rec) { const R = D.sports[k].recent || [], w = R.filter(r => (r.p_home >= .5) === (r.hs > r.as_)).length; sub = R.length ? `${w}–${R.length - w} last ${R.length}` : 'results'; }
-    return `<button type="button" data-sb="${k}" aria-pressed="${k === sport}" ${up.length || rec ? '' : 'disabled'}>${SHORTN[k]}<small>${sub}</small></button>`; }).join('');
+    return `<button type="button" data-sb="${k}" aria-pressed="${k === sport}" ${up.length || rec || view === 'draft' ? '' : 'disabled'}>${SHORTN[k]}<small>${sub}</small></button>`; }).join('');
   document.querySelectorAll(`#v-${view} [data-sbar]`).forEach(b => b.innerHTML = html);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-sb]'); if (!b || b.disabled) return; const p = document.querySelector(`.pills button[data-s="${b.dataset.sb}"]`); if (p) p.click(); });
@@ -2483,10 +2568,11 @@ async function render() {
   if ((view === 'games' && !sel || view === 'props' || view === 'parlay' || view === 'fantasy') && !sportPicked && D) { const has = k => D.sports[k] && D.sports[k].games.some(g => etDay(g.date) === todayET()); if (!has(sport) || (view === 'fantasy' && !['nfl', 'nba', 'nhl'].includes(sport))) { const k = TORDER.find(k => has(k) && (view !== 'fantasy' || ['nfl', 'nba', 'nhl'].includes(k))); if (k) sport = k; } }
   ['nfl', 'nba', 'nhl', 'ncaaf', 'ncaab'].forEach(k => { const b = $('t-' + k); if (b) { b.setAttribute('aria-pressed', k === sport); b.style.display = D.sports[k] ? '' : 'none'; } });
   document.querySelectorAll('nav a').forEach(a => a.setAttribute('aria-current', a.dataset.v === view ? 'page' : 'false'));
+  { const na = document.querySelector(`nav a[data-v="${view}"]`); if (na) na.parentElement.scrollLeft = Math.max(0, na.offsetLeft - na.parentElement.clientWidth / 2 + na.clientWidth / 2); }
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + view));
   const S = D.sports[sport], G = S.games;
   $('sub').textContent = `${G.length} ${SNAME[sport]} games, each played out ${D.n_sims.toLocaleString()} times${S.no_props ? '' : ' · ' + S.n_picks + (S.n_picks === 1 ? ' prop' : ' props') + ' worth a look'}.`;
-  document.querySelector('.pills').style.display = ['today', 'props', 'parlay', 'fantasy', 'record'].includes(view) ? 'none' : '';
+  document.querySelector('.pills').style.display = ['today', 'props', 'parlay', 'fantasy', 'record', 'draft'].includes(view) ? 'none' : '';
   if (['props', 'parlay', 'fantasy', 'record'].includes(view)) drawSbar();
   if (view === 'today') { renderToday(); $('sub').textContent = 'Today across every sport: every game played out 10,000 times.'; }
   if (view === 'games') { if (!sel || !G.includes(sel)) sel = G.find(g => upNow(g) && new Date(g.date) > new Date()) || G.find(upNow) || G[0] || null; side(); drawHist(); slate(); }
@@ -2501,6 +2587,7 @@ async function render() {
   if (view === 'share') renderShare();
   if (view === 'record') { propTable(); recShare(); }
   if (view === 'queue') renderQueue();
+  if (view === 'draft') await renderDraft();
   if (view === 'mine') renderMine();
   if (view === 'record') renderRecord();
 }
@@ -2509,7 +2596,7 @@ const siteBase = () => { let s = ''; try { s = localStorage.getItem('pd-site') |
 const gameLink = (sp, g) => siteBase() ? siteBase() + '#' + gslug(sp, g) : '';
 function route() { const h = location.hash.slice(1);
   const m = /^(nfl|nba|nhl|ncaab|ncaaf)-(.+)$/.exec(h);
-  if (m && D && D.sports[m[1]]) { sport = m[1]; view = 'games'; sel = D.sports[sport].games.find(g => gslug(sport, g) === h) || null; render(); window.scrollTo(0, 0); return; } if (['today', 'welcome', 'terms', 'games', 'props', 'parlay', 'fantasy', 'players', 'ask', 'share', 'record', 'more', 'queue', 'mine'].includes(h)) view = h; else if (D && D.sports[h]) sport = h; render(); }
+  if (m && D && D.sports[m[1]]) { sport = m[1]; view = 'games'; sel = D.sports[sport].games.find(g => gslug(sport, g) === h) || null; render(); window.scrollTo(0, 0); return; } if (['today', 'welcome', 'terms', 'games', 'props', 'parlay', 'fantasy', 'players', 'ask', 'share', 'record', 'more', 'queue', 'mine', 'draft'].includes(h)) view = h; else if (D && D.sports[h]) sport = h; render(); }
 document.querySelector('.pills').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; sport = b.dataset.s; sportPicked = true; sel = pickSel = plSel = plStat = pzGame = null; slip = []; fCmp = []; fFmt = fDay = null; fPos = 'All'; try { localStorage.setItem('sb-sport', sport); } catch (x) {} render(); });
 addEventListener('hashchange', route);
 $('siteurl-go').addEventListener('click', () => { let v = $('siteurl').value.trim(); if (v && !/^https?:\/\//.test(v)) v = 'https://' + v; try { localStorage.setItem('pd-site', v); } catch (x) {} renderShare(); $('siteurl-go').textContent = 'Saved'; });
