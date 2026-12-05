@@ -270,7 +270,7 @@ html.web .needs-claude{display:none!important}
     <h2 style="margin-top:34px">What's inside</h2>
     <div class="feat3">
       <a href="#games"><b>Game sims</b><span>Win chances, average scores, and the full range of outcomes for every game, adjusted for injuries, quarterbacks, goalies and rest.</span></a>
-      <a href="#props"><b>Props vs the market</b><span>Every player prop simulated and compared with live prediction-market prices, with the evidence behind each one.</span></a>
+      <a href="#props"><b>Player props</b><span>Every player prop simulated at our own lines, set at his season average, with the evidence behind each one.</span></a>
       <a href="#parlay"><b>Parlays priced together</b><span>Legs are checked against the same simulated games, so we know when they help or hurt each other. Paste your book's odds to see if the price is fair.</span></a>
       <a href="#parlay" class="needs-claude"><b>Slip grader</b><span>Upload a screenshot of any bet slip. Each leg gets our chance, the chance its odds imply, and a verdict.</span></a>
       <a href="#fantasy"><b>Fantasy start/sit</b><span>Projections in PPR, half-PPR, standard and points leagues. <span class="needs-claude">Upload your roster from any app for a lineup.</span></span></a>
@@ -297,7 +297,7 @@ html.web .needs-claude{display:none!important}
     <h3 class="th">Who can use it</h3>
     <p>You must be 21 or older and follow the laws where you live. Sports betting is not legal everywhere.</p>
     <h3 class="th">Where the numbers come from</h3>
-    <p>Scores, schedules, injuries and DraftKings lines come from ESPN's public feeds. Prop prices come from Kalshi's public prediction-market data. Draft prospect rankings come from ESPN's public prospect board, and Fantasy roster sync uses Sleeper's public API. See the <a href="#privacy">privacy policy</a> for what the site collects. Pink Dragon Sports is not affiliated with or endorsed by any league, team, player, sportsbook or Kalshi. Team names and abbreviations are used only to identify games.</p>
+    <p>Scores, schedules and injuries come from ESPN's public feeds. Game lines come from The Odds API, a licensed odds service (DraftKings first, then FanDuel, BetMGM or Caesars), falling back to ESPN's DraftKings lines when unavailable. Player-prop lines are Pink Dragon's own, set at each player's season average and priced only by our sims; no third-party prop prices are used. Draft prospect rankings come from ESPN's public prospect board, and Fantasy roster sync uses Sleeper's public API. See the <a href="#privacy">privacy policy</a> for what the site collects. Pink Dragon Sports is not affiliated with or endorsed by any league, team, player, sportsbook or Kalshi. Team names and abbreviations are used only to identify games.</p>
     <h3 class="th needs-claude">Your uploads and questions</h3>
     <p class="needs-claude">Screenshots you upload and questions you ask are sent to Claude, an AI assistant, to read and answer. This page doesn't save them. Don't upload anything with personal account details you don't want shared.</p>
     <h2 style="margin-top:34px" id="rg">Responsible gaming</h2>
@@ -568,7 +568,7 @@ html.web .needs-claude{display:none!important}
     <p class="note">Every prediction made before the game using only earlier results. Lines are DraftKings closing lines via ESPN. Tap a game for its box score.</p>
     <div class="scroll"><table id="recent"></table></div>
     <h2 style="margin-top:28px">Every flagged prop, win or loss</h2>
-    <p class="note" id="ptn">Logged before the game at the price shown, graded after. Nothing is ever removed.</p>
+    <p class="note" id="ptn">Logged before the game at the line shown, graded after. Nothing is ever removed. Through Dec 5 lines and prices came from a prediction market; since then lines are our own, set at each player's season average.</p>
     <div class="scroll"><table id="ptable"></table></div>
   </div>
 </section>
@@ -589,7 +589,7 @@ html.web .needs-claude{display:none!important}
     <div class="how">
       <div><h3>Team ratings</h3><p>Offense and defense ratings from every game this season and last, recent games weighted more, plus terms learned from past games: starting QB quality, missing rotation players, starting goalie and back-to-backs.</p></div>
       <div><h3>10,000 sims</h3><p>Football and basketball draw correlated scores around the projection; hockey draws goals and settles ties in overtime. Props sim each player's minutes or volume, rates and matchup.</p></div>
-      <div><h3>Prices and props</h3><p>Game sims start from the betting line, because in our tests the line has been more accurate than our own ratings; our ratings are shown underneath as a second opinion. Prop prices come from a live prediction market (Kalshi). We only trust half of any disagreement with that price, and list a prop only if it still beats the price after fees.</p></div>
+      <div><h3>Prices and props</h3><p>Game sims start from the betting line, because in our tests the line has been more accurate than our own ratings; our ratings are shown underneath as a second opinion. Player-prop lines are our own, set at each player's season average, and the chance of clearing them comes only from our sims. We flag a player when our sims project him above his season average, and grade every flag in public.</p></div>
     </div>
     <p class="note" id="stamp" style="margin-top:18px"></p>
     <p class="note">Pink Dragon Sports. For research and entertainment, not betting advice. 21+. If gambling stops being fun, call 1-800-GAMBLER.</p>
@@ -729,7 +729,7 @@ function side() {
   const g = sel; if (!g) { $('side').innerHTML = '<p>No games scheduled in this window.</p>'; $('side2').innerHTML = ''; return; }
   const pa = 1 - g.p_home, fav = g.p_home >= .5 ? g.home : g.away;
   const line = lineTxt(g), tot = g.total;
-  const lineBit = g.anchored ? `<p class="lineq"><b>The line (DraftKings):</b> ${line ? esc(line) : esc(g.home_ml != null ? 'moneyline only' : '')}${tot != null ? ' · total ' + esc(tot) : ''}. Our sims start from it.<br><span class="meta">Lines, injuries and sims updated ${esc(updTxt())}.</span></p>`
+  const lineBit = g.anchored ? `<p class="lineq"><b>The line (${esc(bookName(g))}):</b> ${line ? esc(line) : esc(g.home_ml != null ? 'moneyline only' : '')}${tot != null ? ' · total ' + esc(tot) : ''}. Our sims start from it.<br><span class="meta">Lines, injuries and sims updated ${esc(updTxt())}.</span></p>`
     : `<p class="lineq">No betting line yet, so these numbers are our own ratings.</p>`;
 
   $('side').innerHTML = `<h3>${g.away_rank ? '#' + esc(g.away_rank) + ' ' : ''}${esc(g.away_name)} ${g.neutral ? 'vs' : 'at'} ${g.home_rank ? '#' + esc(g.home_rank) + ' ' : ''}${esc(g.home_name)}</h3>${g.note ? `<div class="meta">${esc(g.note)}</div>` : ''}
@@ -747,7 +747,7 @@ function side() {
   if (g.p_ot) r += `<div>Goes to overtime</div><b>${pct(g.p_ot)}</b>`;
   const own = g.model_p_home != null ? `<p class="note" style="margin:12px 0 0">Our own ratings, without the line: ${esc(g.model_p_home >= .5 ? g.home : g.away)} ${pct(Math.max(g.model_p_home, 1 - g.model_p_home))}. When they disagree with the line, the line has usually been right.</p>` : '';
   const book = g.anchored && (g.total != null || g.spread != null) && new Date(g.date) > new Date() ? `<div class="panel" style="margin-top:12px;padding:12px 14px"><b>Different line at your book?</b>
-    <p class="note" style="margin:4px 0 8px">Our line comes from DraftKings. FanDuel and others can be a half point or more off. Type their number and we'll re-price it from the same sims.</p>
+    <p class="note" style="margin:4px 0 8px">Our line comes from ${esc(bookName(g))}. Other books can be a half point or more off. Type their number and we'll re-price it from the same sims.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${g.total != null ? `<label class="note">Total <input id="bk-t" type="text" inputmode="decimal" value="${esc(g.total)}" style="width:90px"></label>` : ''}${g.spread != null ? `<label class="note">${esc(g.home)} spread <input id="bk-s" type="text" inputmode="decimal" value="${esc(g.spread)}" style="width:90px"></label>` : ''}</div>
     <div class="kv2" id="bk-r" style="margin-top:8px"></div></div>` : '';
   $('side2').innerHTML = `${r ? `<div class="kv2" style="margin-top:12px">${r}</div>` : ''}<div class="kout" id="glive" hidden></div><div class="kout" id="kout" hidden></div>${book}<div class="kout" id="gwif" hidden></div><div class="lineup">${lineupRows(g)}</div>${g.anchored ? own : ''}`;
@@ -830,10 +830,10 @@ function kitGameCard(A, sp, g, tall) {
 function kitPropRows(d, g) {
   const PL = d.players.filter(P => P.gid === g.id), rows = [];
   for (const P of PL) for (const [st, ML] of Object.entries(P.markets || {})) { if (!LBL[st]) continue;
-    const ms = ML.filter(m => m.mid != null); if (!ms.length) continue;
-    const m = ms.reduce((a, b) => Math.abs(b.mid - .5) < Math.abs(a.mid - .5) ? b : a), k = d.picks.find(p => p.pid === P.pid && p.stat === st);
+    const ms = ML.filter(m => m.mid != null || m.base); if (!ms.length) continue;
+    const m = ms.find(x => x.base) || ms.reduce((a, b) => Math.abs(b.mid - .5) < Math.abs(a.mid - .5) ? b : a), k = d.picks.find(p => p.pid === P.pid && p.stat === st);
     const side = k ? k.side : 'over', strike = k ? k.strike : m.strike, L = P.log.filter(z => z[st] != null).slice(-10);
-    rows.push({P, st, side, strike, pick: !!k, p: k ? k.p : (m.p_adj ?? m.p), price: k ? k.price : m.yes_ask, hits: L.filter(z => side === 'over' ? z[st] > strike : z[st] < strike).length, n: L.length, proj: (P.proj[st] || {}).mean || 0}); }
+    rows.push({P, st, side, strike, pick: !!k, p: k ? k.p : (m.p_adj ?? m.p), price: k ? k.price : m.yes_ask, avg: ((P.avgs || {})[st] || {}).SZN, hits: L.filter(z => side === 'over' ? z[st] > strike : z[st] < strike).length, n: L.length, proj: (P.proj[st] || {}).mean || 0}); }
   const MAIN = {nba: ['PTS'], nfl: ['PYD', 'RYD', 'RECYD'], nhl: ['SOG', 'PTS', 'G']}[d.sport || sport] || ['PTS'];
   const picks = rows.filter(r => r.pick), seen = new Set(picks.map(r => r.P.pid)), out = [...picks];
   for (const r of rows.filter(r => !r.pick && MAIN.includes(r.st)).sort((a, b) => MAIN.indexOf(a.st) - MAIN.indexOf(b.st) || b.proj - a.proj)) if (!seen.has(r.P.pid)) { seen.add(r.P.pid); out.push(r); }
@@ -843,14 +843,14 @@ function kitPropsCard(A, sp, g, R) {
   const W = 1080, H = 1350, x = 56, w = W - 112; let s = kitTitle(x, 230, 'Props', 'to watch', 84);
   s += `<text x="${x}" y="286" font-size="30" fill="#fff">${kx(kfit(`${g.away_name} at ${g.home_name}`, 60))}</text>`;
   const y0 = 330, rh = 128, h = 80 + R.length * rh; s += kpanel(x, y0, w, h);
-  s += `<text x="${x + 40}" y="${y0 + 52}" font-size="20" font-weight="600" fill="${KC.quiet}">Player and line · last 10 games</text><text x="${x + w - 230}" y="${y0 + 52}" text-anchor="end" font-size="20" font-weight="600" fill="${KC.quiet}">Our chance</text><text x="${x + w - 40}" y="${y0 + 52}" text-anchor="end" font-size="20" font-weight="600" fill="${KC.quiet}">Price</text>`;
+  s += `<text x="${x + 40}" y="${y0 + 52}" font-size="20" font-weight="600" fill="${KC.quiet}">Player and line · last 10 games</text><text x="${x + w - 230}" y="${y0 + 52}" text-anchor="end" font-size="20" font-weight="600" fill="${KC.quiet}">Our chance</text><text x="${x + w - 40}" y="${y0 + 52}" text-anchor="end" font-size="20" font-weight="600" fill="${KC.quiet}">${R.some(r => r.price != null) ? 'Price' : 'Season avg'}</text>`;
   R.forEach((r, i) => { const yy = y0 + 76 + i * rh;
     s += `<line x1="${x + 40}" x2="${x + w - 40}" y1="${yy}" y2="${yy}" stroke="${KC.rule}" stroke-width="2"/>
 <text class="o" x="${x + 40}" y="${yy + 54}" font-size="38" font-weight="700" fill="${KC.ink}">${kx(kfit(r.P.name, 22))}${r.pick ? ' ★' : ''}</text>
 <text x="${x + 40}" y="${yy + 96}" font-size="24" font-weight="700" fill="${r.side === 'over' ? KC.over : KC.under}">${kx(`${r.side.toUpperCase()} ${r.strike} ${LBL[r.st].toUpperCase()}`)}<tspan fill="${KC.quiet}" font-weight="500">  ·  ${r.hits}/${r.n}</tspan></text>
 <text class="o" x="${x + w - 230}" y="${yy + 80}" text-anchor="end" font-size="52" font-weight="700" fill="${KC.accent}">${pct(r.p)}</text>
-<text class="o" x="${x + w - 40}" y="${yy + 80}" text-anchor="end" font-size="38" font-weight="700" fill="${KC.ink}">${r.price != null ? Math.round(r.price * 100) + '¢' : '—'}</text>`; });
-  s += `<rect x="${x}" y="${H - 150}" width="${w}" height="80" rx="20" fill="${KC.ink}"/><text x="${x + 32}" y="${H - 100}" font-size="24" fill="#fff">★ = our sims rate it above the price after fees. Not a guarantee.</text>`;
+<text class="o" x="${x + w - 40}" y="${yy + 80}" text-anchor="end" font-size="38" font-weight="700" fill="${KC.ink}">${r.price != null ? Math.round(r.price * 100) + '¢' : r.avg != null ? r.avg.toFixed(1) : '—'}</text>`; });
+  s += `<rect x="${x}" y="${H - 150}" width="${w}" height="80" rx="20" fill="${KC.ink}"/><text x="${x + 32}" y="${H - 100}" font-size="24" fill="#fff">${R.some(r => r.price != null) ? '★ = our sims rate it above the price after fees. Not a guarantee.' : '★ = projected above his season average. Our own lines; not a guarantee.'}</text>`;
   return kitFrame(A, W, H, sp, g, s);
 }
 function kitParlayCard(A, sp, g, L) {
@@ -941,10 +941,10 @@ function kitOnePropCard(A, sp, g, k, P) {
   const parts = String(k.name).split(' '), first = parts.slice(0, -1).join(' ') || k.name, last = parts.length > 1 ? parts.at(-1) : '';
   let s = kitTitle(x, 230, first, last, 92) + `<text x="${x}" y="286" font-size="30" fill="#fff">${kx(`${P.team} vs ${P.opp} · ${kday(g.date)}`)}</text>`;
   const y0 = 330; s += kpanel(x, y0, w, 800);
-  const gr = grade(e), gc = {a: '#0a7a3d', b: '#1f6fb2', c: '#8a7a84', d: '#c4621a', f: '#b3243a'}[gr[0].toLowerCase()];
+  const priced = k.price != null, gr = priced ? grade(e) : '', gc = priced ? {a: '#0a7a3d', b: '#1f6fb2', c: '#8a7a84', d: '#c4621a', f: '#b3243a'}[gr[0].toLowerCase()] : KC.accent, avg = ((P.avgs || {})[st] || {}).SZN;
   s += `<text class="o" x="${x + 48}" y="${y0 + 100}" font-size="58" font-weight="800" fill="${KC.ink}">${kx(`${need + .5}+ ${LBL[st].toLowerCase()}`)}</text>
-<rect x="${x + w - 170}" y="${y0 + 44}" width="122" height="76" rx="18" fill="${gc}"/><text class="o" x="${x + w - 109}" y="${y0 + 98}" text-anchor="middle" font-size="46" font-weight="800" fill="#fff">${gr}</text>
-<text x="${x + 48}" y="${y0 + 150}" font-size="26" fill="${KC.quiet}">Our sims: <tspan font-weight="700" fill="${KC.accent}">${pct(k.p)}</tspan>   ·   Price: ${Math.round(k.price * 100)}¢   ·   Grade ${gr}</text>
+${priced ? `<rect x="${x + w - 170}" y="${y0 + 44}" width="122" height="76" rx="18" fill="${gc}"/><text class="o" x="${x + w - 109}" y="${y0 + 98}" text-anchor="middle" font-size="46" font-weight="800" fill="#fff">${gr}</text>` : `<text class="o" x="${x + w - 48}" y="${y0 + 100}" text-anchor="end" font-size="64" font-weight="800" fill="${KC.accent}">${pct(k.p)}</text>`}
+<text x="${x + 48}" y="${y0 + 150}" font-size="26" fill="${KC.quiet}">${priced ? `Our sims: <tspan font-weight="700" fill="${KC.accent}">${pct(k.p)}</tspan>   ·   Price: ${Math.round(k.price * 100)}¢   ·   Grade ${gr}` : `Our sims: <tspan font-weight="700" fill="${KC.accent}">${pct(k.p)}</tspan>${avg != null ? `   ·   Season average: ${avg.toFixed(1)}` : ''}`}</text>
 <line x1="${x + 48}" x2="${x + w - 48}" y1="${y0 + 190}" y2="${y0 + 190}" stroke="${KC.rule}" stroke-width="2"/>
 <text x="${x + 48}" y="${y0 + 236}" font-size="24" font-weight="700" fill="${KC.quiet}" letter-spacing="1">HOW OFTEN HE WENT OVER ${kx(String(need))}</text>`;
   const rows = [['Last 5', L.slice(-5)], ['Last 10', L.slice(-10)], [`Last ${L.length}`, L], ['Home', L.filter(z => z.home)], ['Away', L.filter(z => !z.home)], [`vs ${P.opp}`, L.filter(z => z.opp === P.opp)]].filter(([, S]) => S.length);
@@ -952,11 +952,11 @@ function kitOnePropCard(A, sp, g, k, P) {
     s += `<text x="${x + 48}" y="${yy + 30}" font-size="28" fill="${KC.ink}">${kx(lab)}</text><rect x="${x + 230}" y="${yy + 8}" width="${bw}" height="30" rx="15" fill="${KC.rule}"/><rect x="${x + 230}" y="${yy + 8}" width="${Math.max(12, bw * r)}" height="30" rx="15" fill="${r >= .6 ? '#0a7a3d' : r <= .4 ? '#b3243a' : '#a68a99'}"/><text class="o" x="${x + w - 48}" y="${yy + 32}" text-anchor="end" font-size="30" font-weight="700" fill="${KC.ink}">${h}/${S.length}</text>`; });
   const mr = (P.opp_rank || {})[st], n = P.n_teams ? P.n_teams - 1 : 30;
   if (mr) s += `<text x="${x + 48}" y="${y0 + 760}" font-size="26" fill="${KC.quiet}">${kx(mr <= n / 4 ? `Matchup: ${P.opp} gives up the ${ordn(mr)} most ${LBL[st].toLowerCase()}` : mr > n - n / 4 ? `Matchup: ${P.opp} allows the ${ordn(n + 1 - mr)} fewest ${LBL[st].toLowerCase()}` : `Matchup: ${P.opp} is about average for ${LBL[st].toLowerCase()}`)}</text>`;
-  s += `<text x="${x}" y="${H - 100}" font-size="23" fill="#fff">Logged before the game, graded after, win or lose. Grade = our sims vs the price.</text>`;
+  s += `<text x="${x}" y="${H - 100}" font-size="23" fill="#fff">Logged before the game, graded after, win or lose. ${k.price != null ? 'Grade = our sims vs the price.' : 'Our own line, at his season average.'}</text>`;
   return kitFrame(A, W, H, sp, gg, s);
 }
 const onePropText = (sp, g, k, P) => { const L = P.log.filter(z => z[k.stat] != null).slice(-10), h = L.filter(z => z[k.stat] > k.strike).length;
-  return `${k.name} ${k.strike + .5}+ ${LBL[k.stat].toLowerCase()} (${P.team} vs ${P.opp})\n\nOur sims: ${pct(k.p)} · price ${Math.round(k.price * 100)}¢ · grade ${grade(k.edge)}\nWent over in ${h} of his last ${L.length}.\n\nLogged before tip, graded after. Research, not betting advice. 21+\n${kitLink(sp, g)}`; };
+  return `${k.name} ${k.strike + .5}+ ${LBL[k.stat].toLowerCase()} (${P.team} vs ${P.opp})\n\nOur sims: ${pct(k.p)}${k.price != null ? ` · price ${Math.round(k.price * 100)}¢ · grade ${grade(k.edge)}` : ''}\nWent over in ${h} of his last ${L.length}.\n\nLogged before tip, graded after. Research, not betting advice. 21+\n${kitLink(sp, g)}`; };
 /* upset watch and closest game: two more card types so the feed isn't the same picture every time */
 const dogOf = g => { const hp = g.p_home, dog = hp < .5 ? 'home' : 'away'; return {dog, dp: dog === 'home' ? hp : 1 - hp, dn: dog === 'home' ? g.home : g.away, fn: dog === 'home' ? g.away : g.home, dname: dog === 'home' ? g.home_name : g.away_name}; };
 const mlOf = (g, side) => { const v = side === 'home' ? g.home_ml : g.away_ml; return v == null ? '' : (v > 0 ? '+' : '') + v; };
@@ -1207,8 +1207,8 @@ async function gameSection() {
   if (gTab === 'props') {
     const rows = [];
     for (const P of PL) for (const [st, ML] of Object.entries(P.markets || {})) { if (!LBL[st]) continue;
-      const ms = ML.filter(m => m.mid != null); if (!ms.length) continue;
-      const m = ms.reduce((a, b) => Math.abs(b.mid - .5) < Math.abs(a.mid - .5) ? b : a), L10 = P.log.filter(x => x[st] != null).slice(-10);
+      const ms = ML.filter(m => m.mid != null || m.base); if (!ms.length) continue;
+      const m = ms.find(x => x.base) || ms.reduce((a, b) => Math.abs(b.mid - .5) < Math.abs(a.mid - .5) ? b : a), L10 = P.log.filter(x => x[st] != null).slice(-10);
       rows.push({P, st, m, hit: [L10.filter(x => x[st] > m.strike).length, L10.length], pick: d.picks.find(p => p.pid === P.pid && p.stat === st)}); }
     // short list first: props worth a look, then each player's headline stat; everything else behind "Show all"
     const MAIN = {nba: ['PTS'], nfl: ['PYD', 'RYD', 'RECYD'], nhl: ['SOG', 'PTS', 'G']}[sport] || [];
@@ -1218,12 +1218,12 @@ async function gameSection() {
       if (!seen.has(x.P.pid)) { seen.add(x.P.pid); mains.push(x); }
     const shortL = [...picks, ...mains.slice(0, 10)], rest = rows.filter(x => !shortL.includes(x));
     const showAll = box.dataset.all === g.id, list = showAll ? [...shortL, ...rest] : shortL;
-    box.innerHTML = rows.length ? `<p class="note" style="margin-top:12px">Props worth a look, then each player's main line: our chance, the price, and how often he's cleared it lately.</p>` +
+    box.innerHTML = rows.length ? `<p class="note" style="margin-top:12px">Players projected above their average first, then each player's main line: our chance and how often he's cleared it lately.</p>` +
       list.map(x => { const k = x.pick, side = k ? k.side : 'over', strike = k ? k.strike : x.m.strike;
         const L = x.P.log.filter(z => z[x.st] != null).slice(-10), hits = L.filter(z => side === 'over' ? z[x.st] > strike : z[x.st] < strike).length;
         const chance = k ? k.p : (x.m.p_adj ?? x.m.p), price = k ? k.price : x.m.yes_ask;
-        return `<div class="gp"><div><b>${esc(x.P.name)}</b> ${k ? '<span class="or" style="font-size:13px">· worth a look</span>' : ''}<div class="meta">${side === 'over' ? 'Over' : 'Under'} ${esc(strike)} ${esc(LBL[x.st])} · last ${L.length}: ${hits}/${L.length}</div></div>
-        <div style="text-align:right"><b>${pct(chance)}</b><div class="meta">our chance</div></div><div style="text-align:right"><b>${price != null ? Math.round(price * 100) + '¢' : '—'}</b><div class="meta">price</div></div></div>`; }).join('')
+        return `<div class="gp"><div><b>${esc(x.P.name)}</b> ${k ? `<span class="or" style="font-size:13px">· ${k.price == null ? 'above his average' : 'worth a look'}</span>` : ''}<div class="meta">${side === 'over' ? 'Over' : 'Under'} ${esc(strike)} ${esc(LBL[x.st])} · last ${L.length}: ${hits}/${L.length}</div></div>
+        <div style="text-align:right"><b>${pct(chance)}</b><div class="meta">our chance</div></div>${price != null ? `<div style="text-align:right"><b>${Math.round(price * 100)}¢</b><div class="meta">price</div></div>` : ''}</div>`; }).join('')
       + (rest.length && !showAll ? `<button class="btn ghost" type="button" id="gall" style="margin-top:12px">Show all ${rows.length} props</button>` : '')
       : later('No priced props for this game yet.');
     if ($('gall')) $('gall').onclick = () => { box.dataset.all = g.id; gameSection(); };
@@ -1331,7 +1331,9 @@ function last15(svg, P, stat, line) {
 }
 function ladder(P, stat) {
   const M = (P.markets[stat] || []);
-  if (!M.length) return '<p class="note">No market price for this stat yet.</p>';
+  if (!M.length) return '<p class="note">No line for this stat yet.</p>';
+  if (!M.some(x => x.yes_ask != null)) return `<div class="scroll"><table><thead><tr><th>Line</th><th>Our chance</th><th></th></tr></thead><tbody>${M.map(x =>
+    `<tr><td>${esc(x.strike + .5)}+</td><td><b>${pct(x.p)}</b></td><td>${x.base ? '<span class="meta">season-average line</span>' : ''}</td></tr>`).join('')}</tbody></table></div><p class="note" style="margin:6px 0 0">Pink Dragon's own lines, set around his season average. Chances are from our 10,000 sims.</p>`;
   return `<div class="scroll"><table><thead><tr><th>Line</th><th>Grade</th><th>Our chance</th><th>Price</th></tr></thead><tbody>${M.map(x =>
     `<tr><td>${esc(x.strike + .5)}+</td><td>${gbadge(mEdge(x))}</td><td><b>${pct(x.p_adj ?? x.p)}</b></td><td>${Math.round(x.yes_ask * 100)}¢</td></tr>`).join('')}</tbody></table></div><p class="note" style="margin:6px 0 0">Prices are in cents: 55¢ means the market gives it about a 55% chance. Our chance already meets the market halfway.</p>`;
 }
@@ -1375,28 +1377,28 @@ async function renderProps() {
     if (!d.players.some(P => Object.keys(P.markets || {}).length)) { $('hits').innerHTML = '<p class="note">No priced props yet for today\'s games.</p>'; return; }
     hitStat = 'all'; hitBoard(d); return;
   }
-  $('pr-h').textContent = `${sport.toUpperCase()} props worth a look`;
-  $('pr-n').textContent = picks.length ? `${picks.length} ${picks.length === 1 ? 'prop' : 'props'} our sims rate above the market price, even after meeting the market halfway. A comparison, not a guarantee; past results don't predict future ones. Tap one to see why.` : 'Nothing worth a look right now. We only list a prop when the price looks clearly off.';
+  $('pr-h').textContent = picks.length && picks[0].price == null ? `${sport.toUpperCase()} players projected above their average` : `${sport.toUpperCase()} props worth a look`;
+  $('pr-n').textContent = picks.length && picks[0].price == null ? `${picks.length} ${picks.length === 1 ? 'player' : 'players'} our sims project to clear their own season average tonight, at our own line (season average, rounded). Not a guarantee; every one is graded in public. Tap one to see why.` : picks.length ? `${picks.length} ${picks.length === 1 ? 'prop' : 'props'} our sims rate above the market price, even after meeting the market halfway. A comparison, not a guarantee; past results don't predict future ones. Tap one to see why.` : 'Nothing worth a look right now. We only list a prop when the price looks clearly off.';
   const fol = ST.follows.filter(f => f.sport === sport).map(f => f.name);
   const folPicks = d.players.filter(P => fol.includes(P.name));
   if (!pickSel || !picks.includes(pickSel)) pickSel = picks[0] || null;
   $('plist').innerHTML = (folPicks.length ? `<div class="panel" style="padding:12px"><b>Players you follow</b>${folPicks.map(P => { const st = Object.keys(P.markets)[0] || Object.keys(P.proj)[0], pr = P.proj[st];
       return `<div class="sl"><span>★ ${esc(P.name)} <span class="meta">${esc(P.team)} v ${esc(P.opp)}</span></span><span>${esc(LBL[st])}: <b>${pr.mean.toFixed(1)}</b></span></div>`; }).join('')}<p class="note" style="margin:6px 0 0">Open Players for every line.</p></div>` : '') + picks.map((p, i) => `<button class="pick" data-i="${i}" aria-current="${p === pickSel}">
     <div><div class="n">${gbadge(p.edge)}${fol.includes(p.name) ? '★ ' : ''}${esc(p.name)}</div><div class="meta">${esc(p.team)} vs ${esc(p.opp)}</div><div class="lb ${p.side === 'over' ? 'ov' : 'un'}">${esc(p.side.toUpperCase())} ${esc(p.strike)} ${esc(LBL[p.stat].toUpperCase())}</div></div>
-    <div><div class="p">${pct(p.p)}</div><div class="k">Price ${Math.round(p.price * 100)}¢</div><div class="k or">+${(p.edge * 100).toFixed(1)} edge</div></div></button>`).join('');
+    <div><div class="p">${pct(p.p)}</div>${p.price != null ? `<div class="k">Price ${Math.round(p.price * 100)}¢</div><div class="k or">+${(p.edge * 100).toFixed(1)} edge</div>` : `<div class="k">our line</div>`}</div></button>`).join('');
   const p = pickSel; if (!p) { $('pdetail').innerHTML = '<p class="note">Nothing to show.</p>'; return; }
   const P = d.players.find(x => x.pid === p.pid && x.gid === p.gid);
   const [h10, n10] = hitRate(P, p.stat, p.strike, p.side, 10);
   $('pdetail').innerHTML = `<h3>${esc(p.name)} <span class="meta">${esc(P.pos || '')} · ${esc(p.team)} vs ${esc(p.opp)}${P.status ? ' · ' + esc(P.status) : ''}</span></h3>
-    <div class="lb ${p.side === 'over' ? 'ov' : 'un'}" style="margin-top:4px">${esc(p.side.toUpperCase())} ${esc(p.strike)} ${esc(LBL[p.stat].toUpperCase())} at ${Math.round(p.price * 100)}¢</div>
-    <div class="tiles"><div><b>${gbadge(p.edge)}</b><span>grade</span></div><div><b class="or">+${(p.edge * 100).toFixed(1)}</b><span>edge, after fees</span></div><div><b>${pct(p.p)}</b><span>our chance</span></div><div><b>${Math.round(p.price * 100)}¢</b><span>price</span></div><div><b>${h10}/${n10}</b><span>last ${n10} games</span></div></div>
+    <div class="lb ${p.side === 'over' ? 'ov' : 'un'}" style="margin-top:4px">${esc(p.side.toUpperCase())} ${esc(p.strike)} ${esc(LBL[p.stat].toUpperCase())}${p.price != null ? ` at ${Math.round(p.price * 100)}¢` : ''}</div>
+    <div class="tiles">${p.price != null ? `<div><b>${gbadge(p.edge)}</b><span>grade</span></div><div><b class="or">+${(p.edge * 100).toFixed(1)}</b><span>edge, after fees</span></div>` : ''}<div><b>${pct(p.p)}</b><span>our chance</span></div>${p.price != null ? `<div><b>${Math.round(p.price * 100)}¢</b><span>price</span></div>` : `<div><b>${((P.avgs || {})[p.stat] || {}).SZN != null ? P.avgs[p.stat].SZN.toFixed(1) : '—'}</b><span>season avg</span></div>`}<div><b>${h10}/${n10}</b><span>last ${n10} games</span></div></div>
     ${matchupTag(P, p.stat)}
     <p class="meta" style="margin:10px 0 0">How often he went over ${esc(p.strike)} ${esc(LBL[p.stat].toLowerCase())}</p>${hitBars(P, p.stat, p.strike)}
     <div class="notes">${p.notes.map(([k, v]) => `<div><b>${esc(k)}</b>${esc(v)}</div>`).join('')}</div>
-    <p class="meta">Prices from Kalshi, updated ${esc(updTxt())}. Grade compares our sims' chance to the price: A means our number is well above it, C is about even, F is well below.</p>
+    <p class="meta">${p.price != null ? `Market prices, updated ${esc(updTxt())}. Grade compares our sims' chance to the price.` : `Lines are Pink Dragon's own, set at each player's season average; the chance is from our 10,000 sims, updated ${esc(updTxt())}. Your book's line may differ.`}</p>
     <p class="meta" style="margin:0">Last 15 games vs the line (green cleared ${esc(p.strike)})</p>
     <div class="fig" style="min-height:220px"><svg id="l15"></svg></div>
-    <h3 style="margin:14px 0 6px">Every market line for ${esc(LBL[p.stat])}</h3>${ladder(P, p.stat)}`;
+    <h3 style="margin:14px 0 6px">Every line for ${esc(LBL[p.stat])}</h3>${ladder(P, p.stat)}`;
   last15($('l15'), P, p.stat, p.strike);
 }
 
@@ -1454,7 +1456,7 @@ function bestCombo(C, n, score) {
   }
   return beam[0];
 }
-const mktJoint = L => { const jp = joint(L), ind = L.reduce((a, x) => a * sideP(x.l, x.s), 1); return Math.min(L.reduce((a, x) => a * sideM(x.l, x.s), 1) * jp / ind, 1); };
+const mktJoint = L => { const jp = joint(L), ind = L.reduce((a, x) => a * sideP(x.l, x.s), 1); return Math.min(L.reduce((a, x) => a * (sideM(x.l, x.s) ?? sideP(x.l, x.s)), 1) * jp / ind, 1); };
 let LAY = [];
 // state for the ready-made parlays, kept per sport while the page is open
 const LKEY = x => x.l.gid + '|' + x.l.id + '|' + x.s;
@@ -1476,7 +1478,7 @@ const THEMES = [
 // the two fixed cards at the top: one built to cash, one built for a massive payout
 const XTH = [
   {k: 'steady', n: 'Conservative', d: 'The most likely legs tonight that still pay around even money. Best chance to cash.'},
-  {k: 'moon', n: 'Aggressive: Moonshot', d: 'A long shot for a massive payout. Every leg is one our sims like at least as much as the books do.'}];
+  {k: 'moon', n: 'Aggressive: Moonshot', d: 'A long shot for a massive payout, built from the legs our sims like best tonight.'}];
 const TH = k => THEMES.find(t => t.k === k) || XTH.find(t => t.k === k);
 const MOONST = new Set([...MAINST_LIST(), 'TPM', 'TD', 'G', 'A']);
 function MAINST_LIST() { return ['PTS', 'PRA', 'PYD', 'RYD', 'RECYD', 'SOG', 'REB', 'AST']; }
@@ -1486,7 +1488,7 @@ const MAINST = new Set(['PTS', 'PRA', 'PYD', 'RYD', 'RECYD', 'SOG', 'REB', 'AST'
 function allCands() {   // every priced side of every upcoming leg, with both chances
   const now = new Date(), C = [];
   for (const g of LG) { if (new Date(g.date) <= now) continue;
-    for (const l of g.legs) for (const s of ['a', 'b']) { const p = sideP(l, s), m = sideM(l, s); if (m == null || m > .93) continue;
+    for (const l of g.legs) for (const s of ['a', 'b']) { const p = sideP(l, s), m = sideM(l, s) ?? (l.kind === 'prop' ? p : null); if (m == null || m > .93) continue;
       if (l.kind === 'prop' && !LAYUP_STATS.has(l.stat)) continue;
       C.push({l, s, p, m, q: (p + m) / 2}); } }
   return C.filter(c => !removed().has(LKEY(c)));
@@ -1600,7 +1602,7 @@ function drawLayups() {
       return `${i === 0 ? '<div style="grid-column:1/-1;font-weight:700;margin-top:4px">3 to 7 legs</div>' : i === 5 ? '<div style="grid-column:1/-1;font-weight:700;margin-top:10px">Conservative or aggressive</div>' : ''}<div class="lay"${L.theme === 'moon' ? ' style="border:2px solid #ee1173"' : L.theme === 'steady' ? ' style="border:2px solid #0a7a3d"' : ''}><div class="lh"><b>${L.length}-leg · ${esc(T.n)}</b><span><b class="or">${pct(jp)}</b> to hit</span></div>
         <p class="meta" style="margin:2px 0 6px">${esc(T.d)}${L.theme === 'sgp' && L[0] ? ' ' + esc(L[0].l.game.away + ' @ ' + L[0].l.game.home) + '.' : ''}</p>
         ${L.map((x, j) => `<div class="ll"><span>${sideM(x.l, x.s) != null ? gbadge(sideP(x.l, x.s) - sideM(x.l, x.s), 'Grade: our sims vs the market') : ''}${esc(sideLbl(x.l, x.s))}<br><span class="meta">${esc(x.l.game.away)} @ ${esc(x.l.game.home)} · ${esc(fmtTime(x.l.game.date))} · ${pct(sideP(x.l, x.s))}${L.theme === 'value' && sideM(x.l, x.s) != null ? ' · market ' + pct(sideM(x.l, x.s)) : ''}</span></span><button class="lx" type="button" data-lc="${i}" data-lj="${j}" aria-label="Remove ${esc(sideLbl(x.l, x.s))}">×</button></div>`).join('')}
-        ${L.theme === 'moon' || L.theme === 'steady' ? `<p style="margin:8px 0 0;font-weight:700">$10 pays about $${(10 / Math.max(mk, 1e-4) - 10).toFixed(0)} at market prices · ${esc(amer(mk))}</p><p class="meta" style="margin:2px 0 0">Your book's payout will differ.</p>` : ''}<p class="meta" style="margin:8px 0">Fair odds ${esc(amer(jp))}. Market prices put it at ${pct(mk)} (${esc(amer(mk))}); a book will usually pay a bit less.</p>
+        ${L.theme === 'moon' || L.theme === 'steady' ? `<p style="margin:8px 0 0;font-weight:700">$10 pays about $${(10 / Math.max(mk, 1e-4) - 10).toFixed(0)} at fair odds · ${esc(amer(mk))}</p><p class="meta" style="margin:2px 0 0">Your book's payout will differ.</p>` : ''}<p class="meta" style="margin:8px 0">Fair odds ${esc(amer(jp))}. Market prices put it at ${pct(mk)} (${esc(amer(mk))}); a book will usually pay a bit less.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" type="button" data-lnew="${i}">↻ New one</button><button class="btn ghost" type="button" data-lay="${i}">Open in builder</button><button class="btn ghost" type="button" data-limg="${i}">Save image</button><button class="btn ghost" type="button" data-ltxt="${i}">Copy post text</button></div></div>`; }).join('')}</div>`;
 }
 $('layups').addEventListener('click', e => {
@@ -1679,7 +1681,7 @@ async function buildParlay() {
   }
   slip = beam[0] || []; slipOdds = '';
   const jp = joint(slip), ind = slip.reduce((a, x) => a * sideP(x.l, x.s), 1), mk = slip.reduce((a, x) => a * sideM(x.l, x.s), 1) * jp / ind;
-  $('b-note').textContent = slip.length ? `Our sims: ${pct(jp, 1)} vs ${pct(mk, 1)} from market prices with the same correlation. Enter your book's actual odds above before playing; books price same-game parlays their own way.` : 'No combination found.';
+  $('b-note').textContent = slip.length ? `Our sims: ${pct(jp, 1)}. Enter your book's actual odds above before playing; books price same-game parlays their own way.` : 'No combination found.';
   renderParlay();
 }
 $('pgames').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; pzGame = (await pz(sport)).games[+b.dataset.g]; renderParlay(); });
@@ -1872,7 +1874,7 @@ function renderWelcome() {
   const S = Object.values(D.sports), up = S.reduce((a, x) => a + x.games.length, 0), picks = S.reduce((a, x) => a + (x.n_picks || 0), 0);
   const tg = S.reduce((a, x) => a + x.track.games, 0), macc = S.reduce((a, x) => a + x.track.model_acc * x.track.games, 0) / tg, bacc = S.reduce((a, x) => a + (x.track.mkt_acc || 0) * x.track.games, 0) / tg;
   const R = D.picks_record;
-  $('proof').innerHTML = `<div><b>${up.toLocaleString()}</b><span>upcoming games simulated 10,000 times each</span></div><div><b>${picks}</b><span>props beating the market price today</span></div>
+  $('proof').innerHTML = `<div><b>${up.toLocaleString()}</b><span>upcoming games simulated 10,000 times each</span></div><div><b>${picks}</b><span>props our sims flag today</span></div>
     <div><b>${pct(macc)}</b><span>winners picked this season across ${tg.toLocaleString()} games (sportsbook favorites ${pct(bacc)})</span></div>
     <div><b>${R.n ? R.w + '–' + (R.n - R.w) : R.pending}</b><span>${R.n ? 'flagged props so far, all graded after the game' : 'flagged props logged and waiting to be graded'}</span></div>`;
 }
@@ -2073,22 +2075,22 @@ function qGameText(k, g, key) {
 }
 function qPropsText(k, g, R, key) {
   const r = qRng(key), hook = qPick(r, [`Props our sims rate highest, ${g.away}–${g.home}:`, `${g.away} at ${g.home}: props our sims rate above the price.`, `Props off the 10,000-sim board, ${g.away} at ${g.home}:`, `Where our sims sit above the prop price, ${g.away}–${g.home}:`]);
-  return qPost(r, hook, R.slice(0, 3).map(x => `${x.P.name} ${x.side} ${x.strike} ${LBL[x.st]}: ${pct(x.p)} (${x.hits}/${x.n} last ${x.n})`), kitLink(k, g), HT[k]);
+  return qPost(r, hook, (R.filter(x => x.p >= .5).length ? R.filter(x => x.p >= .5) : R).slice(0, 3).map(x => `${x.P.name} ${x.side} ${x.strike} ${LBL[x.st]}: ${pct(x.p)} (${x.hits}/${x.n} last ${x.n})`), kitLink(k, g), HT[k]);
 }
 function qFantasyText(k, g, R, key) {
   const r = qRng(key), hook = k === 'nfl' ? qPick(r, [`Start/sit: ${g.away} at ${g.home}`, `Fantasy check, ${g.away}–${g.home}:`, `Who to play in ${g.away} at ${g.home}:`, `Projected PPR points, ${g.away} at ${g.home}:`]) : qPick(r, [`Top fantasy scorers tonight, ${g.away} at ${g.home}:`, `DFS check, ${g.away}–${g.home}. Projected fantasy points:`, `Who leads ${g.away} at ${g.home} in fantasy points? Our sims:`]);
   return qPost(r, hook, R.slice(0, 4).map(x => `${x.name}${x.tag ? ' ' + x.tag : ''}: ${x.mean.toFixed(1)}`), kitLink(k, g), k === 'nfl' ? '#FantasyFootball' : '#NBADFS');
 }
 function qPropText(k, g, p, P, key) {
-  const r = qRng(key), L = P.log.filter(z => z[p.stat] != null).slice(-10), h = L.filter(z => z[p.stat] > p.strike).length, st = LBL[p.stat];
-  const hook = qPick(r, [`${p.name} ${p.strike + .5}+ ${st} tonight.`, `One prop we like: ${p.name} over ${p.strike + .5} ${st}.`, `${p.name}, ${p.strike + .5}+ ${st} vs ${P.opp}.`, `Grade ${grade(p.edge)}: ${p.name} ${p.strike + .5}+ ${st}.`]);
-  return qPost(r, hook, [`Hits in ${pct(p.p)} of our sims.`, L.length ? `Went over in ${h} of his last ${L.length}.` : '', /Grade/.test(hook) ? '' : `Grade ${grade(p.edge)}.`], kitLink(k, g), HT[k]);
+  const r = qRng(key), L = P.log.filter(z => z[p.stat] != null).slice(-10), h = L.filter(z => z[p.stat] > p.strike).length, st = LBL[p.stat], avg = ((P.avgs || {})[p.stat] || {}).SZN;
+  const hook = qPick(r, [`${p.name} ${p.strike + .5}+ ${st} tonight.`, `Projected above his average: ${p.name}, ${p.strike + .5}+ ${st}.`, `${p.name}, ${p.strike + .5}+ ${st} vs ${P.opp}.`, `Our sims like ${p.name} to clear his season average in ${st} tonight.`]);
+  return qPost(r, hook, [`Hits in ${pct(p.p)} of our sims.`, avg != null ? `Season average: ${avg.toFixed(1)}.` : '', L.length ? `Went over in ${h} of his last ${L.length}.` : '', p.price != null ? `Grade ${grade(p.edge)}.` : ''], kitLink(k, g), HT[k]);
 }
 function qSlipText(k, L, t, key) {
   const r = qRng(key), S = SHORTN[k], jp = joint(L), mk = mktJoint(L), pay = (10 / Math.max(mk, 1e-4) - 10).toFixed(0);
-  const hook = t === 'moon' ? qPick(r, [`${S} moonshot: ${L.length} legs, about ${amer(mk)}.`, `Swinging big tonight. ${L.length}-leg ${S} moonshot.`, `$10 to win about $${pay} at market prices. Tonight's ${S} moonshot:`, `Long shot, massive payout. ${S} ${L.length}-leg:`])
+  const hook = t === 'moon' ? qPick(r, [`${S} moonshot: ${L.length} legs, about ${amer(mk)}.`, `Swinging big tonight. ${L.length}-leg ${S} moonshot.`, `$10 to win about $${pay} at fair odds. Tonight's ${S} moonshot:`, `Long shot, massive payout. ${S} ${L.length}-leg:`])
     : qPick(r, [`Tonight's conservative ${S} parlay:`, `Playing it safe: our most likely ${S} legs.`, `${S} parlay built to cash, not to brag:`, `Low risk, about even money. Tonight's ${S} ${L.length}-leg:`]);
-  const sum = t === 'moon' ? `Hits in ${pct(jp, 1)} of our sims. Market prices put it near ${amer(mk)}; your book will differ.` : `All ${L.length} hit in ${pct(jp)} of our sims. Market price about ${amer(mk)}; your book will differ.`;
+  const sum = t === 'moon' ? `Hits in ${pct(jp, 1)} of our sims. Fair odds about ${amer(mk)}; your book's payout will differ.` : `All ${L.length} hit in ${pct(jp)} of our sims. Fair odds about ${amer(mk)}; your book will differ.`;
   return qPost(r, `${hook}\n${sum}`, L.map(c => `• ${sideLbl(c.l, c.s)}`), `https://${kitHost()}/#parlay`, HT[k]);
 }
 function qUpsetText(k, U, key) {
@@ -2131,15 +2133,15 @@ async function renderQueue() {
         if (k === 'nfl' || k === 'nba') { const FR = await kitFantasyRows(k, g).catch(() => []);
           if (FR.length) add(k === 'nfl' ? 5 : 8, when(4, 10.5), {label: `Fantasy: ${g.away} at ${g.home}`, kind: 'fantasy', slug: gslug(k, g), w: 1080, h: 1350, make: () => kitFantasyCard(A, k, g, FR), text: qFantasyText(k, g, FR, K('f-' + g.id)), key: `fan-${g.id}`}, tip - 10 * 6e4); } }
       // the best single props, one card each
-      const solid = p => p.edge >= .035 && p.price >= .3 && p.price <= .75 && !(/YD$/.test(p.stat) && p.strike < 19.5) && !(p.stat === 'REC' && p.strike < 2.5);
-      if (d) d.picks.filter(p => G.some(g => g.id === p.gid) && solid(p)).sort((a, b) => b.edge - a.edge).slice(0, 4).forEach((p, i) => { const g = G.find(x => x.id === p.gid), P = d.players.find(x => x.pid === p.pid); if (!g || !P) return;
+      const solid = p => (p.price == null ? p.lift >= .1 : p.edge >= .035 && p.price >= .3 && p.price <= .75) && !(/YD$/.test(p.stat) && p.strike < 19.5) && !(p.stat === 'REC' && p.strike < 2.5);
+      if (d) d.picks.filter(p => G.some(g => g.id === p.gid) && solid(p)).sort((a, b) => (b.edge ?? b.lift) - (a.edge ?? a.lift)).slice(0, 4).forEach((p, i) => { const g = G.find(x => x.id === p.gid), P = d.players.find(x => x.pid === p.pid); if (!g || !P) return;
         add(i < 2 ? 6 : 8, at(12, 30 + i * 45 + pro(k) * 20), {label: `Prop: ${p.name} ${p.strike + .5}+ ${LBL[p.stat]}`, kind: 'prop', slug: gslug(k, g), w: 1080, h: 1350, make: () => kitOnePropCard(A, k, g, p, P), text: qPropText(k, g, p, P, K(`p-${p.pid}-${p.stat}`)), key: `p1-${p.pid}-${p.stat}`}, Date.parse(g.date) - 20 * 6e4); });
     }
     // 4. parlays (groups of games, NHL included): a conservative one midday and a moonshot in the evening, per sport
     for (const k of live.filter(k => !D.sports[k].no_props)) await withSport(k, async () => { LG = dayGames((await pz(k)).games);
       ['steady', 'moon'].forEach((t, i) => { const L = buildFixed(t); if (!L) return; const T2 = TH(t), first = Math.min(...L.map(c => Date.parse(c.l.game.date))), mk = mktJoint(L);
         add(k === 'nhl' ? 8 : 6, at(i ? 16 : 13, pro(k) * 20), {label: `Parlay: ${SHORTN[k]} ${T2.n}`, kind: t === 'moon' ? 'moonshot-parlay' : 'conservative-parlay', slug: k, w: 1080, h: 1350,
-          make: () => kitSlipCard(A, k, L, `${L.length}-leg`, t === 'moon' ? 'Moonshot' : 'Conservative', t === 'moon' ? `Long shot. About $${(10 / Math.max(mk, 1e-4) - 10).toFixed(0)} on $10 at market prices; books differ.` : 'Our most likely legs tonight.', ''), text: qSlipText(k, L, t, K(`pz-${k}-${t}`)), key: `pz-${k}-${t}`}, first - 15 * 6e4); }); });
+          make: () => kitSlipCard(A, k, L, `${L.length}-leg`, t === 'moon' ? 'Moonshot' : 'Conservative', t === 'moon' ? `Long shot. About $${(10 / Math.max(mk, 1e-4) - 10).toFixed(0)} on $10 at fair odds; books differ.` : 'Our most likely legs tonight.', ''), text: qSlipText(k, L, t, K(`pz-${k}-${t}`)), key: `pz-${k}-${t}`}, first - 15 * 6e4); }); });
     // 5. upset watch per sport (a group card)
     for (const [j, k] of live.entries()) { const U = upsetGames(k).filter(u => k !== 'ncaab' || bigCbb(u.g)); if (U.length < 2) continue; const first = Math.min(...U.map(u => Date.parse(u.g.date)));
       add(5, Math.min(at(15, 30 + j * 15), first - 45 * 6e4), {label: `Upset watch: ${SHORTN[k]}`, kind: 'upset', slug: k, w: 1080, h: 1350, make: () => kitUpsetCard(A, k, U), text: qUpsetText(k, U, K('up-' + k)), key: `upset-${k}`}, first - 10 * 6e4); }
@@ -2378,7 +2380,7 @@ const TOOLS = [
   {name: 'get_slate', description: 'Upcoming games for a sport with model win %, average score, sportsbook %, lineup notes.', inputSchema: {type: 'object', properties: {sport: {type: 'string', enum: ['nfl', 'nba', 'nhl', 'ncaab', 'ncaaf']}}, required: ['sport']},
     execute: ({sport: s}) => D.sports[s].games.slice(0, 20).map(g => ({game: `${g.away} @ ${g.home}`, start_et: fmtDay(g.date) + ' ' + fmtTime(g.date), model_home_win: +g.p_home.toFixed(3), book_home_win: g.mkt_p_home && +g.mkt_p_home.toFixed(3), avg_score: `${g.away} ${g.proj_away.toFixed(1)} - ${g.home} ${g.proj_home.toFixed(1)}`, spread: lineTxt(g), fair_spread: fairTxt(g), total: g.total, model_total: +g.proj_total.toFixed(1), p_over: g.p_over && +g.p_over.toFixed(3), lineup_away: g.notes_a, lineup_home: g.notes_h}))},
   {name: 'get_picks', description: "Today's top prop picks for a sport: our sim %, market midpoint, price, edge after fee, and evidence notes.", inputSchema: {type: 'object', properties: {sport: {type: 'string', enum: ['nfl', 'nba', 'nhl']}}, required: ['sport']},
-    execute: async ({sport: s}) => (await props(s)).picks.slice(0, 12).map(p => ({player: p.name, team: p.team, opp: p.opp, prop: `${p.side} ${p.strike} ${LBL[p.stat]}`, our_pct: +p.p.toFixed(3), market_mid: +p.mkt.toFixed(3), price_cents: Math.round(p.price * 100), venue: p.src, edge_pts: +(p.edge * 100).toFixed(1), notes: p.notes.map(n => n.join(': '))}))},
+    execute: async ({sport: s}) => (await props(s)).picks.slice(0, 12).map(p => ({player: p.name, team: p.team, opp: p.opp, prop: `${p.side} ${p.strike} ${LBL[p.stat]}`, our_pct: +p.p.toFixed(3), market_mid: p.mkt != null ? +p.mkt.toFixed(3) : null, price_cents: Math.round(p.price * 100), venue: p.src, edge_pts: +(p.edge * 100).toFixed(1), notes: p.notes.map(n => n.join(': '))}))},
   {name: 'find_player', description: "A player's projections, recent averages, last 10 games and market lines. Partial names work.", inputSchema: {type: 'object', properties: {name: {type: 'string'}}, required: ['name']},
     execute: async ({name}) => { const n = name.toLowerCase(); for (const s of ['nfl', 'nba', 'nhl']) { const P = (await props(s)).players.find(p => p.name.toLowerCase().includes(n));
       if (P) return {sport: s, name: P.name, team: P.team, opp: P.opp, status: P.status, projected_minutes: P.min && +P.min.toFixed(1), proj: Object.fromEntries(Object.entries(P.proj).map(([k, v]) => [LBL[k], {avg: +v.mean.toFixed(1), p10: v.p10, p90: v.p90}])), averages: Object.fromEntries(Object.entries(P.avgs).map(([k, v]) => [LBL[k], Object.fromEntries(Object.entries(v).map(([a, b]) => [a, +b.toFixed(1)]))])), last10: P.log.slice(-10), market_lines: Object.fromEntries(Object.entries(P.markets).map(([k, v]) => [LBL[k], v.map(x => ({line: x.strike + .5 + '+', our: +(x.p_adj ?? x.p).toFixed(3), market_mid: x.mid && +x.mid.toFixed(3), best_over_cents: Math.round(x.yes_ask * 100), over_venue: x.src_yes, best_under_cents: x.no_ask != null ? Math.round(x.no_ask * 100) : null, under_venue: x.src_no}))]))}; }
@@ -2410,7 +2412,7 @@ TOOLS.push(
       return L.map((P, i) => ({name: P.name, team: P.team, opp: P.opp, proj: +P.fp[f].mean.toFixed(1), range80: [+P.fp[f].p10.toFixed(1), +P.fp[f].p90.toFixed(1)], outscores_others: +w[i].toFixed(3)})); }}
 );
 const SYS = `You are Pink Dragon Sports' research assistant for NFL, NBA, NHL, college football (ncaaf) and college basketball (ncaab; game sims only, no player props). Today is ${new Date().toLocaleDateString('en-US', {timeZone: TZ, weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'})}.
-Use the tools to get numbers before answering anything about games, players, props or the record; never invent stats. Call prop prices "the market"; only name the sources (Kalshi, a prediction market; game lines are DraftKings via ESPN) if the user asks where prices come from. Cite the specific numbers you used (sim %, market %, price, last-10, averages). If the data does not cover something (e.g. a player not playing today, news after the data was built), say so plainly.
+Use the tools to get numbers before answering anything about games, players, props or the record; never invent stats. Prop lines are Pink Dragon's own (set at the player's season average); there are no third-party prop prices. Game lines are sportsbook lines; name the source only if asked. Cite the specific numbers you used (sim %, market %, price, last-10, averages). If the data does not cover something (e.g. a player not playing today, news after the data was built), say so plainly.
 For parlays: find legs with find_parlay_legs, then price them with price_parlay (it accounts for same-game correlation). For fantasy: use fantasy_rankings and start_sit.
 Be direct and brief: a verdict line, then 2-5 short evidence lines. Plain text, no markdown headers or tables. Our edge numbers are research, not advice; never tell someone to bet money, and mention that the sportsbook has been more accurate than the model on game winners when asked about game picks. 21+.`;
 function addMsg(role, text, tools) { const el = document.createElement('div'); el.className = 'msg ' + (role === 'user' ? 'u' : 'a'); el.textContent = text; if (tools) { const t = document.createElement('div'); t.className = 'tools'; t.textContent = tools; el.appendChild(t); } $('msgs').appendChild(el); $('msgs').scrollTop = 1e9; return el; }
@@ -2502,7 +2504,7 @@ function renderRecord() {
   $('pc-n').textContent = pc ? `${pc.n.toLocaleString()} player props checked over the last 4 weeks, each projected before the game. When our sims said this chance, here is how often it hit.` : 'Prop calibration builds as games finish.';
   $('pcal').innerHTML = pc ? `<thead><tr><th>Our sims said</th><th>Props</th><th>Average call</th><th>Actually hit</th></tr></thead><tbody>${pc.buckets.map(b => `<tr><td>${esc(b.bucket)}</td><td>${b.n.toLocaleString()}</td><td>${pct(b.pred)}</td><td><b>${pct(b.actual)}</b></td></tr>`).join('')}</tbody>` : '';
   const R = D.picks_record;
-  $('plog').textContent = R.n ? `Flagged props: ${R.w}–${R.n - R.w} (${pct(R.w / R.n)}), ${R.units >= 0 ? '+' : '−'}${Math.abs(R.units).toFixed(2)} per $1 contracts on $${R.staked.toFixed(2)} staked. ${R.pending} waiting on games.` : `Every flagged prop is logged with its price and graded after the game. ${R.pending} are waiting on today's games; the first results post tomorrow.`;
+  $('plog').textContent = R.n ? `Flagged props: ${R.w}–${R.n - R.w} (${pct(R.w / R.n)}), ${R.staked ? `Through Dec 5 at market prices: ${R.units >= 0 ? '+' : '−'}${Math.abs(R.units).toFixed(2)} per $1 contracts on $${R.staked.toFixed(2)} staked.` : ''} ${R.pending} waiting on games.` : `Every flagged prop is logged with its line and graded after the game. ${R.pending} are waiting on today's games; the first results post tomorrow.`;
   const P = S.power, mx = Math.max(...P.map(p => Math.abs(p.net))), u = sport === 'nhl' ? 'goals' : 'points';
   $('pw-h').textContent = 'Power ratings';
   $('pw-n').textContent = `Expected margin vs an average team on a neutral ${sport === 'nhl' ? 'rink' : sport === 'nba' ? 'court' : 'field'}, in ${u}.`;
@@ -2565,10 +2567,10 @@ async function propTable() {
   const L = PLOG.filter(x => x.sport === sport).slice().reverse(), box = $('ptable'); if (!box) return;
   if (!L.length) { box.innerHTML = ''; $('ptn').textContent = D.sports[sport].no_props ? 'College games have no player props.' : 'No flagged props for this sport yet.'; return; }
   const g = L.filter(x => x.result === 'win' || x.result === 'loss'), w = g.filter(x => x.result === 'win').length;
-  $('ptn').textContent = `${w}–${g.length - w} so far${L.length > g.length ? `, ${L.length - g.length} waiting on games` : ''}. Logged before the game at the price shown, graded after. Nothing is ever removed.`;
+  $('ptn').textContent = `${w}–${g.length - w} so far${L.length > g.length ? `, ${L.length - g.length} waiting on games` : ''}. Logged before the game at the line shown, graded after. Nothing is ever removed. Through Dec 5 the lines and prices came from a prediction market; since then the lines are our own, set at each player's season average.`;
   const rs = x => x.result === 'win' ? '<span class="w">W</span>' : x.result === 'loss' ? '<span class="l">L</span>' : x.result === 'void' ? 'Void' : '<span class="meta">Pending</span>';
   box.innerHTML = `<thead><tr><th>Date</th><th style="text-align:left">Player</th><th style="text-align:left">Prop</th><th>Price</th><th>Our chance</th><th>Result</th><th>Actual</th></tr></thead><tbody>` +
-    L.slice(0, 150).map(x => `<tr><td>${esc(new Date(x.date).toLocaleDateString('en-US', {timeZone: TZ, month: 'short', day: 'numeric'}))}</td><td style="text-align:left">${esc(x.name)} <span class="meta">${esc(x.team || '')}</span></td><td style="text-align:left">${esc(x.side === 'under' ? 'Under' : 'Over')} ${esc(x.strike)} ${esc(LBL[x.stat] || x.stat)}</td><td>${Math.round(x.price * 100)}¢</td><td>${pct(x.p)}</td><td>${rs(x)}</td><td>${x.actual != null ? esc(x.actual) : '—'}</td></tr>`).join('') + '</tbody>';
+    L.slice(0, 150).map(x => `<tr><td>${esc(new Date(x.date).toLocaleDateString('en-US', {timeZone: TZ, month: 'short', day: 'numeric'}))}</td><td style="text-align:left">${esc(x.name)} <span class="meta">${esc(x.team || '')}</span></td><td style="text-align:left">${esc(x.side === 'under' ? 'Under' : 'Over')} ${esc(x.strike)} ${esc(LBL[x.stat] || x.stat)}</td><td>${x.price != null ? Math.round(x.price * 100) + '¢' : '<span class="meta">our line</span>'}</td><td>${pct(x.p)}</td><td>${rs(x)}</td><td>${x.actual != null ? esc(x.actual) : '—'}</td></tr>`).join('') + '</tbody>';
 }
 /* ---------- shell ---------- */
 /* big, simple sport switcher at the top of Props and Parlays */
@@ -2591,7 +2593,7 @@ async function render() {
   { const na = document.querySelector(`nav a[data-v="${view}"]`); if (na) na.parentElement.scrollLeft = Math.max(0, na.offsetLeft - na.parentElement.clientWidth / 2 + na.clientWidth / 2); }
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + view));
   const S = D.sports[sport], G = S.games;
-  $('sub').textContent = `${G.length} ${SNAME[sport]} games, each played out ${D.n_sims.toLocaleString()} times${S.no_props ? '' : ' · ' + S.n_picks + (S.n_picks === 1 ? ' prop' : ' props') + ' worth a look'}.`;
+  $('sub').textContent = `${G.length} ${SNAME[sport]} games, each played out ${D.n_sims.toLocaleString()} times${S.no_props ? '' : ' · ' + S.n_picks + (S.n_picks === 1 ? ' prop' : ' props') + ' flagged'}.`;
   document.querySelector('.pills').style.display = ['today', 'props', 'parlay', 'fantasy', 'record', 'draft'].includes(view) ? 'none' : '';
   if (['props', 'parlay', 'fantasy', 'record'].includes(view)) drawSbar();
   if (view === 'today') { renderToday(); $('sub').textContent = 'Today across every sport: every game played out 10,000 times.'; }
@@ -2611,6 +2613,7 @@ async function render() {
   if (view === 'mine') renderMine();
   if (view === 'record') renderRecord();
 }
+const bookName = g => ({draftkings: 'DraftKings', fanduel: 'FanDuel', betmgm: 'BetMGM', caesars: 'Caesars'})[String(g.line_src || '').split(':')[1]] || 'DraftKings';
 const gslug = (sp, g) => `${sp}-${g.away}-${g.home}`.toLowerCase().replace(/[^a-z0-9-]/g, '');
 const siteBase = () => { let s = ''; try { s = localStorage.getItem('pd-site') || ''; } catch (x) {} return (s || (window.claude ? '' : location.href.split('#')[0])).replace(/#.*$/, ''); };
 const gameLink = (sp, g) => siteBase() ? siteBase() + '#' + gslug(sp, g) : '';
@@ -2686,7 +2689,7 @@ pickBase().then(b => { DBASE = b; return Promise.all([fetch(DBASE + 'data.json',
   if (!seen && !location.hash) { view = 'welcome'; try { localStorage.setItem('pd-seen', '1'); } catch (x) {} }
   let saved = null; try { saved = localStorage.getItem('sb-sport'); } catch (x) {}
   if (D.sports[saved]) sport = saved;
-  $('stamp').textContent = `Updated ${new Date(D.generated).toLocaleString('en-US', {timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})} ET. Scores, injuries and DraftKings lines from ESPN's public feeds; prop prices from Kalshi's public data.`;
+  $('stamp').textContent = `Updated ${new Date(D.generated).toLocaleString('en-US', {timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})} ET. ${D.line_src === 'oddsapi' ? 'Game lines and scores from The Odds API; injuries from ESPN' : 'Scores, injuries and DraftKings lines from ESPN'}; prop lines are our own.`;
   { const age = (Date.now() - Date.parse(D.generated)) / 36e5; let b = $('stale');
     if (age > 12) { if (!b) { b = document.createElement('div'); b.id = 'stale'; b.setAttribute('role', 'status'); b.style.cssText = 'background:#22101a;color:#fff;padding:10px 16px;text-align:center;font:600 14px Inter,sans-serif'; document.body.prepend(b); }
       b.textContent = `Heads up: these numbers were last updated ${Math.round(age)} hours ago. Injuries and lines may have changed since.`; } else if (b) b.remove(); }
