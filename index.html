@@ -875,7 +875,7 @@ function dayResults(sp, day) { const R = ((D.sports[sp] || {}).recent || []).fil
   const w = R.filter(pickRight).length; const show = R.length <= 10 ? R : R.slice().sort((a, b) => Math.abs(a.p_home - .5) - Math.abs(b.p_home - .5)).slice(0, 10);
   return {all: R, w, l: R.length - w, show: show.sort((a, b) => a.date < b.date ? -1 : 1)}; }
 function kitResultsCard(A, sp, day, X) {
-  const W = 1080, x = 56, w = W - 112, n = X.show.length, rh = n <= 6 ? 130 : 96, y0 = 330, h = 30 + n * rh, H = Math.max(1350, y0 + h + 230);
+  const W = 1080, x = 56, w = W - 112, n = X.show.length, rh = n <= 6 ? 130 : 96, y0 = 330, h = 30 + n * rh, H = Math.max(1080, y0 + h + 230);
   const dl = new Date(day + 'T17:00:00Z').toLocaleDateString('en-US', {weekday: 'long', month: 'short', day: 'numeric'});
   const g0 = {date: day + 'T17:00:00Z', chip: `Results · ${SHORTN[sp]} · ${dl}`};
   let s = kitTitle(x, 230, 'How we', 'did', 96) + `<text x="${x}" y="286" font-size="30" fill="#fff">${kx(`${dl}: ${X.w}–${X.l} picking winners` + (X.all.length > n ? ` (${n} of ${X.all.length} games shown, the closest calls)` : ''))}</text>` + kpanel(x, y0, w, h);
@@ -969,9 +969,9 @@ const upsetText = (sp, U) => `Upset watch: ${SNAME[sp]} tonight\n\n` + U.map(u =
 const closestText = (sp, g) => `Closest game on tonight's ${SNAME[sp]} board: ${g.away_name} at ${g.home_name}.\n\n${g.away} ${pct(1 - g.p_home)}, ${g.home} ${pct(g.p_home)} in 10,000 sims. Average score ${g.away} ${ps(g.proj_away, sp)}, ${g.home} ${ps(g.proj_home, sp)}.\n\nPink Dragon Sports. Research, not betting advice. 21+\n${kitLink(sp, g)}`;
 /* generic grid of drawn cards with Save image / Copy post text */
 function kitGallery(box, items) {
-  box.innerHTML = `<div class="kitg">${items.map((it, i) => `<figure class="kit">${it.time ? `<div class="meta" style="font-weight:700;margin-bottom:6px">${esc(it.time)} · ${esc(it.label)}</div>` : ''}${it.video ? `<video controls playsinline preload="metadata" src="${esc(it.video)}" style="width:100%;border-radius:12px"></video>` : `<img alt="${esc(it.label)}" ${it.make && !it.svg ? `data-lazy="${i}" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${it.w} ${it.h}'><rect width='100%' height='100%' fill='%23f6e4ee'/></svg>`)}"` : `src="${it.file ? esc(it.file) : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(it.svg)}"`}>`}
+  box.innerHTML = `<div class="kitg">${items.map((it, i) => `<figure class="kit">${it.time ? `<div style="display:flex;align-items:baseline;gap:10px;margin-bottom:8px"><span style="font-size:26px;font-weight:800;color:#ee1173">${esc(it.time)}</span><span style="font-weight:700">${esc(it.label)}</span></div>` : ''}${it.video ? `<video controls playsinline preload="metadata" src="${esc(it.video)}" style="width:100%;border-radius:12px"></video>` : `<img alt="${esc(it.label)}" ${it.make && !it.svg ? `data-lazy="${i}" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${it.w} ${it.h}'><rect width='100%' height='100%' fill='%23f6e4ee'/></svg>`)}"` : `src="${it.file ? esc(it.file) : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(it.svg)}"`}>`}
     <figcaption>${it.time ? '' : `<b>${esc(it.label)}</b>`}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${it.video ? `<a class="btn ghost" href="${esc(it.video)}" download style="display:inline-flex;align-items:center;text-decoration:none">Save video</a>` : `<button class="btn ghost" type="button" data-gs="${i}">Save image</button>`}<button class="btn ghost" type="button" data-gc="${i}">Copy post text</button>${it.key ? `<label class="note" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-gd="${i}" ${qDone(it.key) ? 'checked' : ''}> Posted</label>` : ''}</div>
-    <details style="margin-top:6px"><summary class="meta">Post text</summary><p style="white-space:pre-wrap;font-size:14px;margin:6px 0">${esc(typeof it.text === 'function' ? it.text() : it.text)}</p></details></figcaption></figure>`).join('')}</div>`;
+    ${it.time ? `<div style="margin-top:10px;border:1px solid var(--rule);border-radius:12px;padding:12px 14px;background:#fff7fb"><div class="meta" style="font-weight:700;margin-bottom:4px">Post this:</div><p style="white-space:pre-wrap;font-size:16px;line-height:1.4;margin:0">${esc(typeof it.text === 'function' ? it.text() : it.text)}</p></div>` : `<details style="margin-top:6px"><summary class="meta">Post text</summary><p style="white-space:pre-wrap;font-size:14px;margin:6px 0">${esc(typeof it.text === 'function' ? it.text() : it.text)}</p></details>`}</figcaption></figure>`).join('')}</div>`;
   box.querySelectorAll('[data-gs]').forEach(b => b.onclick = async () => { const it = items[+b.dataset.gs]; b.textContent = 'Saving…';
     if (it.file) { try { const r = await fetch(it.file); await saveBlob(new Blob([await r.arrayBuffer()], {type: 'image/png'}), 'pinkdragon-' + it.file.split('/').pop().split('?')[0], b); } catch (x) { b.textContent = 'Could not save'; } }
     else { if (!it.svg && it.make) it.svg = it.make(); kitSave(it, b); } });
@@ -2010,8 +2010,9 @@ async function renderQueue() {
     const K = k => `${td}-${k}`;
     // 1. recaps: one card per sport, all of yesterday's games together
     let m = 0;
-    for (const k of TORDER) { const day = lastResultsDay(k); if (!day || (Date.now() - new Date(day + 'T12:00:00Z')) > 2.5 * 864e5) continue; const X = dayResults(k, day); if (!X.all.length) continue;
-      add(1, at(8, m++ * 15), {label: `Recap: ${SHORTN[k]} ${X.w}–${X.l}`, kind: 'recap', slug: `${k}-${day}`, w: 1080, h: Math.max(1350, 330 + 30 + X.show.length * (X.show.length <= 6 ? 130 : 96) + 230), make: () => kitResultsCard(A, k, day, X), text: qRecapText(k, day, X, K('rec-' + k)), key: 'res-' + k}); }
+    const yday = new Date(Date.parse(td + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10);
+    for (const k of TORDER) { const day = lastResultsDay(k); if (day !== yday) continue; const X = dayResults(k, day); if (!X.all.length) continue;
+      add(1, at(8, m++ * 15), {label: `Recap: ${SHORTN[k]} ${X.w}–${X.l}`, kind: 'recap', slug: `${k}-${day}`, w: 1080, h: Math.max(1080, 330 + 30 + X.show.length * (X.show.length <= 6 ? 130 : 96) + 230), make: () => kitResultsCard(A, k, day, X), text: qRecapText(k, day, X, K('rec-' + k)), key: 'res-' + k}); }
     const live = TORDER.filter(k => D.sports[k] && D.sports[k].games.some(g => etDay(g.date) === td && new Date(g.date) > now));
     // 2. previews: every game in each sport together (the slate images)
     live.forEach((k, j) => { const S = shareM.filter(m => m.sport === k && /_slate(_\d+)?\.png/.test(m.file)), G = D.sports[k].games.filter(g => etDay(g.date) === td && g.anchored && (k !== 'ncaab' || bigCbb(g)));
@@ -2451,7 +2452,7 @@ $('recent').addEventListener('click', e => { const tr = e.target.closest('tr[dat
 async function recShare() {
   const box = $('rshare'); if (!box) return; const day = lastResultsDay(sport); if (!day) { box.innerHTML = '<p class="note">No finished games yet.</p>'; return; }
   const X = dayResults(sport, day), A = await kitAssets();
-  kitGallery(box, [{kind: 'results', slug: `${sport}-${day}`, label: `${SHORTN[sport]} results card, ${day}`, w: 1080, h: Math.max(1350, 330 + 30 + X.show.length * (X.show.length <= 6 ? 130 : 96) + 230), svg: kitResultsCard(A, sport, day, X), text: resultsText(sport, day, X)}]);
+  kitGallery(box, [{kind: 'results', slug: `${sport}-${day}`, label: `${SHORTN[sport]} results card, ${day}`, w: 1080, h: Math.max(1080, 330 + 30 + X.show.length * (X.show.length <= 6 ? 130 : 96) + 230), svg: kitResultsCard(A, sport, day, X), text: resultsText(sport, day, X)}]);
 }
 /* every flagged prop, one row each, W or L */
 let PLOG = null, PWALL = false;
