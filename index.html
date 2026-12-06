@@ -20,7 +20,7 @@ addEventListener('hashchange',pv);addEventListener('load',pv);})();
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="canonical" href="https://pinkdragonai.co/">
 <title>Pink Dragon Sports · Sports predictions you can audit</title>
-<meta name="description" content="Free sports predictions for the NFL, NBA, NHL and college games, published before every game, graded after and never deleted. Three numbers on every game, each with a public record.">
+<meta name="description" content="Free sports predictions for the NFL, NBA and college games, published before every game, graded after and never deleted. Three numbers on every game, each with a public record.">
 <link rel="artifact-thumbnail" href="thumb.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ee1173">
@@ -263,7 +263,7 @@ html.web .needs-claude{display:none!important}
     <div class="head">
       <div><h1 class="sr">Pink Dragon Sports</h1><a class="brand" href="#today" aria-label="Pink Dragon Sports home"><img src="brand/mark.png" alt="" width="64" height="74"><img src="brand/wordmark.png" alt="pink dragon sports" width="216" height="48"></a><p class="sub" id="sub">Loading today's sims…</p></div>
       <div class="pills" role="group" aria-label="Sport">
-        <button id="t-nfl" data-s="nfl">NFL</button><button id="t-nba" data-s="nba">NBA</button><button id="t-nhl" data-s="nhl">NHL</button><button id="t-ncaaf" data-s="ncaaf">CFB</button><button id="t-ncaab" data-s="ncaab">CBB</button>
+        <button id="t-nfl" data-s="nfl">NFL</button><button id="t-nba" data-s="nba">NBA</button><button id="t-ncaaf" data-s="ncaaf">CFB</button><button id="t-ncaab" data-s="ncaab">CBB</button>
       </div>
       <div class="srch"><input type="search" id="sq" placeholder="Search a player or team" autocomplete="off" aria-label="Search players and teams"><div id="sres" role="listbox" hidden></div></div>
     </div>
@@ -279,7 +279,7 @@ html.web .needs-claude{display:none!important}
     <div class="wel">
       <div>
         <h2 class="wh">Sports predictions you can audit. <span>Nothing hidden.</span></h2>
-        <p class="wl">Pink Dragon Sports publishes a prediction for every NFL, NBA, NHL and college game before it starts, grades it after, and never deletes one. Every game shows three numbers, the sportsbook's, our own model's and ours, and each keeps a public record, including where the sportsbooks still beat us.</p>
+        <p class="wl">Pink Dragon Sports publishes a prediction for every NFL, NBA and college game before it starts, grades it after, and never deletes one. Every game shows three numbers, the sportsbook's, our own model's and ours, and each keeps a public record, including where the sportsbooks still beat us.</p>
         <div class="ctas"><a class="btn" href="#games">See today's sims</a><a class="btn ghost" href="#props">Today's best props</a><a class="btn ghost" href="#parlay">Grade my slip</a></div>
       </div>
       <div class="proof" id="proof"></div>
@@ -624,7 +624,7 @@ html.web .needs-claude{display:none!important}
       <p><b>Dec 5, 2026 (model 2026.12.05).</b> Public ledger started: every prediction time-stamped before the game.</p>
     </details>
     <p class="note" id="stamp" style="margin-top:18px"></p>
-    <p class="note browse">Every game, team and player on its own page: <a href="/nfl/">NFL predictions</a> · <a href="/nba/">NBA predictions</a> · <a href="/nhl/">NHL predictions</a> · <a href="/ncaaf/">College football</a> · <a href="/ncaab/">College basketball</a></p>
+    <p class="note browse">Every game, team and player on its own page: <a href="/nfl/">NFL predictions</a> · <a href="/nba/">NBA predictions</a> · <a href="/ncaaf/">College football</a> · <a href="/ncaab/">College basketball</a></p>
     <p class="note">Pink Dragon Sports. For research and entertainment, not betting advice. 21+. If gambling stops being fun, call 1-800-GAMBLER.</p>
     <p class="note"><a href="#welcome">About</a> · <a href="#terms">Terms</a> · <a href="#privacy">Privacy</a> · <a href="#terms">Responsible gaming</a></p>
   </div>
@@ -644,7 +644,7 @@ const LBL = {TD:'touchdowns',INT:'interceptions',STL:'steals',BLK:'blocks',TO:'t
 const UNIT = {nfl:'pts', nba:'pts', nhl:'goals', ncaab:'pts', ncaaf:'pts'};
 const SNAME = {nfl: 'NFL', nba: 'NBA', nhl: 'NHL', ncaab: 'college basketball', ncaaf: 'college football'};
 const LIKE = sp => (D.sports[sp] && D.sports[sp].like) || sp;
-const noProps = el => { $(el).innerHTML = `<p class="note">Player props and fantasy are NFL, NBA and NHL only for now. ${esc(SNAME[sport])} has game sims, parlays and the track record.</p>`; };
+const noProps = el => { $(el).innerHTML = `<p class="note">Player props and fantasy are NFL and NBA only for now. ${esc(SNAME[sport])} has game sims, parlays and the track record.</p>`; };
 /* email signup: paste the Google Form link here; the box stays hidden until it's set */
 const SIGNUP_URL = '';
 document.addEventListener('DOMContentLoaded', () => { if (!SIGNUP_URL) return; document.querySelectorAll('[data-signup]').forEach(b => { b.hidden = false; b.querySelector('[data-signup-link]').href = SIGNUP_URL; }); });
@@ -1276,7 +1276,7 @@ const GSEEN = {}, GLS = {};
 $('gtabs').addEventListener('click', e => { const b = e.target.closest('[data-gt]'); if (!b) return; gTab = b.dataset.gt; gameTabs(); if (gTab === 'sims') drawHist(); });
 /* ---------- Today: every sport on one page ---------- */
 const etDay = d => new Date(d).toLocaleDateString('en-CA', {timeZone: TZ});
-const TORDER = ['nfl', 'nba', 'nhl', 'ncaaf', 'ncaab'], TSHORT = {nfl: 'NFL', nba: 'NBA', nhl: 'NHL', ncaaf: 'College football', ncaab: 'College basketball'};
+const TORDER = ['nfl', 'nba', 'ncaaf', 'ncaab'], TSHORT = {nfl: 'NFL', nba: 'NBA', nhl: 'NHL', ncaaf: 'College football', ncaab: 'College basketball'};
 function todayGames(sp) {
   const G = (D.sports[sp] || {}).games || []; if (!G.length) return {day: null, games: []};
   const t = etDay(new Date()), today = G.filter(g => etDay(g.date) === t);
@@ -1746,7 +1746,7 @@ const ncdf = x => { const t = 1 / (1 + .2316419 * Math.abs(x)), d = .3989423 * M
 function teamAbbr(sp, t) { if (!t) return null; const T = D.sports[sp].teams, q = String(t).toLowerCase().trim();
   for (const [ab, v] of Object.entries(T)) if (ab.toLowerCase() === q || (v.nick || '').toLowerCase() === q || (v.name || '').toLowerCase() === q || (v.short || '').toLowerCase() === q || q.includes((v.nick || '#').toLowerCase())) return ab; return null; }
 async function matchLeg(L) {
-  const sps = ['nfl', 'nba', 'nhl', 'ncaab', 'ncaaf'].includes(L.sport) ? [L.sport] : ['nba', 'nfl', 'nhl', 'ncaab', 'ncaaf'];
+  const sps = ['nfl', 'nba', 'ncaab', 'ncaaf'].includes(L.sport) ? [L.sport] : ['nba', 'nfl', 'ncaab', 'ncaaf'];
   for (const sp of sps) { const d = await pz(sp), G = D.sports[sp].games;
     if (L.type === 'prop') { const code = STATC[String(L.stat || '').toLowerCase()]; if (!code || !L.player) continue;
       const pn = nm(L.player), legs = d.games.flatMap(g => g.legs.filter(l => l.kind === 'prop' && l.stat === code && (nm(l.name) === pn || nm(l.name).endsWith(pn) || pn.endsWith(nm(l.name)))));
@@ -1880,7 +1880,7 @@ async function readRoster(file) {
   const prompt = 'Read this fantasy sports roster screenshot. Return JSON only: {"sport":"nfl"|"nba"|"nhl"|"other","players":[{"name":string,"pos":string|null,"team":string|null}]}. Include every player shown (starters and bench). Use full names when visible.';
   let r; try { r = sample.json ? await sample.json(prompt, {images: [file]}) : JSON.parse((await sample(prompt, {images: [file]})).text); }
   catch (e) { out.innerHTML = '<p class="note">Couldn\'t read that screenshot. Try a clearer one.</p>'; return; }
-  const sp = ['nfl', 'nba', 'nhl'].includes(r && r.sport) ? r.sport : sport;
+  const sp = ['nfl', 'nba'].includes(r && r.sport) ? r.sport : sport;
   if (sp !== sport) { sport = sp; fFmt = fDay = null; fPos = 'All'; fCmp = []; TR.give = []; TR.get = []; await render(); }
   const d = await props(sport), roster = [], miss = [];
   for (const x of (r.players || [])) { const n = nm(x.name);
@@ -1993,7 +1993,7 @@ $('myslips').addEventListener('click', slipClick); $('mine-slips').addEventListe
 async function withSport(sp, fn) { const prev = sport, prevLG = LG; sport = sp; try { return await fn(); } finally { sport = prev; LG = prevLG; } }
 /* ---------- The Draft Race: draft order from 10,000 season sims, lotteries drawn, plus an NFL first-round mock ---------- */
 let DR = null;
-const DRS = ['nfl', 'nba', 'nhl'];
+const DRS = ['nfl', 'nba'];
 async function draftData() { if (!DR) DR = await fetch(`${DBASE}draft.json`, {cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null); return DR; }
 const drTop = sp => sp === 'nba' ? ['top4', 'Top 4'] : ['top3', 'Top 3'];
 const drUnit = sp => sp === 'nhl' ? 'pts' : 'wins';
@@ -2248,7 +2248,7 @@ async function renderQueue() {
     const DD = await draftData();
     if (DD) { const odd = Math.floor(Date.parse(td) / 864e5) % 2;
       if ((DD.nfl || {}).mock && DD.nfl.mock.length) add(4, at(10, 45), {label: 'NFL mock draft, top 10', kind: 'mock-draft', slug: 'nfl', w: 1080, h: 1350, make: () => kitMockCard(A, DD.nfl.mock), h: Math.max(1350, 360 + Math.min(10, DD.nfl.mock.length) * 92 + 200), text: drPost('nfl', DD.nfl.teams, true), key: 'mock-nfl'});
-      [['nfl', 6, at(17, 15)], [odd ? 'nba' : 'nhl', 7, at(11, 15)]].forEach(([k, pr, t]) => { if (DD[k]) add(pr, t, {label: `${SHORTN[k]} draft race`, kind: 'draft-race', slug: k, w: 1080, h: 1350, make: () => kitDraftCard(A, k, DD[k].teams), h: Math.max(1350, 360 + Math.min(10, DD[k].teams.length) * 86 + 200), text: drPost(k, DD[k].teams), key: 'dr-' + k}); }); }
+      [['nfl', 6, at(17, 15)], ['nba', 7, at(11, 15)]].forEach(([k, pr, t]) => { if (DD[k]) add(pr, t, {label: `${SHORTN[k]} draft race`, kind: 'draft-race', slug: k, w: 1080, h: 1350, make: () => kitDraftCard(A, k, DD[k].teams), h: Math.max(1350, 360 + Math.min(10, DD[k].teams.length) * 86 + 200), text: drPost(k, DD[k].teams), key: 'dr-' + k}); }); }
     // 6b. NFL sim replay videos
     if (D.sports.nfl) D.sports.nfl.games.filter(g => etDay(g.date) === td).forEach(g => { const v = shareM.find(m => /\.mp4/.test(m.file) && m.gid === g.id); if (v) add(4, Date.parse(g.date) - 2 * 3600e3, {label: `Replay video: ${g.away} at ${g.home}`, video: v.file, text: qGameText('nfl', g, K('v-' + g.id)), key: 'vid-' + g.id}, Date.parse(g.date)); });
     // 7. Beat the Dragon (morning), model vs sportsbook, closest game per sport, Monday's Why We Were Wrong
@@ -2493,7 +2493,7 @@ const TOOLS = [
   {name: 'get_picks', description: "Today's top prop picks for a sport: our sim %, market midpoint, price, edge after fee, and evidence notes.", inputSchema: {type: 'object', properties: {sport: {type: 'string', enum: ['nfl', 'nba', 'nhl']}}, required: ['sport']},
     execute: async ({sport: s}) => (await props(s)).picks.slice(0, 12).map(p => ({player: p.name, team: p.team, opp: p.opp, prop: `${p.side} ${p.strike} ${LBL[p.stat]}`, our_pct: +p.p.toFixed(3), market_mid: p.mkt != null ? +p.mkt.toFixed(3) : null, price_cents: Math.round(p.price * 100), venue: p.src, edge_pts: +(p.edge * 100).toFixed(1), notes: p.notes.map(n => n.join(': '))}))},
   {name: 'find_player', description: "A player's projections, recent averages, last 10 games and market lines. Partial names work.", inputSchema: {type: 'object', properties: {name: {type: 'string'}}, required: ['name']},
-    execute: async ({name}) => { const n = name.toLowerCase(); for (const s of ['nfl', 'nba', 'nhl']) { const P = (await props(s)).players.find(p => p.name.toLowerCase().includes(n));
+    execute: async ({name}) => { const n = name.toLowerCase(); for (const s of ['nfl', 'nba']) { const P = (await props(s)).players.find(p => p.name.toLowerCase().includes(n));
       if (P) return {sport: s, name: P.name, team: P.team, opp: P.opp, status: P.status, projected_minutes: P.min && +P.min.toFixed(1), proj: Object.fromEntries(Object.entries(P.proj).map(([k, v]) => [LBL[k], {avg: +v.mean.toFixed(1), p10: v.p10, p90: v.p90}])), averages: Object.fromEntries(Object.entries(P.avgs).map(([k, v]) => [LBL[k], Object.fromEntries(Object.entries(v).map(([a, b]) => [a, +b.toFixed(1)]))])), last10: P.log.slice(-10), market_lines: Object.fromEntries(Object.entries(P.markets).map(([k, v]) => [LBL[k], v.map(x => ({line: x.strike + .5 + '+', our: +(x.p_adj ?? x.p).toFixed(3), market_mid: x.mid && +x.mid.toFixed(3), best_over_cents: Math.round(x.yes_ask * 100), over_venue: x.src_yes, best_under_cents: x.no_ask != null ? Math.round(x.no_ask * 100) : null, under_venue: x.src_no}))]))}; }
       return {error: 'No player by that name in today\'s games.'}; }},
   {name: 'get_record', description: "The model's walk-forward track record this season for a sport vs the sportsbook, plus prop calibration.", inputSchema: {type: 'object', properties: {sport: {type: 'string', enum: ['nfl', 'nba', 'nhl', 'ncaab', 'ncaaf']}}, required: ['sport']},
@@ -2511,7 +2511,7 @@ TOOLS.push(
       const r = {legs: L.map(x => sideLbl(x.l, x.s)), combined: +jp.toFixed(4), if_unrelated: +ind.toFixed(4), market_same_game_adjusted: mk && +mk.toFixed(4), fair_odds: amer(jp)};
       if (book_odds) { const pay = book_odds > 0 ? book_odds / 100 : 100 / -book_odds; r.expected_per_10 = +((jp * pay - (1 - jp)) * 10).toFixed(2); }
       return r; }},
-  {name: 'fantasy_rankings', description: 'Fantasy point projections from the sims for the next slate. NFL formats: ppr, half, std. NBA/NHL format: pts. Positions: NFL QB, RB, WR/TE; NBA G, F, C; NHL F, D, G; or All.', inputSchema: {type: 'object', properties: {sport: {type: 'string', enum: ['nfl', 'nba', 'nhl']}, format: {type: 'string'}, position: {type: 'string'}, limit: {type: 'integer'}}, required: ['sport']},
+  {name: 'fantasy_rankings', description: 'Fantasy point projections from the sims for the next slate. NFL formats: ppr, half, std. NBA format: pts. Positions: NFL QB, RB, WR/TE; NBA G, F, C; NHL F, D, G; or All.', inputSchema: {type: 'object', properties: {sport: {type: 'string', enum: ['nfl', 'nba', 'nhl']}, format: {type: 'string'}, position: {type: 'string'}, limit: {type: 'integer'}}, required: ['sport']},
     execute: async ({sport: sp, format, position, limit}) => { const d = await props(sp), f = format || (sp === 'nfl' ? 'ppr' : 'pts');
       return d.players.filter(P => P.fp && P.fp[f] && (!position || position === 'All' || (sp === 'nba' ? String(P.pos || '').includes(position) : P.pos === position)))
         .sort((a, b) => b.fp[f].mean - a.fp[f].mean).slice(0, Math.min(limit || 15, 40)).map(P => ({name: P.name, pos: P.pos, team: P.team, opp: P.opp, proj: +P.fp[f].mean.toFixed(1), range80: [+P.fp[f].p10.toFixed(1), +P.fp[f].p90.toFixed(1)], status: P.status})); }},
@@ -2522,7 +2522,7 @@ TOOLS.push(
       const prev = fFmt, prevSp = sport; fFmt = f; sport = sp; const w = beats(L); fFmt = prev; sport = prevSp;
       return L.map((P, i) => ({name: P.name, team: P.team, opp: P.opp, proj: +P.fp[f].mean.toFixed(1), range80: [+P.fp[f].p10.toFixed(1), +P.fp[f].p90.toFixed(1)], outscores_others: +w[i].toFixed(3)})); }}
 );
-const SYS = `You are Pink Dragon Sports' research assistant for NFL, NBA, NHL, college football (ncaaf) and college basketball (ncaab; game sims only, no player props). Today is ${new Date().toLocaleDateString('en-US', {timeZone: TZ, weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'})}.
+const SYS = `You are Pink Dragon Sports' research assistant for NFL, NBA, college football (ncaaf) and college basketball (ncaab; game sims only, no player props). Today is ${new Date().toLocaleDateString('en-US', {timeZone: TZ, weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'})}.
 Use the tools to get numbers before answering anything about games, players, props or the record; never invent stats. Prop lines are Pink Dragon's own (set at the player's season average); there are no third-party prop prices. Game lines are sportsbook lines; name the source only if asked. Cite the specific numbers you used (sim %, market %, price, last-10, averages). If the data does not cover something (e.g. a player not playing today, news after the data was built), say so plainly.
 For parlays: find legs with find_parlay_legs, then price them with price_parlay (it accounts for same-game correlation). For fantasy: use fantasy_rankings and start_sit.
 Be direct and brief: a verdict line, then 2-5 short evidence lines. Plain text, no markdown headers or tables. Our edge numbers are research, not advice; never tell someone to bet money, and mention that the sportsbook has been more accurate than the model on game winners when asked about game picks. 21+.`;
