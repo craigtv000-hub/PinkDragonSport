@@ -2020,7 +2020,7 @@ function kitDraftCard(A, sp, R) {
 function kitMockCard(A, M) {
   const W = 1080, x = 56, w = W - 112, n = Math.min(10, M.length), rh = 92, y0 = 330, h = 30 + n * rh, H = Math.max(1350, y0 + h + 200);
   const g0 = {date: new Date().toISOString(), chip: `Mock draft · NFL · ${kday(new Date().toISOString())}`};
-  let s = kitTitle(x, 230, 'Mock', 'draft', 96) + `<text x="${x}" y="286" font-size="30" fill="#fff">Round 1, in the order our 10,000 season sims project</text>` + kpanel(x, y0, w, h);
+  let s = kitTitle(x, 230, 'Mock', 'draft', 96) + `<text x="${x}" y="286" font-size="30" fill="#fff">The most simmed mock draft: 10,000 drafts</text>` + kpanel(x, y0, w, h);
   M.slice(0, n).forEach((m, i) => { const yy = y0 + 15 + i * rh, c = ((D.sports.nfl.teams || {})[m.team] || {}).color || KC.pink;
     s += (i ? `<line x1="${x + 30}" x2="${x + w - 30}" y1="${yy}" y2="${yy}" stroke="${KC.rule}" stroke-width="2"/>` : '') +
       `<text class="o" x="${x + 34}" y="${yy + 58}" font-size="38" font-weight="800" fill="${KC.quiet}">${m.pick}</text>` +
@@ -2034,7 +2034,7 @@ function kitMockCard(A, M) {
 }
 function drPost(sp, R, mock) {
   const r = qRng(todayET() + '-dr-' + sp + (mock ? 'm' : '')), S = SHORTN[sp], a = R[0], b = R[1];
-  if (mock) { const M = DR.nfl.mock; return qPost(r, qPick(r, [`NFL mock draft, ${new Date().toLocaleDateString('en-US', {month: 'short', day: 'numeric', timeZone: TZ})}. Our top 5:`, 'Round 1 mock off 10,000 season sims. The top 5:', 'If the draft were today. Our NFL mock, top 5:']),
+  if (mock) { const M = DR.nfl.mock; return qPost(r, qPickU(r, 'mock', [`The most simmed mock draft: 10,000 drafts. Top 5, ${new Date().toLocaleDateString('en-US', {month: 'short', day: 'numeric', timeZone: TZ})}:`, 'We ran the first round 10,000 times. Most likely top 5:', 'If the draft were today (10,000 times over). Top 5:', 'Dragon Board mock, 10,000 drafts deep. Top 5:']),
     M.slice(0, 5).map(m => `${m.pick}. ${m.team}: ${m.name}, ${m.pos}, ${m.school}`), `https://${kitHost()}/#draft`, '#NFLDraft'); }
   return qPost(r, qPick(r, [`${S} draft race: who picks first?`, `The race for the #1 pick (${S}), after 10,000 season sims:`, `Tank watch, ${S}. Odds at the #1 pick:`]),
     R.slice(0, 5).map(x => `${x.team} (${x.rec}): ${pct(x.p1)}`), `https://${kitHost()}/#draft`, sp === 'nfl' ? '#NFLDraft' : sp === 'nba' ? '#NBADraft' : '#NHLDraft');
@@ -2052,8 +2052,10 @@ async function renderDraft() {
   show.forEach((r, i) => { const tm = (D.sports[sport].teams || {})[r.team] || {}; o += `<tr><td>${i + 1}</td><td style="text-align:left"><b>${esc(r.team)}</b> <span class="meta">${esc(tm.nick || tm.short || '')}</span></td><td><b style="color:var(--away)">${pct(r.p1)}</b></td><td>${pct(r[tk])}</td><td>${pct(r.top10)}</td><td>${esc(r.rec)}</td><td>${r.proj.toFixed(sport === 'nhl' ? 0 : 1)}</td><td>${r.low === r.high ? r.low : r.low + '–' + r.high}</td></tr>`; });
   o += `</tbody></table></div></div>${R.length > show.length || drAll ? `<button class="btn ghost" type="button" id="dr-all" style="margin-top:10px">${drAll ? 'Show fewer' : `Show all ${R.length} teams`}</button>` : ''}`;
   if (sport === 'nfl' && (X.mock || []).length) {
-    o += `<h2 style="margin-top:28px">NFL mock draft, round 1</h2><p class="note">In the projected order above. Players come from a public top-${X.board_n || 50} prospect board; each pick weighs the team's needs from our offense and defense ratings and this season's QB play.</p><div class="mock">` +
-      X.mock.map(m => `<div class="mk"><span class="mkp">${m.pick}</span><span class="mkt">${esc(m.team)}</span><span><b>${esc(m.name)}</b> <span class="meta">${esc(m.pos)} · ${esc(m.school)}</span><br><span class="meta">${esc(m.why)}</span></span></div>`).join('') + `</div>`;
+    o += `<h2 style="margin-top:28px">The most simmed mock draft: 10,000 drafts</h2><p class="note">We ran round 1 10,000 times: every simulated draft order above, every team picking from the <b>Dragon Board</b> (our own top ${X.board_n || 80}, built from our scouting list plus a stats model trained on eight years of real drafts) by need, position value and a dose of draft-day chaos. Below, each team in the projected order makes its most likely pick.</p><div class="mock">` +
+      X.mock.map(m => `<div class="mk"><span class="mkp">${m.pick}</span><span class="mkt">${esc(m.team)}</span><span><b>${esc(m.name)}</b> <span class="meta">${esc(m.pos)} · ${esc(m.school)} · Dragon Board #${m.rank}</span><br><span class="meta">${esc(m.why)}${(m.alts || []).length ? ' Also in play: ' + m.alts.map(a => `${esc(a.name)} (${pct(a.p)})`).join(', ') + '.' : ''}</span></span></div>`).join('') + `</div>` +
+      ((X.prospects || []).length ? `<h2 style="margin-top:28px">Dragon Board: where they go in 10,000 drafts</h2><div class="tblw"><table class="perf"><thead><tr><th>#</th><th style="text-align:left">Prospect</th><th>Top 5</th><th>Top 10</th><th>Round 1</th><th>Avg pick</th></tr></thead><tbody>` +
+        X.prospects.slice(0, 40).map(p => `<tr><td>${p.rank}</td><td style="text-align:left"><b>${esc(p.name)}</b> <span class="meta">${esc(p.pos)} · ${esc(p.school)}</span></td><td>${pct(p.top5)}</td><td>${pct(p.top10)}</td><td>${pct(p.rd1)}</td><td>${p.avg ?? '—'}</td></tr>`).join('') + `</tbody></table></div>` : '');
   } else o += `<p class="note" style="margin-top:20px">Player-by-player mock drafts come closer to the draft. Until then, this is the draft order from 10,000 simulated seasons${sport === 'nba' ? ', with the lottery drawn' : ''}.</p>`;
   o += `<h2 style="margin-top:28px">Share it</h2><div id="dr-kit"></div>`;
   box.innerHTML = o;
