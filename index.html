@@ -930,9 +930,9 @@ const resDay = r => new Date(r.date).toLocaleDateString('en-CA', {timeZone: TZ})
 const pickRight = r => (r.p_home >= .5) === (r.hs > r.as_);
 const predScore = (r, sp) => r.em != null && r.et != null ? {h: (r.et + r.em) / 2, a: (r.et - r.em) / 2} : null;
 function lastResultsDay(sp) { const R = (D.sports[sp] || {}).recent || []; return R.length ? R.map(resDay).sort().at(-1) : null; }
-function dayResults(sp, day) { const R = ((D.sports[sp] || {}).recent || []).filter(r => resDay(r) === day);
+function dayResults(sp, day, big) { let R = ((D.sports[sp] || {}).recent || []).filter(r => resDay(r) === day); if (big) R = R.filter(r => sp === 'ncaab' ? (r.home_rank || r.away_rank || (P4.has(r.home_name) && P4.has(r.away_name))) : (r.home_rank || r.away_rank || P4.has(r.home_name) || P4.has(r.away_name)));
   const w = R.filter(pickRight).length; const show = R.length <= 10 ? R : R.slice().sort((a, b) => Math.abs(a.p_home - .5) - Math.abs(b.p_home - .5)).slice(0, 10);
-  return {all: R, w, l: R.length - w, show: show.sort((a, b) => a.date < b.date ? -1 : 1)}; }
+  return {all: R, w, l: R.length - w, big: !!big, show: show.sort((a, b) => a.date < b.date ? -1 : 1)}; }
 function kitResultsCard(A, sp, day, X) {
   const W = 1080, x = 56, w = W - 112, n = X.show.length, rh = n <= 6 ? 130 : 96, y0 = 330, h = 30 + n * rh, H = Math.max(1080, y0 + h + 230);
   const dl = new Date(day + 'T17:00:00Z').toLocaleDateString('en-US', {weekday: 'long', month: 'short', day: 'numeric'});
@@ -2061,10 +2061,13 @@ const bigCbb = g => cbbTier(g) < 9;
 // same wording all day for a post, different from post to post and day to day
 const qRng = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 const qPick = (r, a) => a[Math.floor(r() * a.length)];
+// pick a template id that has been used the fewest times today (ties broken by the post's own seed), so hooks rotate instead of repeating
+let QUSE = {};
+const qPickU = (r, name, a) => { const c = QUSE[name] || (QUSE[name] = {}), m = Math.min(...a.map((_, i) => c[i] || 0)), ok = a.map((_, i) => i).filter(i => (c[i] || 0) === m), i = ok[Math.floor(r() * ok.length)]; c[i] = m + 1; return a[i]; };
 const xLen = s => [...s.replace(/https?:\/\/\S+/g, 'x'.repeat(23))].reduce((n, c) => n + (c.codePointAt(0) > 0x2fff ? 2 : 1), 0);
 // hook + body lines + call to action + link, trimmed to fit one X post (280)
 function qPost(r, hook, body, link, tags) {
-  const cta = qPick(r, ['All 10,000 sims:', 'Full breakdown:', 'Every number, free:', 'See it all:', 'Dig in:', 'Free on our site:', 'More here:', 'Tap in:']);
+  const cta = qPickU(r, 'cta', ['All 10,000 sims:', 'Full breakdown:', 'Every number, free:', 'See it all:', 'Dig in:', 'Free on our site:', 'More here:', 'Tap in:', 'The whole board:', 'Run it back:', 'Numbers here:', 'Go deeper:', 'Free, no signup:', 'Check the sims:']);
   const tag = tags && r() < .6 ? ' ' + tags : '';
   let B = body.filter(Boolean);
   const make = () => [hook, B.join('\n'), `${cta} ${link}`].filter(Boolean).join('\n\n') + `\n21+${tag}`;
@@ -2077,8 +2080,9 @@ const qmu = g => `${qrk(g, 'away')}${g.away} at ${qrk(g, 'home')}${g.home}`;
 function qRecapText(k, day, X, key) {
   const r = qRng(key), S = SHORTN[k], good = X.w >= X.l, best = X.all.filter(pickRight).sort((a, b) => Math.max(b.p_home, 1 - b.p_home) - Math.max(a.p_home, 1 - a.p_home));
   const upset = X.all.filter(pickRight).sort((a, b) => Math.abs(a.p_home - .5) - Math.abs(b.p_home - .5))[0], miss = X.all.find(x => !pickRight(x));
-  const hook = good ? qPick(r, [`${S} last night: ${X.w}–${X.l} picking winners.`, `Receipts. ${S} went ${X.w}–${X.l} for us yesterday.`, `${X.w} right, ${X.l} wrong on the ${S} board last night.`, `Yesterday's ${S} sims: ${X.w}–${X.l}. Every pick posted before the game.`])
-    : qPick(r, [`Not our night. ${S} went ${X.w}–${X.l} yesterday, and we post the misses too.`, `${S} last night: ${X.w}–${X.l}. Honest record, every game.`, `${X.w}–${X.l} on ${S} yesterday. We show every miss.`]);
+  const S2 = X.big ? `${S} (Top 25 and big games)` : S;
+  const hook = good ? qPickU(r, 'rec-w', [`${S2} last night: ${X.w}–${X.l} picking winners.`, `Receipts. ${S2} went ${X.w}–${X.l} for us yesterday.`, `${X.w} right, ${X.l} wrong on the ${S2} board last night.`, `Yesterday's ${S2} sims: ${X.w}–${X.l}. Every pick posted before the game.`, `The Dragon ate yesterday. ${S2}: ${X.w}–${X.l}. 🐉`, `${S2} report card: ${X.w}–${X.l}. Logged before tip, graded after.`, `Called it. ${X.w} of ${X.w + X.l} ${S2} winners yesterday.`, `${X.w}–${X.l}. That's the ${S2} receipt from last night.`])
+    : qPickU(r, 'rec-l', [`Not our night. ${S2} went ${X.w}–${X.l} yesterday, and we post the misses too.`, `${S2} last night: ${X.w}–${X.l}. Honest record, every game.`, `${X.w}–${X.l} on ${S2} yesterday. We show every miss.`, `The Dragon got burned. ${S2}: ${X.w}–${X.l}. 🔥`, `Rough one: ${X.w}–${X.l} on ${S2}. Every miss stays public.`, `${S2} yesterday: ${X.w}–${X.l}. Nobody hides a bad night here.`]);
   const line = x => `${pickRight(x) ? '✅' : '❌'} ${x.away} ${x.as_}, ${x.home} ${x.hs} (had ${x.p_home >= .5 ? x.home : x.away} ${pct(Math.max(x.p_home, 1 - x.p_home))})`;
   const body = qPick(r, [[upset && 'Closest call we got right:', upset && line(upset)], [best[0] && line(best[0]), best[1] && line(best[1]), miss && line(miss)], [miss && 'The one that got away:', miss && line(miss), upset && line(upset)]]);
   return qPost(r, hook, body, `https://${kitHost()}/#record`, HT[k]);
@@ -2086,7 +2090,7 @@ function qRecapText(k, day, X, key) {
 function qPreviewText(k, G, key, page, pages) {
   const r = qRng(key), S = SNAME[k], n = G.length, fav = G.slice().sort((a, b) => Math.max(b.p_home, 1 - b.p_home) - Math.max(a.p_home, 1 - a.p_home))[0], cl = G.slice().sort((a, b) => Math.abs(a.p_home - .5) - Math.abs(b.p_home - .5))[0];
   const big = k === 'ncaab' || k === 'ncaaf', pg = pages > 1 ? ` (${page}/${pages})` : '';
-  const hook = qPick(r, [`${big ? 'The big ' + S + ' games' : 'Every ' + S + ' game'} today${pg}, played out 10,000 times each.`, `Today's ${S} board${pg}. ${n} game${n === 1 ? '' : 's'}, 10,000 sims apiece.`, `${S[0].toUpperCase() + S.slice(1)} today${pg}: who wins, and how often.`, `We simmed ${big ? 'the best ' + S + ' games' : 'all ' + n + ' ' + S + ' games'} today${pg}. Here's how they play out.`]);
+  const hook = qPickU(r, 'pre', [`${big ? 'Top 25 and big ' + S + ' games' : 'Every ' + S + ' game'} today${pg}. Who wins, by the numbers.`, `${S[0].toUpperCase() + S.slice(1)} preview${pg}: 10,000 sims per game, zero vibes.`, `Your ${S} cheat sheet for today${pg}.`, `Before you lock anything in: today's ${S}${pg}, simmed.`, `${big ? 'The best of ' + S : S[0].toUpperCase() + S.slice(1)} today${pg}. The Dragon has seen how it ends 10,000 times.`, `${big ? 'The big ' + S + ' games' : 'Every ' + S + ' game'} today${pg}, played out 10,000 times each.`, `Today's ${S} board${pg}. ${n} game${n === 1 ? '' : 's'}, 10,000 sims apiece.`, `${S[0].toUpperCase() + S.slice(1)} today${pg}: who wins, and how often.`, `We simmed ${big ? 'the best ' + S + ' games' : 'all ' + n + ' ' + S + ' games'} today${pg}. Here's how they play out.`]);
   const fl = fav && `Biggest favorite: ${fav.p_home >= .5 ? fav.home : fav.away} ${pct(Math.max(fav.p_home, 1 - fav.p_home))}`, cll = cl && cl !== fav && `Closest game: ${cl.away} at ${cl.home}, ${pct(Math.max(cl.p_home, 1 - cl.p_home))}–${pct(Math.min(cl.p_home, 1 - cl.p_home))}`;
   return qPost(r, hook, r() < .5 ? [fl, cll] : [cll, fl], `https://${kitHost()}/#games`, HT[k]);
 }
@@ -2100,7 +2104,11 @@ function qGameText(k, g, key) {
   if (fp >= .7) angles.push([`${fav} are a big favorite tonight.`, [`${pct(fp)} to beat ${dog} in our sims.`, `Average score ${sc}.`]]);
   if (fp < .5 + .17) angles.push([`Upset alert? ${dog} win ${pct(1 - fp)} of our sims vs ${fav}.`, [`${qmu(g)}. Average score ${sc}.`]]);
   if (g.p_over != null && g.total != null && Math.abs(g.p_over - .5) >= .05) angles.push([`${qmu(g)}: total ${g.total}.`, [`Our sims go ${g.p_over > .5 ? 'over' : 'under'} ${pct(Math.max(g.p_over, 1 - g.p_over))} of the time.`, `Average score ${sc}.`]]);
-  const [hook, body] = qPick(r, angles);
+  angles.push([`${dog} fans, it's not hopeless: ${pct(1 - fp)} in our sims.`, [`${qmu(g)}. ${fav} ${pct(fp)}.`, `Average score ${sc}.`]]);
+  angles.push([`Tonight: ${qmu(g)}. 10,000 sims, one answer.`, [`${fav} ${pct(fp)}`, `Average score ${sc}`, lineTxt(g) && `Line: ${lineTxt(g)}`]]);
+  angles.push([`Gut check on ${qmu(g)}:`, [`Our sims: ${fav} win ${pct(fp)}.`, `Typical final: ${sc}.`]]);
+  angles.push([`The Dragon's take on ${qmu(g)} 🐉`, [`${fav} in ${pct(fp)} of 10,000 sims.`, `Average score ${sc}.`]]);
+  const ix = qPickU(r, 'game', angles.map((_, i) => i)), [hook, body] = angles[ix];
   return qPost(r, hook, body, kitLink(k, g), HT[k]);
 }
 function qPropsText(k, g, R, key) {
@@ -2108,7 +2116,9 @@ function qPropsText(k, g, R, key) {
   return qPost(r, hook, (R.filter(x => x.p >= .5).length ? R.filter(x => x.p >= .5) : R).slice(0, 3).map(x => `${x.P.name} ${x.side} ${x.strike} ${LBL[x.st]}: ${pct(x.p)} (${x.hits}/${x.n} last ${x.n})`), kitLink(k, g), HT[k]);
 }
 function qFantasyText(k, g, R, key) {
-  const r = qRng(key), hook = k === 'nfl' ? qPick(r, [`Start/sit: ${g.away} at ${g.home}`, `Fantasy check, ${g.away}–${g.home}:`, `Who to play in ${g.away} at ${g.home}:`, `Projected PPR points, ${g.away} at ${g.home}:`]) : qPick(r, [`Top fantasy scorers tonight, ${g.away} at ${g.home}:`, `DFS check, ${g.away}–${g.home}. Projected fantasy points:`, `Who leads ${g.away} at ${g.home} in fantasy points? Our sims:`]);
+  if (k === 'nhl') { const r = qRng(key), hook = qPickU(r, 'fan-nhl', [`Top fantasy skaters, ${g.away} at ${g.home}:`, `DFS check, ${g.away}–${g.home}. Projected fantasy points:`, `Who leads ${g.away} at ${g.home} in fantasy points? Our sims:`, `Fantasy hockey, ${g.away}–${g.home}: the top projections.`, `Stack watch: ${g.away} at ${g.home}.`]);
+    return qPost(r, hook, R.slice(0, 4).map(x => `${x.name}: ${x.mean.toFixed(1)}`), kitLink(k, g), '#NHL #FantasyHockey'); }
+  const r = qRng(key), hook = k === 'nfl' ? qPickU(r, 'fan-nfl', [`Lineup lock is coming. ${g.away} at ${g.home}, by projected points:`, `Don't overthink it: ${g.away}–${g.home} fantasy projections.`, `Start/sit: ${g.away} at ${g.home}`, `Fantasy check, ${g.away}–${g.home}:`, `Who to play in ${g.away} at ${g.home}:`, `Projected PPR points, ${g.away} at ${g.home}:`]) : qPickU(r, 'fan-nba', [`Fantasy stars tonight, ${g.away} at ${g.home}:`, `DFS stack check, ${g.away}–${g.home}:`, `Who's carrying your fantasy team in ${g.away} at ${g.home}?`, `Top fantasy scorers tonight, ${g.away} at ${g.home}:`, `DFS check, ${g.away}–${g.home}. Projected fantasy points:`, `Who leads ${g.away} at ${g.home} in fantasy points? Our sims:`]);
   return qPost(r, hook, R.slice(0, 4).map(x => `${x.name}${x.tag ? ' ' + x.tag : ''}: ${x.mean.toFixed(1)}`), kitLink(k, g), k === 'nfl' ? '#FantasyFootball' : '#NBADFS');
 }
 function qPropText(k, g, p, P, key) {
@@ -2131,37 +2141,84 @@ function qTrendText(R, up, key) {
   const r = qRng(key), hook = up ? qPick(r, ['Heating up for the fantasy playoffs:', 'Buy these guys. Last 5 games vs season (PPR):', 'Trending up in fantasy:']) : qPick(r, ['Cooling off. Last 5 games vs season (PPR):', 'Fantasy players slowing down:', 'Sell or bench? Trending down:']);
   return qPost(r, hook, R.slice(0, 4).map(p => `${p.n}: ${p.l5.ppr.toFixed(1)} (season ${p.s.ppr.toFixed(1)})`), `https://${kitHost()}/#fantasy`, '#FantasyFootball');
 }
-const QMAX = 50, QGAP = 12;
+const QMAX = 110, QGAP = 6;
+
+function kitBeatCard(A, L) {
+  const W = 1080, H = 1350, x = 56, w = W - 112, n = Math.min(L.length, 7), rh = 96, y0 = 340, h = 70 + n * rh;
+  let s = kitTitle(x, 230, 'Beat the', 'Dragon', 104) + `<text x="${x}" y="286" font-size="30" fill="#fff">Today's daily game. Pick the winners. The Dragon already did.</text>` + kpanel(x, y0, w, h);
+  L.slice(0, n).forEach(({sp, g}, i) => { const yy = y0 + 40 + i * rh;
+    s += (i ? `<line x1="${x + 40}" x2="${x + w - 40}" y1="${yy}" y2="${yy}" stroke="${KC.rule}" stroke-width="2"/>` : '') +
+      `<text class="o" x="${x + 40}" y="${yy + 60}" font-size="40" font-weight="800" fill="${KC.ink}">${kx(g.away)} <tspan fill="${KC.quiet}" font-size="28" font-weight="600">at</tspan> ${kx(g.home)}</text>` +
+      `<text x="${x + w - 40}" y="${yy + 58}" text-anchor="end" font-size="26" font-weight="700" fill="${KC.accent}">Dragon's pick: hidden</text>`; });
+  const fy = y0 + h + 36;
+  s += `<rect x="${x}" y="${fy}" width="${w}" height="130" rx="22" fill="${KC.ink}"/><text class="o" x="${x + 32}" y="${fy + 58}" font-size="38" font-weight="800" fill="#fff">Can you beat 10,000 sims?</text><text x="${x + 32}" y="${fy + 100}" font-size="25" fill="#fff">Free, just for fun. No money, no prizes. Play at ${kx(kitHost())}/#beat</text>`;
+  return kitFrame(A, W, Math.max(H, fy + 220), L[0].sp, {date: L[0].g.date, chip: 'Daily game · Beat the Dragon'}, s);
+}
+function kitDisagreeCard(A, T) {
+  const W = 1080, H = 1350, x = 56, w = W - 112, rh = 190, y0 = 340, h = 40 + T.length * rh;
+  let s = kitTitle(x, 230, 'Model vs', 'sportsbook', 92) + `<text x="${x}" y="286" font-size="30" fill="#fff">Where our model (it never sees the line) disagrees the most today</text>` + kpanel(x, y0, w, h);
+  T.forEach((t, i) => { const yy = y0 + 20 + i * rh, f = t.model >= .5 ? t.home : t.away, fm = t.model >= .5 ? t.model : 1 - t.model, fs = t.model >= .5 ? t.market : 1 - t.market;
+    s += (i ? `<line x1="${x + 40}" x2="${x + w - 40}" y1="${yy}" y2="${yy}" stroke="${KC.rule}" stroke-width="2"/>` : '') +
+      `<text class="o" x="${x + 40}" y="${yy + 64}" font-size="42" font-weight="800" fill="${KC.ink}">${kx(t.away)} <tspan fill="${KC.quiet}" font-size="28" font-weight="600">at</tspan> ${kx(t.home)} <tspan fill="${KC.quiet}" font-size="24" font-weight="600">${kx(SHORTN[t.sport] || '')}</tspan></text>` +
+      `<text x="${x + 40}" y="${yy + 112}" font-size="28" fill="${KC.ink}">Sportsbook: ${kx(f)} ${pct(fs)}   ·   Our model: ${kx(f)} ${pct(fm)}</text>` +
+      `<text class="o" x="${x + w - 40}" y="${yy + 80}" text-anchor="end" font-size="64" font-weight="800" fill="${KC.accent}">${Math.round(Math.abs(fm - fs) * 100)} pts</text><text x="${x + w - 40}" y="${yy + 116}" text-anchor="end" font-size="22" fill="${KC.quiet}">apart</text>`; });
+  const fy = y0 + h + 36;
+  s += `<rect x="${x}" y="${fy}" width="${w}" height="120" rx="22" fill="${KC.ink}"/><text x="${x + 32}" y="${fy + 52}" font-size="25" fill="#fff">Not a pick: the sportsbook has been more accurate overall.</text><text x="${x + 32}" y="${fy + 90}" font-size="25" fill="#fff">Graded after every game. Whoever is closer gets the point.</text>`;
+  return kitFrame(A, W, H, T[0].sport, {date: T[0].date, chip: 'Model vs sportsbook · today'}, s);
+}
+function kitWrongCard(A, Wr) {
+  const W = 1080, H = 1350, x = 56, w = W - 112, L = Wr.worst || [], rh = 210, y0 = 340, h = 40 + Math.max(1, L.length) * rh;
+  let s = kitTitle(x, 230, 'Why we were', 'wrong', 92) + `<text x="${x}" y="286" font-size="30" fill="#fff">${kx(Wr.span)}: our most confident misses, in public</text>` + kpanel(x, y0, w, h);
+  L.forEach((g, i) => { const yy = y0 + 20 + i * rh, fav = g.p >= .5 ? g.home : g.away, wh = (str, n) => { const out = []; let cur = ''; for (const wd of String(str).split(' ')) { if ((cur + ' ' + wd).length > n) { out.push(cur); cur = wd; } else cur = cur ? cur + ' ' + wd : wd; } if (cur) out.push(cur); return out.slice(0, 2); };
+    s += (i ? `<line x1="${x + 40}" x2="${x + w - 40}" y1="${yy}" y2="${yy}" stroke="${KC.rule}" stroke-width="2"/>` : '') +
+      `<text class="o" x="${x + 40}" y="${yy + 60}" font-size="38" font-weight="800" fill="${KC.ink}">${kx(g.away)} ${g.as_}, ${kx(g.home)} ${g.hs}</text>` +
+      `<text x="${x + 40}" y="${yy + 104}" font-size="27" fill="${KC.accent}" font-weight="700">We had ${kx(fav)} at ${pct(Math.max(g.p, 1 - g.p))}</text>` +
+      wh(g.why, 62).map((ln, j) => `<text x="${x + 40}" y="${yy + 146 + j * 34}" font-size="25" fill="${KC.quiet}">${kx(ln)}</text>`).join(''); });
+  const fy = y0 + h + 36;
+  s += `<rect x="${x}" y="${fy}" width="${w}" height="120" rx="22" fill="${KC.ink}"/><text x="${x + 32}" y="${fy + 52}" font-size="26" fill="#fff">This week: ${Wr.right} of ${Wr.n} favorites won. A 75% call should lose 1 in 4.</text><text x="${x + 32}" y="${fy + 92}" font-size="26" fill="#fff">Every call was time-stamped before the game.</text>`;
+  return kitFrame(A, W, H, (L[0] || {}).sport || 'nba', {date: new Date().toISOString(), chip: 'Weekly report · Why we were wrong'}, s);
+}
+const qBeatText = (L, key) => { const r = qRng(key), n = L.length;
+  return qPost(r, qPickU(r, 'beat', [`Daily game: Beat the Dragon 🐉 ${n} games, pick the winners before tip.`, `Think you're smarter than 10,000 sims? Prove it. 🐉`, `The Dragon made its ${n} picks. Your turn.`, `Free daily game: you vs our sims. ${n} games today.`, `New day, new slate. Beat the Dragon. 🔥`]),
+    [qPick(r, ['Free, no signup, no money. Just bragging rights.', 'Share your score when the games finish.', 'Streaks count. Don’t break yours.'])], `https://${kitHost()}/#beat`, '#BeatTheDragon'); };
+const qDisText = (T, key) => { const r = qRng(key), t = T[0], f = t.model >= .5 ? t.home : t.away;
+  return qPost(r, qPickU(r, 'dis', ['Where our model and the sportsbook disagree most today:', 'Model vs sportsbook. Biggest gaps today:', 'Our model never sees the line. Here’s where it disagrees:', 'Somebody’s wrong. Today’s biggest model vs book gaps:']),
+    [...T.map(t => { const f = t.model >= .5 ? t.home : t.away; return `${t.away} at ${t.home}: book ${pct(t.model >= .5 ? t.market : 1 - t.market)} ${f}, model ${pct(t.model >= .5 ? t.model : 1 - t.model)}`; }), 'Not a pick. Graded after the games.'], `https://${kitHost()}/#today`, ''); };
+const qWrongText = (Wr, key) => { const r = qRng(key), g = (Wr.worst || [])[0];
+  return qPost(r, qPickU(r, 'wrong', ['Why we were wrong this week. Every miss, in public.', 'Our worst calls of the week. We post these too.', 'The Dragon got burned this week. Here’s where. 🔥']),
+    [`${Wr.right} of ${Wr.n} favorites won.`, g && `Biggest miss: ${g.away} ${g.as_}, ${g.home} ${g.hs}. We had ${g.p >= .5 ? g.home : g.away} ${pct(Math.max(g.p, 1 - g.p))}.`], `https://${kitHost()}/${Wr.path}`, ''); };
+const P4OR = g => !!(g.home_rank || g.away_rank) || P4.has(g.home_name) || P4.has(g.away_name);
 async function renderQueue() {
   const box = $('qlist'); box.innerHTML = '<p class="note">Building today’s posts…</p>';
   try {
-    const A = await kitAssets(), td = todayET(), now = new Date(), items = [];
+    QUSE = {}; const A = await kitAssets(), td = todayET(), now = new Date(), items = [];
     const at = (h, m) => { const d = new Date(td + 'T12:00:00Z'); const off = (new Date(d.toLocaleString('en-US', {timeZone: 'UTC'})) - new Date(d.toLocaleString('en-US', {timeZone: TZ}))) / 6e4; return Date.parse(td + 'T00:00:00Z') + (h * 60 + m + off) * 6e4; };
     const add = (pri, t, it, dl) => items.push(Object.assign(it, {pri, t, dl: dl || at(23, 30)}));
     const K = k => `${td}-${k}`;
     // 1. recaps: one card per sport, all of yesterday's games together
     let m = 0;
     const yday = new Date(Date.parse(td + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10);
-    for (const k of TORDER) { const day = lastResultsDay(k); if (day !== yday) continue; const X = dayResults(k, day); if (!X.all.length) continue;
-      add(1, at(8, m++ * 15), {label: `Recap: ${SHORTN[k]} ${X.w}–${X.l}`, kind: 'recap', slug: `${k}-${day}`, w: 1080, h: Math.max(1080, 330 + 30 + X.show.length * (X.show.length <= 6 ? 130 : 96) + 230), make: () => kitResultsCard(A, k, day, X), text: qRecapText(k, day, X, K('rec-' + k)), key: 'res-' + k}); }
+    for (const k of TORDER) { const day = lastResultsDay(k); if (day !== yday) continue; const col = k === 'ncaab' || k === 'ncaaf', X = dayResults(k, day, col && ((D.sports[k].recent || [])[0] || {}).home_name !== undefined); if (X.all.length < (col ? 2 : 1)) continue;
+      add(1, at(8, m++ * 12), {label: `Recap: ${SHORTN[k]}${X.big ? ' Top 25 / big games' : ''} ${X.w}–${X.l}`, kind: 'recap', slug: `${k}-${day}`, w: 1080, h: Math.max(1080, 330 + 30 + X.show.length * (X.show.length <= 6 ? 130 : 96) + 230), make: () => kitResultsCard(A, k, day, X), text: qRecapText(k, day, X, K('rec-' + k)), key: 'res-' + k}); }
     const live = TORDER.filter(k => D.sports[k] && D.sports[k].games.some(g => etDay(g.date) === td && new Date(g.date) > now));
     // 2. previews: every game in each sport together (the slate images)
-    live.forEach((k, j) => { const S = shareM.filter(m => m.sport === k && /_slate(_\d+)?\.png/.test(m.file)), G = D.sports[k].games.filter(g => etDay(g.date) === td && g.anchored && (k !== 'ncaab' || bigCbb(g)));
-      S.forEach((mm, i) => add(2, at(9, 15 + j * 15 + i * 5), {label: `Preview: ${mm.title}`, file: mm.file, text: qPreviewText(k, S.length > 1 ? G.slice().sort((a, b) => new Date(a.date) - new Date(b.date)).slice(i * 10, i * 10 + 10) : G.length ? G : D.sports[k].games.filter(g => etDay(g.date) === td), K(`pre-${k}-${i}`), i + 1, S.length), key: `slate-${k}-${i}`},
+    live.forEach((k, j) => { const S = shareM.filter(m => m.sport === k && /_slate(_\d+)?\.png/.test(m.file)), G = D.sports[k].games.filter(g => etDay(g.date) === td && g.anchored && (k !== 'ncaab' || bigCbb(g)) && (k !== 'ncaaf' || P4OR(g) || D.sports[k].games.filter(x => etDay(x.date) === td).length <= 8));
+      S.forEach((mm, i) => add(1, at(9, 10 + j * 10 + i * 5), {label: `Preview: ${mm.title}`, file: mm.file, text: qPreviewText(k, S.length > 1 ? G.slice().sort((a, b) => new Date(a.date) - new Date(b.date)).slice(i * 10, i * 10 + 10) : G.length ? G : D.sports[k].games.filter(g => etDay(g.date) === td), K(`pre-${k}-${i}`), i + 1, S.length), key: `slate-${k}-${i}`},
         Math.min(...D.sports[k].games.filter(g => etDay(g.date) === td).map(g => Date.parse(g.date))))); });
     // NFL fantasy trend card on NFL days (alternates heating / cooling)
     if (live.includes('nfl')) { const up = new Date(td).getUTCDate() % 2 === 0, R = await nflTrendRows(up); if (R.length >= 3) add(5, at(10, 15), {label: up ? 'Fantasy: heating up' : 'Fantasy: cooling off', kind: up ? 'heating-up' : 'cooling-off', slug: 'nfl-fantasy', w: 1080, h: 1350, make: () => kitTrendCard(A, R, up), text: qTrendText(R, up, K('trend')), key: 'trend'}); }
     // 3. single games: every NBA, NFL and college football game; college basketball top-25 and power-conference games; no single NHL games
     const floor = h => at(Math.floor(h), (h % 1) * 60);
-    for (const k of live) { const S = D.sports[k]; if (k === 'nhl') continue;
+    for (const k of live) { const S = D.sports[k], isPro = ['nfl', 'nba', 'nhl'].includes(k);
       let G = S.games.filter(g => etDay(g.date) === td && new Date(g.date) > now && g.anchored);
-      if (k === 'ncaab') G = G.filter(g => bigCbb(g) && Math.max(g.p_home, 1 - g.p_home) < .93).sort((a, b) => cbbTier(a) - cbbTier(b) || Math.abs(a.p_home - .5) - Math.abs(b.p_home - .5)).slice(0, 8);
+      if (k === 'ncaab') G = G.filter(g => bigCbb(g)).sort((a, b) => cbbTier(a) - cbbTier(b) || Math.abs(a.p_home - .5) - Math.abs(b.p_home - .5)).slice(0, 15);
+      if (k === 'ncaaf' && G.length > 8) G = G.filter(P4OR);
       let d = null; if (!S.no_props) try { d = await props(k); d.sport = k; } catch (x) {}
       for (const [i, g] of G.entries()) { const tip = Date.parse(g.date), when = (h, f) => Math.max(floor(f), tip - h * 3600e3), R = d ? kitPropRows(d, g) : [];
-        add(k === 'ncaab' ? 4 : 3, when(8, 10.5) + i * 6e4, {label: `Game: ${qmu(g)}`, kind: 'game', slug: gslug(k, g), w: 1080, h: 1350, make: () => kitGameCard(A, k, g, false), text: qGameText(k, g, K('g-' + g.id)), key: `feed-${g.id}`}, tip - 10 * 6e4);
+        add(isPro ? 2 : 3, when(8, 10.5) + i * 6e4, {label: `Game: ${qmu(g)}`, kind: 'game', slug: gslug(k, g), w: 1080, h: 1350, make: () => kitGameCard(A, k, g, false), text: qGameText(k, g, K('g-' + g.id)), key: `feed-${g.id}`}, tip - 10 * 6e4);
         if (R.length >= 2) add(5, when(3, 11.5), {label: `Props: ${g.away} at ${g.home}`, kind: 'props', slug: gslug(k, g), w: 1080, h: 1350, make: () => kitPropsCard(A, k, g, R), text: qPropsText(k, g, R, K('pc-' + g.id)), key: `props-${g.id}`}, tip - 10 * 6e4);
-        if (k === 'nfl' || k === 'nba') { const FR = await kitFantasyRows(k, g).catch(() => []);
-          if (FR.length) add(k === 'nfl' ? 5 : 8, when(4, 10.5), {label: `Fantasy: ${g.away} at ${g.home}`, kind: 'fantasy', slug: gslug(k, g), w: 1080, h: 1350, make: () => kitFantasyCard(A, k, g, FR), text: qFantasyText(k, g, FR, K('f-' + g.id)), key: `fan-${g.id}`}, tip - 10 * 6e4); } }
+        if (isPro) { const FR = await kitFantasyRows(k, g).catch(() => []);
+          if (FR.length) add(2, when(4, 10.5) + i * 6e4, {label: `Fantasy: ${g.away} at ${g.home}`, kind: 'fantasy', slug: gslug(k, g), w: 1080, h: 1350, make: () => kitFantasyCard(A, k, g, FR), text: qFantasyText(k, g, FR, K('f-' + g.id)), key: `fan-${g.id}`}, tip - 10 * 6e4); } }
       // the best single props, one card each
       const solid = p => (p.price == null ? p.lift >= .1 : p.edge >= .035 && p.price >= .3 && p.price <= .75) && !(/YD$/.test(p.stat) && p.strike < 19.5) && !(p.stat === 'REC' && p.strike < 2.5);
       if (d) d.picks.filter(p => G.some(g => g.id === p.gid) && solid(p)).sort((a, b) => (b.edge ?? b.lift) - (a.edge ?? a.lift)).slice(0, 4).forEach((p, i) => { const g = G.find(x => x.id === p.gid), P = d.players.find(x => x.pid === p.pid); if (!g || !P) return;
@@ -2170,7 +2227,7 @@ async function renderQueue() {
     // 4. parlays (groups of games, NHL included): a conservative one midday and a moonshot in the evening, per sport
     for (const k of live.filter(k => !D.sports[k].no_props)) await withSport(k, async () => { LG = dayGames((await pz(k)).games);
       ['steady', 'moon'].forEach((t, i) => { const L = buildFixed(t); if (!L) return; const T2 = TH(t), first = Math.min(...L.map(c => Date.parse(c.l.game.date))), mk = mktJoint(L);
-        add(k === 'nhl' ? 8 : 6, at(i ? 16 : 13, pro(k) * 20), {label: `Parlay: ${SHORTN[k]} ${T2.n}`, kind: t === 'moon' ? 'moonshot-parlay' : 'conservative-parlay', slug: k, w: 1080, h: 1350,
+        add(k === 'nhl' ? 6 : 4, Math.max(at(9, 45), Math.min(at(i ? 16 : 13, pro(k) * 20), first - (i ? 2 : 3) * 3600e3)), {label: `Parlay: ${SHORTN[k]} ${T2.n}`, kind: t === 'moon' ? 'moonshot-parlay' : 'conservative-parlay', slug: k, w: 1080, h: 1350,
           make: () => kitSlipCard(A, k, L, `${L.length}-leg`, t === 'moon' ? 'Moonshot' : 'Conservative', t === 'moon' ? `Long shot. About $${(10 / Math.max(mk, 1e-4) - 10).toFixed(0)} on $10 at fair odds; books differ.` : 'Our most likely legs tonight.', ''), text: qSlipText(k, L, t, K(`pz-${k}-${t}`)), key: `pz-${k}-${t}`}, first - 15 * 6e4); }); });
     // 5. upset watch per sport (a group card)
     for (const [j, k] of live.entries()) { const U = upsetGames(k).filter(u => k !== 'ncaab' || bigCbb(u.g)); if (U.length < 2) continue; const first = Math.min(...U.map(u => Date.parse(u.g.date)));
@@ -2182,13 +2239,25 @@ async function renderQueue() {
       [['nfl', 6, at(17, 15)], [odd ? 'nba' : 'nhl', 7, at(11, 15)]].forEach(([k, pr, t]) => { if (DD[k]) add(pr, t, {label: `${SHORTN[k]} draft race`, kind: 'draft-race', slug: k, w: 1080, h: 1350, make: () => kitDraftCard(A, k, DD[k].teams), h: Math.max(1350, 360 + Math.min(10, DD[k].teams.length) * 86 + 200), text: drPost(k, DD[k].teams), key: 'dr-' + k}); }); }
     // 6b. NFL sim replay videos
     if (D.sports.nfl) D.sports.nfl.games.filter(g => etDay(g.date) === td).forEach(g => { const v = shareM.find(m => /\.mp4/.test(m.file) && m.gid === g.id); if (v) add(4, Date.parse(g.date) - 2 * 3600e3, {label: `Replay video: ${g.away} at ${g.home}`, video: v.file, text: qGameText('nfl', g, K('v-' + g.id)), key: 'vid-' + g.id}, Date.parse(g.date)); });
+    // 7. Beat the Dragon (morning), model vs sportsbook, closest game per sport, Monday's Why We Were Wrong
+    { const {day, L} = beatSlate(); if (day === td && L.length >= 3) add(3, at(8, 50), {label: 'Beat the Dragon: today\u2019s game', kind: 'beat-the-dragon', slug: td, w: 1080, h: 1350, make: () => kitBeatCard(A, L), text: qBeatText(L, K('beat')), key: 'beat'}, Date.parse(L[0].g.date)); }
+    const I = await insights();
+    { const T = ((I && I.disagree && I.disagree.today) || []).filter(t => etDay(t.date) === td && new Date(t.date) > now); if (T.length) add(4, at(12, 0), {label: 'Model vs sportsbook', kind: 'model-vs-sportsbook', slug: td, w: 1080, h: 1350, make: () => kitDisagreeCard(A, T), text: qDisText(T, K('dis')), key: 'dis'}, Math.min(...T.map(t => Date.parse(t.date))) - 10 * 6e4); }
+    if (I && I.wrong && new Date(td + 'T12:00:00').getDay() === 1) add(3, at(10, 0), {label: 'Why we were wrong (weekly)', kind: 'why-we-were-wrong', slug: td, w: 1080, h: 1350, make: () => kitWrongCard(A, I.wrong), text: qWrongText(I.wrong, K('wrong')), key: 'wrong'});
+    for (const [j, k] of live.filter(k => ['nba', 'nfl', 'nhl'].includes(k)).entries()) { const c = closestGame(k); if (c && etDay(c.date) === td && new Date(c.date) > now) add(6, at(14, 15 + j * 20), {label: `Closest game: ${SHORTN[k]}`, kind: 'closest', slug: gslug(k, c), w: 1080, h: 1350, make: () => kitClosestCard(A, k, c), text: closestText(k, c), key: 'close-' + k}, Date.parse(c.date) - 10 * 6e4); }
     // keep the best QMAX, then space them at least QGAP minutes apart, dropping anything pushed past its deadline
-    let Q = items.sort((a, b) => a.pri - b.pri || a.t - b.t).slice(0, QMAX).sort((a, b) => a.t - b.t), last = 0; const out = [];
-    for (const it of Q) { it.t = Math.max(it.t, last + QGAP * 6e4, at(8, 0)); if (it.t > it.dl) continue; out.push(it); last = it.t; }
+    // slot by slot from 8 AM: of the posts that are due, the one with the nearest deadline goes first (priority breaks ties), so nothing time-critical misses its game
+    const Q = items.sort((a, b) => a.pri - b.pri || a.t - b.t).slice(0, QMAX), out = [];
+    let slot = at(8, 0);
+    const pend = Q.slice();
+    while (pend.length && slot <= at(23, 30)) {
+      for (let i = pend.length - 1; i >= 0; i--) if (pend[i].dl < slot) pend.splice(i, 1);
+      const due = pend.filter(it => it.t <= slot); if (!due.length) { const nx = Math.min(...pend.map(it => it.t)); if (!isFinite(nx)) break; slot = Math.max(slot + QGAP * 6e4, Math.ceil(nx / 6e4) * 6e4); continue; }
+      due.sort((a, b) => a.dl - b.dl || a.pri - b.pri || a.t - b.t); const it = due[0]; it.t = slot; out.push(it); pend.splice(pend.indexOf(it), 1); slot += QGAP * 6e4; }
     out.forEach(it => it.time = new Date(it.t).toLocaleTimeString('en-US', {timeZone: TZ, hour: 'numeric', minute: '2-digit'}));
     if (!out.length) { box.innerHTML = '<p class="note">No games left today. Tomorrow’s queue builds after the 5 AM update.</p>'; return; }
     const done = out.filter(it => qDone(it.key)).length, nextI = Math.max(0, out.findIndex(it => it.t >= Date.now() - 30 * 6e4 && !qDone(it.key)));
-    box.innerHTML = `<p class="meta">${out.length} posts today, starting 8 AM · ${done} posted · each post has its own wording, sized to fit one X post</p>
+    box.innerHTML = `<p class="meta">${out.length} posts today, starting 8 AM · recaps and previews first, then every pro game and its fantasy card · ${done} posted · each post has its own wording, sized to fit one X post</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn ghost" type="button" id="q-next">Jump to next up</button><label class="note" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="q-hide"> Hide posted</label></div><div></div>`;
     kitGallery(box.lastElementChild, out);
     $('q-next').onclick = () => { const f = box.querySelectorAll('figure.kit')[nextI]; if (f) f.scrollIntoView({behavior: 'smooth', block: 'start'}); };
