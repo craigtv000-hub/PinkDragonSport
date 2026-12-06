@@ -615,10 +615,14 @@ html.web .needs-claude{display:none!important}
   <div class="wrap">
     <h2>How it works</h2>
     <div class="how">
-      <div><h3>Team ratings</h3><p>Offense and defense ratings from every game this season and last, recent games weighted more, plus terms learned from past games: starting QB quality, missing rotation players, starting goalie and back-to-backs.</p></div>
+      <div><h3>Team ratings</h3><p>Offense and defense ratings from every game this season and last, recent games weighted more, plus terms learned from past games: starting QB quality, missing rotation players, starting goalie, back-to-backs and, in the NBA, pace.</p></div>
       <div><h3>10,000 sims</h3><p>Football and basketball draw correlated scores around the projection; hockey draws goals and settles ties in overtime. Props sim each player's minutes or volume, rates and matchup.</p></div>
       <div><h3>Prices and props</h3><p>Game sims start from the betting line, because in our tests the line has been more accurate than our own ratings; our ratings are shown underneath as a second opinion. Player-prop lines are our own, set at each player's season average, and the chance of clearing them comes only from our sims. We flag a player when our sims project him above his season average, and grade every flag in public.</p></div>
     </div>
+    <details class="note" style="margin-top:14px"><summary><b>Model change log</b></summary>
+      <p><b>Dec 6, 2026 (model 2026.12.06).</b> NBA: added pace, how fast both teams play, to the totals and scores. Tested on this season's 327 games before going live: total-points error fell slightly (15.21 to 15.13 points per game), win chances unchanged. NFL: tested game-time weather (wind, rain, temperature) from National Weather Service data on two seasons of outdoor games; it did not make our model more accurate, so it is not used. Forecasts are shown on NFL game pages for reference, and we will retest as more games come in.</p>
+      <p><b>Dec 5, 2026 (model 2026.12.05).</b> Public ledger started: every prediction time-stamped before the game.</p>
+    </details>
     <p class="note" id="stamp" style="margin-top:18px"></p>
     <p class="note browse">Every game, team and player on its own page: <a href="/nfl/">NFL predictions</a> · <a href="/nba/">NBA predictions</a> · <a href="/nhl/">NHL predictions</a> · <a href="/ncaaf/">College football</a> · <a href="/ncaab/">College basketball</a></p>
     <p class="note">Pink Dragon Sports. For research and entertainment, not betting advice. 21+. If gambling stops being fun, call 1-800-GAMBLER.</p>
@@ -766,7 +770,7 @@ function side() {
     <div class="big"><div><b>${esc(fav)} ${pct(Math.max(g.p_home, pa))}</b><span>chance to win</span></div><div><b>${ps(g.proj_away, sport)}–${ps(g.proj_home, sport)}</b><span>${sport === 'nhl' ? 'average goals' : 'predicted score'}, ${esc(g.away)}–${esc(g.home)}</span></div></div>
     <div class="split" aria-hidden="true"><i style="width:${pa * 100}%;background:var(--away)"></i><i style="width:${g.p_home * 100}%;background:var(--home)"></i></div>
     <div class="meta" style="display:flex;justify-content:space-between"><span>${esc(g.away)} ${pct(pa)}</span><span>${esc(g.home)} ${pct(g.p_home)}</span></div>
-    <div id="three">${threeBit(g)}</div>${lineBit}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost" type="button" id="glink" style="min-height:40px;font-size:14px">Copy link to this game</button>${[g.away, g.home].map(t => `<button class="btn ghost" type="button" data-ft="${esc(t)}" style="min-height:40px;font-size:14px">${isTeamFol(sport, t) ? '★ Following' : '☆ Follow'} ${esc(t)}</button>`).join('')}</div>`;
+    <div id="three">${threeBit(g)}</div>${wxBit(g)}${lineBit}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost" type="button" id="glink" style="min-height:40px;font-size:14px">Copy link to this game</button>${[g.away, g.home].map(t => `<button class="btn ghost" type="button" data-ft="${esc(t)}" style="min-height:40px;font-size:14px">${isTeamFol(sport, t) ? '★ Following' : '☆ Follow'} ${esc(t)}</button>`).join('')}</div>`;
   if (LSUM === null) ledgerSum().then(() => { if ($('three') && sel === g) $('three').innerHTML = threeBit(g); });
   $('side').querySelectorAll('[data-ft]').forEach(b => b.onclick = () => { toggleTeam(sport, b.dataset.ft); side(); });
   $('glink').onclick = async () => { const L = gameLink(sport, g) || location.href.split('#')[0] + '#' + gslug(sport, g);
@@ -2585,6 +2589,9 @@ const btKey = k => k === 'blended' ? 'blend' : k;
 function okThree(T) { const t = T && T.three; return t && t.market && t.independent && t.market.n && Math.abs((t.market.brier||0) - (t.independent.brier||0)) > 1e-9 ? t : null; }
 function seasonRec(sp, k) { const T = okThree((D.sports[sp] || {}).track), b = T && T[btKey(k)]; return b && b.n ? b : null; }
 function liveRec(sp, k) { const s = LSUM && LSUM.sports && LSUM.sports[sp], b = s && s[k]; return b && b.n ? b : null; }
+function wxBit(g) { const w = g.wx; if (!w || w.wind == null) return '';
+  const rain = w.wet ? `, rain or snow likely (${Math.round(w.pop || 0)}%)` : (w.pop >= 30 ? `, ${Math.round(w.pop)}% chance of rain` : '');
+  return `<p class="note" style="margin:8px 0 0">🌬️ <b>Game-time forecast:</b> ${Math.round(w.wind)} mph wind, ${w.temp}°F${rain}. From the National Weather Service. Shown for reference: in our tests weather didn't make our model more accurate, so it isn't used in the sims (the sportsbook line, which we start from, does account for it).</p>`; }
 function threeBit(g) {
   const V = {market: g.mkt_p_home, independent: g.model_p_home, blended: g.p_home};
   if (V.market == null && V.independent == null) return '';
