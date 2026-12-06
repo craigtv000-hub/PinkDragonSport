@@ -17,6 +17,7 @@ addEventListener('hashchange',pv);addEventListener('load',pv);})();
 <script>if(!(window.claude&&window.claude.use))document.documentElement.classList.add("web")</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="https://pinkdragonai.co/">
 <title>Pink Dragon Sports · Sports predictions you can audit</title>
 <meta name="description" content="Free sports predictions for the NFL, NBA, NHL and college games, published before every game, graded after and never deleted. Three numbers on every game, each with a public record.">
 <link rel="artifact-thumbnail" href="thumb.png">
@@ -145,6 +146,7 @@ input[type=search],input[type=text]{font-size:16px;min-height:46px;width:100%;pa
 .ctas{display:flex;flex-wrap:wrap;gap:10px}.ctas .btn{display:inline-flex;align-items:center;text-decoration:none}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px}.three>div{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}.three .tn{font:700 13px Inter,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--quiet,#6e5a66)}.three b{font:800 22px Outfit,sans-serif}.three .tr{font-size:12px;color:var(--ink);margin-top:4px}
 @media(max-width:560px){.three{grid-template-columns:1fr}.three>div{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 10px}.three .meta,.three .tr{flex-basis:100%;margin:0}}
+.dis h3{margin:0 0 4px}.dlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:10px}.dlist a{display:flex;flex-direction:column;gap:3px;border:1px solid var(--rule);border-radius:12px;padding:10px 12px;color:var(--ink);text-decoration:none}.dlist .lg{font:700 11px Inter,sans-serif;color:var(--pink,#ee1173);letter-spacing:.05em}.dlist span{font-size:13px;line-height:1.5}.dis .wl{margin:12px 0 0;font-size:14px}.dis .wl a{color:#c50b5f;font-weight:600}
 .audit{background:var(--sky2);border-radius:18px;padding:18px 20px;margin:0 0 18px}.audit .ah{margin:0 0 6px;font:800 clamp(26px,4vw,40px)/1.05 Outfit,sans-serif;letter-spacing:-.5px}.audit .al{margin:0 0 12px;max-width:62ch}
 .aproof{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.aproof div{background:var(--card);border-radius:12px;padding:12px}.aproof b{display:block;font:800 clamp(24px,3vw,32px)/1.05 Outfit,sans-serif;color:var(--or)}.aproof span{font-size:13px}
 @media(max-width:560px){.aproof{grid-template-columns:1fr}}
@@ -345,6 +347,7 @@ html.web .needs-claude{display:none!important}
 <section class="view band" id="v-today">
   <div class="wrap">
     <div class="audit" id="audit"></div>
+    <div class="panel dis" id="disagree" hidden></div>
     <h2 id="thead" style="margin:0 0 4px"></h2>
     <p class="note" id="tnote" style="margin:0 0 12px"></p>
     <div class="tchips" id="tchips" role="group" aria-label="Filter by sport"></div>
@@ -601,6 +604,7 @@ html.web .needs-claude{display:none!important}
       <div><h3>Prices and props</h3><p>Game sims start from the betting line, because in our tests the line has been more accurate than our own ratings; our ratings are shown underneath as a second opinion. Player-prop lines are our own, set at each player's season average, and the chance of clearing them comes only from our sims. We flag a player when our sims project him above his season average, and grade every flag in public.</p></div>
     </div>
     <p class="note" id="stamp" style="margin-top:18px"></p>
+    <p class="note browse">Every game, team and player on its own page: <a href="/nfl/">NFL predictions</a> · <a href="/nba/">NBA predictions</a> · <a href="/nhl/">NHL predictions</a> · <a href="/ncaaf/">College football</a> · <a href="/ncaab/">College basketball</a></p>
     <p class="note">Pink Dragon Sports. For research and entertainment, not betting advice. 21+. If gambling stops being fun, call 1-800-GAMBLER.</p>
     <p class="note"><a href="#welcome">About</a> · <a href="#terms">Terms</a> · <a href="#privacy">Privacy</a> · <a href="#terms">Responsible gaming</a></p>
   </div>
@@ -1266,7 +1270,7 @@ const tRow = (sp, g) => { const fav = g.p_home >= .5 ? g.home : g.away, p = Math
     <span class="tn"><span class="tsg">${SHORTN[sp]}</span>${isTeamFol(sp, g.home) || isTeamFol(sp, g.away) ? '★ ' : ''}${g.away_rank ? '<small>#' + esc(g.away_rank) + '</small> ' : ''}${esc(g.away)} <small>at</small> ${g.home_rank ? '<small>#' + esc(g.home_rank) + '</small> ' : ''}${esc(g.home)}<br><small>${esc(g.anchored ? (lineTxt(g) || mlTxt(g) || 'Line set') + (g.total != null ? ' · o/u ' + g.total : '') : 'No line yet')}</small></span>
     <span class="tq"><b>${esc(fav)} ${pct(p)}</b>${ps(g.proj_away, sp)}–${ps(g.proj_home, sp)}</span></button>`; };
 let tFilter = 'all', tAllCbb = false;
-function renderToday() { setTimeout(liveToday, 50); renderAudit();
+function renderToday() { setTimeout(liveToday, 50); renderAudit(); renderDisagree();
   const t = etDay(new Date()), now = new Date();
   const per = TORDER.filter(sp => D.sports[sp]).map(sp => ({sp, games: (D.sports[sp].games || []).filter(g => etDay(g.date) === t)})).filter(b => b.games.length);
   const total = per.reduce((a, b) => a + b.games.length, 0), R = D.picks_record || {};
@@ -2533,6 +2537,23 @@ async function renderPerf() {
     <p class="meta" style="margin:6px 0 0">This season: ${three.market.n.toLocaleString()} games, each predicted using only games before it (a walk-forward backtest; "Pink Dragon" there is a 50/50 mix of the line and our model). Live ledger: the exact numbers published before each game since ${LSUM && LSUM.since ? esc(new Date(LSUM.since).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric', timeZone: TZ})) : 'Dec 5, 2026'}, never mixed with the backtest.</p>` : '<p class="note">College games: three-way records arrive as the ledger grows.</p>'}
     ${lp && lp.n ? `<p class="note" style="margin-top:10px"><b>Flagged props, live:</b> ${lp.hits} of ${lp.n} hit (${pct(lp.hits / lp.n)}); our sims averaged ${pct(lp.avg_p)} on them.</p>` : ''}
     <details style="margin-top:10px"><summary><b>Check it yourself</b></summary><p class="note" style="margin:8px 0 0">The ledger is public and append-only: <a href="${DBASE}ledger/${new Date().toISOString().slice(0, 7)}.jsonl" target="_blank" rel="noopener">this month's predictions and results</a> (one line per prediction), <a href="${DBASE}ledger/fingerprints.txt" target="_blank" rel="noopener">a fingerprint of every update</a>, and an independent <a href="https://opentimestamps.org" target="_blank" rel="noopener">OpenTimestamps</a> proof for each one in ledger/stamps. If any old line were changed, its fingerprint would stop matching. ${LSUM && LSUM.rows ? LSUM.rows.toLocaleString() + ' lines so far.' : ''}</p></details>`;
+}
+let INS = null;
+async function insights() { if (INS === null) INS = await fetch(DBASE + 'insights.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : false).catch(() => false); return INS; }
+async function renderDisagree() {
+  const box = $('disagree'); if (!box || !D) return; const I = await insights(); const d = I && I.disagree;
+  const L = ((d && d.today) || []).map(x => ({x, g: ((D.sports[x.sport] || {}).games || []).find(g => String(g.id) === x.id)})).filter(o => o.g);
+  const W = I && I.wrong;
+  if (!L.length && !W) { box.hidden = true; return; }
+  const side = (p, t) => `${esc(t)} ${pct(p)}`;
+  const rec = d && d.record && d.record.n ? `So far: our model was closer to the result ${d.record.model_closer} times, the sportsbook ${d.record.sportsbook_closer} times.` : 'Each one is graded after the game: whichever was closer to the result gets the point.';
+  box.hidden = false;
+  box.innerHTML = (L.length ? `<h3>Where our model disagrees with the sportsbook</h3>
+    <p class="note">Our model never sees the betting line. These are today's games where the two are furthest apart. The sportsbook has been more accurate overall, so this isn't a pick. ${rec}</p>
+    <div class="dlist">${L.map(({x, g}) => { const f = x.model >= .5 ? x.home : x.away, fm = x.model >= .5 ? x.model : 1 - x.model, fs = x.model >= .5 ? x.market : 1 - x.market;
+      return `<a href="#${gslug(x.sport, g)}"><span class="lg">${esc(SNAME[x.sport] || x.sport.toUpperCase())}</span><b>${esc(x.away)} at ${esc(x.home)}</b>
+      <span>Sportsbook: ${side(fs, f)}<br>Our model: ${side(fm, f)}<br>We publish: ${side(x.model >= .5 ? x.published : 1 - x.published, f)}</span></a>`; }).join('')}</div>` : '') +
+    (W ? `<p class="wl"><a href="/${esc(W.path)}">Why we were wrong, ${esc(W.span)}</a>: our most confident misses of the week, in public.</p>` : '');
 }
 /* ---------- record ---------- */
 function drawCal() {
