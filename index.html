@@ -1474,6 +1474,11 @@ function layupCands(games) {
 /* owner decision (Dec 1): no player unders anywhere. Game totals can still go either way */
 const isUnder = c => c.s === 'b' && c.l.kind === 'prop';   // player unders only; game-total unders are fine
 const MAXU = 0, UPEN = .9;   // owner decision: no unders, ever
+// mix the prop types in every slip: at most 2 of any one stat, and at most 2 QB passing legs, so a slip reads like real props (rush yards, catches, TDs), not five QB lines
+const PASSST = new Set(['PYD', 'PTD']);
+function mixOK(b, c) { if (c.l.kind !== 'prop') return true; const P = b.filter(x => x.l.kind === 'prop');
+  if (P.filter(x => x.l.stat === c.l.stat).length >= 2) return false;
+  if (PASSST.has(c.l.stat) && P.filter(x => PASSST.has(x.l.stat)).length >= 2) return false; return true; }
 function bestCombo(C, n, score) {
   const cap = new Set(C.map(c => c.l.gid)).size >= 3 ? 2 : n;   // spread legs across games when there are enough
   let beam = [[]];
@@ -1482,6 +1487,7 @@ function bestCombo(C, n, score) {
     for (const b of beam) for (const c of C) {
       if (b.some(x => conflict(x, c) || (x.l.kind === 'prop' && c.l.kind === 'prop' && x.l.name === c.l.name))) continue;
       if (b.filter(x => x.l.gid === c.l.gid).length >= cap) continue;
+      if (!mixOK(b, c)) continue;
       if (isUnder(c) && b.filter(isUnder).length >= MAXU) continue;
       const L = [...b, c]; nxt.push({L, sc: score(L) * Math.pow(UPEN, L.filter(isUnder).length)}); }
     nxt.sort((a, b) => b.sc - a.sc); beam = []; const seen = new Set();
@@ -1550,6 +1556,7 @@ function topCombos(C, n, score, cap, width) {
     const nxt = [];
     for (const b of beam) for (const c of C) {
       if (b.some(x => LKEY(x) === LKEY(c) || x.l === c.l || conflict(x, c) || (x.l.kind === 'prop' && c.l.kind === 'prop' && x.l.name === c.l.name))) continue;
+      if (!mixOK(b, c)) continue;
       if (b.filter(x => x.l.gid === c.l.gid).length >= cap) continue;
       if (isUnder(c) && b.filter(isUnder).length >= MAXU) continue;
       const L = [...b, c]; nxt.push({L, sc: score(L) * Math.pow(UPEN, L.filter(isUnder).length)}); }
@@ -1574,7 +1581,7 @@ function buildTheme(t, n) {
   } else if (t === 'spicy') {
     const k = n >= 6 ? 2 : 1, base = topCombos(themePool('spicy', A), n - k, L => joint(L) * fresh(L), games >= 3 ? 2 : n, 10);
     const X = A.filter(c => !isUnder(c) && c.m >= .45 && c.m < .66 && c.p >= c.m && (c.l.kind === 'prop' ? MAINST.has(c.l.stat) : true));
-    for (const B of base) { const ext = topCombos(X, k, L => joint([...B, ...L]), 1, 6).map(E => [...B, ...E]).filter(L => new Set(L.map(LKEY)).size === L.length && !L.some((x, i) => L.some((y, j) => j > i && (x.l === y.l || conflict(x, y)))));
+    for (const B of base) { const ext = topCombos(X, k, L => joint([...B, ...L]), 1, 6).map(E => [...B, ...E]).filter(L => new Set(L.map(LKEY)).size === L.length && !L.some((x, i) => L.some((y, j) => j > i && (x.l === y.l || conflict(x, y) || (x.l.kind === 'prop' && y.l.kind === 'prop' && x.l.name === y.l.name)))) && L.every((c, i) => mixOK(L.filter((_, j) => j !== i), c)));
       tries.push(...ext); }
     tries.sort((a, b) => joint(b) * fresh(b) - joint(a) * fresh(a));
   } else if (t === 'moon') {
@@ -1616,6 +1623,7 @@ function refill(L) {
   for (const c of P) {
     if (L.some(y => LKEY(y) === LKEY(c) || y.l === c.l || conflict(y, c) || (y.l.kind === 'prop' && c.l.kind === 'prop' && y.l.name === c.l.name))) continue;
     if (L.filter(y => y.l.gid === c.l.gid).length >= cap) continue;
+    if (!mixOK(L, c)) continue;
     const jp = joint([...L, c]); if (jp > bj) { bj = jp; best = c; }
   }
   return best;
