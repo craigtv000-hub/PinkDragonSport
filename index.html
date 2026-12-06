@@ -2054,7 +2054,7 @@ async function renderDraft() {
   if (sport === 'nfl' && (X.mock || []).length) {
     o += `<h2 style="margin-top:28px">NFL mock draft, round 1</h2><p class="note">In the projected order above. Players come from a public top-${X.board_n || 50} prospect board; each pick weighs the team's needs from our offense and defense ratings and this season's QB play.</p><div class="mock">` +
       X.mock.map(m => `<div class="mk"><span class="mkp">${m.pick}</span><span class="mkt">${esc(m.team)}</span><span><b>${esc(m.name)}</b> <span class="meta">${esc(m.pos)} · ${esc(m.school)}</span><br><span class="meta">${esc(m.why)}</span></span></div>`).join('') + `</div>`;
-  } else if (sport !== 'nfl') o += `<p class="note" style="margin-top:20px">Player picks for the ${SNAME[sport]} mock come once a public prospect board is out for the ${SHORTN[sport]} draft. Until then, this is the order and the lottery odds.</p>`;
+  } else o += `<p class="note" style="margin-top:20px">Player-by-player mock drafts come closer to the draft. Until then, this is the draft order from 10,000 simulated seasons${sport === 'nba' ? ', with the lottery drawn' : ''}.</p>`;
   o += `<h2 style="margin-top:28px">Share it</h2><div id="dr-kit"></div>`;
   box.innerHTML = o;
   if ($('dr-all')) $('dr-all').onclick = () => { drAll = !drAll; renderDraft(); };
