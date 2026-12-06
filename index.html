@@ -147,6 +147,13 @@ input[type=search],input[type=text]{font-size:16px;min-height:46px;width:100%;pa
 .ctas{display:flex;flex-wrap:wrap;gap:10px}.ctas .btn{display:inline-flex;align-items:center;text-decoration:none}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px}.three>div{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}.three .tn{font:700 13px Inter,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--quiet,#6e5a66)}.three b{font:800 22px Outfit,sans-serif}.three .tr{font-size:12px;color:var(--ink);margin-top:4px}
 @media(max-width:560px){.three{grid-template-columns:1fr}.three>div{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 10px}.three .meta,.three .tr{flex-basis:100%;margin:0}}
+.beatcta{display:flex;align-items:center;gap:12px;background:#2a1520;color:#fff;border-radius:16px;padding:12px 16px;margin:0 0 18px;text-decoration:none}.beatcta>span{font-size:30px}.beatcta div{flex:1;display:flex;flex-direction:column}.beatcta b{font:800 18px Outfit,sans-serif}.beatcta small{opacity:.85;font-size:13px}.beatcta i{font-style:normal;background:#ee1173;padding:8px 14px;border-radius:10px;font-weight:700}
+.beat .bhead{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#2a1520;color:#fff;border-radius:18px;padding:16px 18px}.beat h2{margin:0;font:800 clamp(24px,4vw,34px) Outfit,sans-serif}.beat .bhead p{margin:4px 0 0;opacity:.9}
+.bscore{display:flex;gap:8px}.bscore div{background:#ee1173;border-radius:12px;padding:6px 12px;text-align:center;min-width:64px}.bscore div+div{background:#4a2a3a}.bscore b{display:block;font:800 28px Outfit,sans-serif;line-height:1.1}.bscore span{font-size:12px}
+.blist{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px;margin:12px 0}.brow{border:1px solid var(--rule);border-radius:12px;padding:10px 12px}.bt{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--quiet,#6e5a66);margin-bottom:8px}.bd{font-weight:700;color:var(--ink)}.bd.hid{font-weight:400;color:var(--quiet,#6e5a66)}
+.bb{display:flex;align-items:center;gap:8px}.bb i{font-style:normal;font-size:12px;color:var(--quiet,#6e5a66)}.bb button{flex:1;padding:12px 6px;border-radius:10px;border:2px solid var(--rule);background:var(--card,#fff);font:800 17px Outfit,sans-serif;color:var(--ink);cursor:pointer}.bb button.on{border-color:#ee1173;background:#ffe3f0}.bb button.on.won{border-color:#127a3a;background:#e2f6e8}.bb button.on.lost{border-color:#b3261e;background:#fde7e5}.bb button:disabled{cursor:default}.bb button:disabled:not(.on){opacity:.55}
+.brec{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 12px}.brec div{border:1px solid var(--rule);border-radius:12px;padding:8px 12px}.brec b{display:block;font:800 22px Outfit,sans-serif}.brec span{font-size:12px;color:var(--quiet,#6e5a66)}
+@media(max-width:560px){.beat .bhead{flex-direction:column;align-items:flex-start}}
 .dis h3{margin:0 0 4px}.dlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:10px}.dlist a{display:flex;flex-direction:column;gap:3px;border:1px solid var(--rule);border-radius:12px;padding:10px 12px;color:var(--ink);text-decoration:none}.dlist .lg{font:700 11px Inter,sans-serif;color:var(--pink,#ee1173);letter-spacing:.05em}.dlist span{font-size:13px;line-height:1.5}.dis .wl{margin:12px 0 0;font-size:14px}.dis .wl a{color:#c50b5f;font-weight:600}
 .audit{background:var(--sky2);border-radius:18px;padding:18px 20px;margin:0 0 18px}.audit .ah{margin:0 0 6px;font:800 clamp(26px,4vw,40px)/1.05 Outfit,sans-serif;letter-spacing:-.5px}.audit .al{margin:0 0 12px;max-width:62ch}
 .aproof{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.aproof div{background:var(--card);border-radius:12px;padding:12px}.aproof b{display:block;font:800 clamp(24px,3vw,32px)/1.05 Outfit,sans-serif;color:var(--or)}.aproof span{font-size:13px}
@@ -261,7 +268,7 @@ html.web .needs-claude{display:none!important}
       <div class="srch"><input type="search" id="sq" placeholder="Search a player or team" autocomplete="off" aria-label="Search players and teams"><div id="sres" role="listbox" hidden></div></div>
     </div>
     <nav aria-label="Sections">
-      <a href="#today" data-v="today">Today</a><a href="#games" data-v="games">Games</a><a href="#props" data-v="props">Props</a><a href="#parlay" data-v="parlay">Parlays</a><a href="#fantasy" data-v="fantasy">Fantasy</a><a href="#draft" data-v="draft">Draft</a><a href="#record" data-v="record">Record</a><a href="#more" data-v="more">More</a>
+      <a href="#today" data-v="today">Today</a><a href="#beat" data-v="beat">Play</a><a href="#games" data-v="games">Games</a><a href="#props" data-v="props">Props</a><a href="#parlay" data-v="parlay">Parlays</a><a href="#fantasy" data-v="fantasy">Fantasy</a><a href="#draft" data-v="draft">Draft</a><a href="#record" data-v="record">Record</a><a href="#more" data-v="more">More</a>
     </nav>
   </div>
 </section>
@@ -350,6 +357,7 @@ html.web .needs-claude{display:none!important}
 <section class="view band" id="v-today">
   <div class="wrap">
     <div class="audit" id="audit"></div>
+    <a class="beatcta" href="#beat"><span>🐉</span><div><b>Beat the Dragon</b><small id="beatctas">Pick today's winners against our 10,000 sims. Free, just for fun.</small></div><i>Play</i></a>
     <div class="panel dis" id="disagree" hidden></div>
     <h2 id="thead" style="margin:0 0 4px"></h2>
     <p class="note" id="tnote" style="margin:0 0 12px"></p>
@@ -360,6 +368,11 @@ html.web .needs-claude{display:none!important}
   </div>
 </section>
 
+<section class="view band" id="v-beat">
+  <div class="wrap">
+    <div class="beat" id="beat"></div>
+  </div>
+</section>
 <section class="view band" id="v-games">
   <div class="wrap">
     <div class="panel">
@@ -1273,7 +1286,7 @@ const tRow = (sp, g) => { const fav = g.p_home >= .5 ? g.home : g.away, p = Math
     <span class="tn"><span class="tsg">${SHORTN[sp]}</span>${isTeamFol(sp, g.home) || isTeamFol(sp, g.away) ? '★ ' : ''}${g.away_rank ? '<small>#' + esc(g.away_rank) + '</small> ' : ''}${esc(g.away)} <small>at</small> ${g.home_rank ? '<small>#' + esc(g.home_rank) + '</small> ' : ''}${esc(g.home)}<br><small>${esc(g.anchored ? (lineTxt(g) || mlTxt(g) || 'Line set') + (g.total != null ? ' · o/u ' + g.total : '') : 'No line yet')}</small></span>
     <span class="tq"><b>${esc(fav)} ${pct(p)}</b>${ps(g.proj_away, sp)}–${ps(g.proj_home, sp)}</span></button>`; };
 let tFilter = 'all', tAllCbb = false;
-function renderToday() { setTimeout(liveToday, 50); renderAudit(); renderDisagree();
+function renderToday() { setTimeout(liveToday, 50); renderAudit(); renderDisagree(); beatCta();
   const t = etDay(new Date()), now = new Date();
   const per = TORDER.filter(sp => D.sports[sp]).map(sp => ({sp, games: (D.sports[sp].games || []).filter(g => etDay(g.date) === t)})).filter(b => b.games.length);
   const total = per.reduce((a, b) => a + b.games.length, 0), R = D.picks_record || {};
@@ -2558,6 +2571,77 @@ async function renderDisagree() {
       <span>Sportsbook: ${side(fs, f)}<br>Our model: ${side(fm, f)}<br>We publish: ${side(x.model >= .5 ? x.published : 1 - x.published, f)}</span></a>`; }).join('')}</div>` : '') +
     (W ? `<p class="wl"><a href="/${esc(W.path)}">Why we were wrong, ${esc(W.span)}</a>: our most confident misses of the week, in public.</p>` : '');
 }
+/* ---------- Beat the Dragon: a free daily pick'em against our sims (no money, no prizes; saved on this device) ---------- */
+const BK = 'pd-beat-v1', BSP = ['nfl', 'nba', 'nhl', 'ncaaf'];
+const beatLoad = () => { try { return JSON.parse(localStorage.getItem(BK)) || {days: {}}; } catch (x) { return {days: {}}; } };
+const beatSave = B => { try { localStorage.setItem(BK, JSON.stringify(B)); } catch (x) {} };
+function beatSlate() {
+  const all = BSP.flatMap(sp => ((D.sports[sp] || {}).games || []).filter(g => g.p_home != null && !/TBD/i.test(g.home + g.away)).map(g => ({sp, g})));
+  const days = [...new Set(all.map(x => etDay(x.g.date)))].sort(), td = todayET();
+  const day = days.includes(td) && all.some(x => etDay(x.g.date) === td && new Date(x.g.date) > new Date()) ? td : days.find(d => d > td) || td;
+  let L = all.filter(x => etDay(x.g.date) === day);
+  const pro = L.filter(x => x.sp !== 'ncaaf'); if (pro.length >= 4) L = pro;
+  return {day, L: L.sort((a, b) => new Date(a.g.date) - new Date(b.g.date)).slice(0, 12)};
+}
+async function beatGrade(B) {
+  const now = new Date(), td = todayET();
+  for (const [day, d] of Object.entries(B.days)) for (const x of d.games) {
+    if (d.res[x.id] || new Date(x.date) > now) continue;
+    const r = ((D.sports[x.sp] || {}).recent || []).find(r => String(r.id) === x.id);
+    if (r && r.hs !== r.as_) { d.res[x.id] = r.hs > r.as_ ? 'home' : 'away'; continue; }
+    if (day === td) { const b = await espnBoard(x.sp); const ev = b && (b.events || []).find(e => String(e.id) === x.id);
+      if (ev) { const S = evState(ev); if (S.done && S.home && S.home.score !== S.away.score) d.res[x.id] = S.home.score > S.away.score ? 'home' : 'away'; } }
+  }
+}
+function beatScore(d) { let me = 0, dr = 0, n = 0;
+  for (const x of d.games) { const r = d.res[x.id]; if (!r || !d.picks[x.id]) continue; n++; me += d.picks[x.id] === r; dr += x.dp === r; }
+  const done = d.games.filter(x => d.picks[x.id]).every(x => d.res[x.id]) && n > 0;
+  return {me, dr, n, done}; }
+function beatRecord(B) { let w = 0, l = 0, t = 0, streak = 0, best = 0;
+  for (const day of Object.keys(B.days).sort()) { const s = beatScore(B.days[day]); if (!s.done) continue;
+    if (s.me > s.dr) { w++; streak++; best = Math.max(best, streak); } else if (s.me < s.dr) { l++; streak = 0; } else t++; }
+  return {w, l, t, streak, best}; }
+const BEATLINES = {pre: ['Think you know better than 10,000 sims? Prove it.', 'The Dragon has made its picks. Your move.', 'Every pick is locked at tip-off. No take-backs.'],
+  win: ['You beat the Dragon today. Enjoy it while it lasts. 🔥', 'Fine. You win this one. 🐉', 'The Dragon got burned. By you.'],
+  loss: ['The Dragon wins today. Come back tomorrow.', '10,000 sims, 1 dragon, 0 mercy.', 'Scorched. Try again tomorrow. 🔥'],
+  tie: ['Dead even with the Dragon. Respect.', 'A tie. The Dragon nods slowly.']};
+const bline = k => { const L = BEATLINES[k]; return L[new Date().getDate() % L.length]; };
+async function renderBeat() {
+  const box = $('beat'); if (!box || !D) return;
+  const B = beatLoad(), {day, L} = beatSlate(), now = new Date();
+  const d = B.days[day] || (B.days[day] = {games: [], picks: {}, res: {}});
+  for (const {sp, g} of L) { const id = String(g.id), dp = g.p_home >= .5 ? 'home' : 'away', snap = {sp, id, date: g.date, home: g.home, away: g.away, dp, p: g.p_home >= .5 ? g.p_home : 1 - g.p_home};
+    const i = d.games.findIndex(x => x.id === id); if (i < 0) d.games.push(snap); else if (new Date(g.date) > now) d.games[i] = snap; }
+  await beatGrade(B); beatSave(B);
+  const sc = beatScore(d), rec = beatRecord(B), picked = d.games.filter(x => d.picks[x.id]).length;
+  const mood = sc.done ? (sc.me > sc.dr ? 'win' : sc.me < sc.dr ? 'loss' : 'tie') : 'pre';
+  const dayLab = new Date(day + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'long', month: 'short', day: 'numeric'});
+  const row = x => { const p = d.picks[x.id], r = d.res[x.id], locked = new Date(x.date) <= now, t = new Date(x.date).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit', timeZone: TZ});
+    const btn = side => { const ab = x[side], on = p === side, cls = [on ? 'on' : '', r ? (r === side ? 'won' : 'lost') : ''].join(' ');
+      return `<button data-bp="${x.id}" data-side="${side}" class="${cls}" ${locked ? 'disabled' : ''} aria-pressed="${on}">${esc(ab)}</button>`; };
+    const dragon = p || locked ? `<span class="bd">🐉 ${esc(x[x.dp])} ${pct(x.p)}${r ? (x.dp === r ? ' ✓' : ' ✗') : ''}</span>` : `<span class="bd hid">🐉 picks hidden until you pick</span>`;
+    return `<div class="brow"><div class="bt"><small>${({nfl: 'NFL', nba: 'NBA', nhl: 'NHL', ncaaf: 'NCAAF'})[x.sp]} · ${r ? 'Final' : locked ? 'Locked' : t}</small>${dragon}</div>
+      <div class="bb">${btn('away')}<i>at</i>${btn('home')}</div></div>`; };
+  const shareRow = who => d.games.filter(x => d.picks[x.id]).map(x => { const r = d.res[x.id]; if (!r) return '⬜'; return (who === 'me' ? d.picks[x.id] : x.dp) === r ? '🟩' : '🟥'; }).join('');
+  box.innerHTML = `<div class="bhead"><div><h2>Beat the Dragon 🐉</h2><p>${esc(bline(mood))}</p></div>
+    <div class="bscore"><div><b>${sc.me}</b><span>You</span></div><div><b>${sc.dr}</b><span>Dragon</span></div></div></div>
+    <p class="note">${esc(dayLab)} · ${picked} of ${d.games.length} picked · ${sc.n} graded. Pick the winner of each game before it starts. The Dragon takes whoever wins most of our 10,000 sims. Just for fun: no money, no prizes.</p>
+    <div class="blist">${d.games.map(row).join('') || '<p class="note">No games on the slate right now. Check back tomorrow.</p>'}</div>
+    <div class="brec"><div><b>${rec.w}–${rec.l}${rec.t ? '–' + rec.t : ''}</b><span>your days vs the Dragon</span></div><div><b>${rec.streak}</b><span>current win streak</span></div><div><b>${rec.best}</b><span>best streak</span></div></div>
+    <div class="ctas"><button class="btn" id="bshare" ${picked ? '' : 'disabled'}>Share my score</button><a class="btn ghost" href="#games">See the sims</a></div>
+    <p class="note">Your picks and record are saved on this device only.</p>`;
+  box.querySelectorAll('[data-bp]').forEach(b => b.onclick = () => { const B2 = beatLoad(), d2 = B2.days[day]; if (!d2) return;
+    const x = d2.games.find(x => x.id === b.dataset.bp); if (!x || new Date(x.date) <= new Date()) return;
+    d2.picks[x.id] = b.dataset.side; beatSave(B2); renderBeat(); try { gtag('event', 'beat_pick', {sport: x.sp}); } catch (e) {} });
+  $('bshare').onclick = async () => { const t = `Beat the Dragon 🐉 ${new Date(day + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric'})}\n` +
+      (sc.n ? `Me ${sc.me} · Dragon ${sc.dr}\nMe     ${shareRow('me')}\nDragon ${shareRow('dragon')}` : `${picked} picks in against 10,000 sims. Results tonight.`) +
+      `\nCan you beat it? https://${kitHost()}/#beat`;
+    try { if (navigator.share && /iPhone|iPad|Android/i.test(navigator.userAgent)) { await navigator.share({text: t}); return; } await navigator.clipboard.writeText(t); $('bshare').textContent = 'Copied. Paste it anywhere'; }
+    catch (x) { $('bshare').textContent = 'Could not share'; } try { gtag('event', 'beat_share'); } catch (e) {} };
+}
+function beatCta() { const el = $('beatctas'); if (!el || !D) return; const B = beatLoad(), {day, L} = beatSlate(), d = B.days[day];
+  const p = d ? L.filter(x => d.picks[String(x.g.id)]).length : 0, n = L.filter(x => new Date(x.g.date) > new Date() || (d && d.picks[String(x.g.id)])).length;
+  el.textContent = n ? (p ? `${p} of ${n} picked today. ${p < n ? 'Finish your card.' : 'You’re all in. Results tonight.'}` : `${n} games today. Pick the winners against our 10,000 sims. Free, just for fun.`) : 'Pick the winners against our 10,000 sims. Free, just for fun.'; }
 /* ---------- record ---------- */
 function drawCal() {
   const s = $('cal'); if (!D) return; const T = D.sports[sport].track, three = okThree(T);
@@ -2682,9 +2766,10 @@ async function render() {
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + view));
   const S = D.sports[sport], G = S.games;
   $('sub').textContent = `${G.length} ${SNAME[sport]} games, each played out ${D.n_sims.toLocaleString()} times${S.no_props ? '' : ' · ' + S.n_picks + (S.n_picks === 1 ? ' prop' : ' props') + ' flagged'}.`;
-  document.querySelector('.pills').style.display = ['today', 'props', 'parlay', 'fantasy', 'record', 'draft'].includes(view) ? 'none' : '';
+  document.querySelector('.pills').style.display = ['today', 'props', 'parlay', 'fantasy', 'record', 'draft', 'beat'].includes(view) ? 'none' : '';
   if (['props', 'parlay', 'fantasy', 'record'].includes(view)) drawSbar();
   if (view === 'today') { renderToday(); $('sub').textContent = 'Sports predictions you can audit.'; }
+  if (view === 'beat') $('sub').textContent = 'Beat the Dragon: you against 10,000 sims.';
   if (view === 'games') { if (!sel || !G.includes(sel)) sel = G.find(g => upNow(g) && new Date(g.date) > new Date()) || G.find(upNow) || G[0] || null; side(); drawHist(); slate(); }
   $('prmode').hidden = !!S.no_props; if (S.no_props) { $('trade').hidden = true; $('waiver').hidden = true; } if (S.no_props && view === 'props') { $('hits').hidden = true; $('prpicks').hidden = false; }
   if (S.no_props && ['props', 'players', 'fantasy'].includes(view)) { noProps({props: 'plist', players: 'plnames', fantasy: 'frank'}[view]); $({props: 'pdetail', players: 'pl', fantasy: 'fcmp'}[view]).innerHTML = ''; return; }
@@ -2698,6 +2783,7 @@ async function render() {
   if (view === 'record') { propTable(); recShare(); }
   if (view === 'queue') renderQueue();
   if (view === 'draft') await renderDraft();
+  if (view === 'beat') await renderBeat();
   if (view === 'mine') renderMine();
   if (view === 'record') { renderRecord(); renderPerf(); }
 }
@@ -2707,7 +2793,7 @@ const siteBase = () => { let s = ''; try { s = localStorage.getItem('pd-site') |
 const gameLink = (sp, g) => siteBase() ? siteBase() + '#' + gslug(sp, g) : '';
 function route() { const h = location.hash.slice(1);
   const m = /^(nfl|nba|nhl|ncaab|ncaaf)-(.+)$/.exec(h);
-  if (m && D && D.sports[m[1]]) { sport = m[1]; view = 'games'; sel = D.sports[sport].games.find(g => gslug(sport, g) === h) || null; render(); window.scrollTo(0, 0); return; } if (['today', 'welcome', 'terms', 'privacy', 'games', 'props', 'parlay', 'fantasy', 'players', 'ask', 'share', 'record', 'more', 'queue', 'mine', 'draft'].includes(h)) view = h; else if (D && D.sports[h]) sport = h; render(); }
+  if (m && D && D.sports[m[1]]) { sport = m[1]; view = 'games'; sel = D.sports[sport].games.find(g => gslug(sport, g) === h) || null; render(); window.scrollTo(0, 0); return; } if (['today', 'welcome', 'terms', 'privacy', 'games', 'props', 'parlay', 'fantasy', 'players', 'ask', 'share', 'record', 'more', 'queue', 'mine', 'draft', 'beat'].includes(h)) view = h; else if (D && D.sports[h]) sport = h; render(); }
 document.querySelector('.pills').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; sport = b.dataset.s; sportPicked = true; sel = pickSel = plSel = plStat = pzGame = null; slip = []; fCmp = []; fFmt = fDay = null; fPos = 'All'; try { localStorage.setItem('sb-sport', sport); } catch (x) {} render(); });
 addEventListener('hashchange', route);
 $('siteurl-go').addEventListener('click', () => { let v = $('siteurl').value.trim(); if (v && !/^https?:\/\//.test(v)) v = 'https://' + v; try { localStorage.setItem('pd-site', v); } catch (x) {} renderShare(); $('siteurl-go').textContent = 'Saved'; });
