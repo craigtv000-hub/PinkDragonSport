@@ -624,6 +624,7 @@ html.web .needs-claude{display:none!important}
       <p><b>Dec 5, 2026 (model 2026.12.05).</b> Public ledger started: every prediction time-stamped before the game.</p>
     </details>
     <p class="note" id="stamp" style="margin-top:18px"></p>
+    <p class="note">Data: NFL from <a href="https://github.com/nflverse/nflverse-data" target="_blank" rel="noopener">nflverse</a> (CC BY 4.0); college from <a href="https://collegefootballdata.com" target="_blank" rel="noopener">CollegeFootballData.com</a> and <a href="https://collegebasketballdata.com" target="_blank" rel="noopener">CollegeBasketballData.com</a>; lines and NBA scores from <a href="https://the-odds-api.com" target="_blank" rel="noopener">The Odds API</a>; weather from the National Weather Service.</p>
     <p class="note browse">Every game, team and player on its own page: <a href="/nfl/">NFL predictions</a> · <a href="/nba/">NBA predictions</a> · <a href="/ncaaf/">College football</a> · <a href="/ncaab/">College basketball</a></p>
     <p class="note">Pink Dragon Sports. For research and entertainment, not betting advice. 21+. If gambling stops being fun, call 1-800-GAMBLER.</p>
     <p class="note"><a href="#welcome">About</a> · <a href="#terms">Terms</a> · <a href="#privacy">Privacy</a> · <a href="#terms">Responsible gaming</a></p>
@@ -2364,10 +2365,13 @@ $('a2hs').addEventListener('click', async e => { e.preventDefault(); const sp = 
 /* ---------- live scores, box scores, auto-grading (ESPN's free public feed) ---------- */
 const ESPN_P = {nba: 'basketball/nba', nhl: 'hockey/nhl', nfl: 'football/nfl', ncaab: 'basketball/mens-college-basketball', ncaaf: 'football/college-football'};
 const SUMC = {}, SBC = {};
-async function espnSum(sp, gid, maxAge) { const k = sp + gid, c = SUMC[k]; if (c && Date.now() - c.t < (maxAge || 60e3)) return c.v;
+// live ESPN calls from visitors' browsers are switched off (Dec 6, 2026): we only use data we're licensed to show.
+// Results reach the site with each update instead.
+const ESPN_OFF = true;
+async function espnSum(sp, gid, maxAge) { if (ESPN_OFF) return null; const k = sp + gid, c = SUMC[k]; if (c && Date.now() - c.t < (maxAge || 60e3)) return c.v;
   const v = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${ESPN_P[sp]}/summary?event=${encodeURIComponent(gid)}`).then(r => r.ok ? r.json() : null).catch(() => null);
   if (v) SUMC[k] = {t: Date.now(), v}; return v; }
-async function espnBoard(sp) { const c = SBC[sp]; if (c && Date.now() - c.t < 45e3) return c.v;
+async function espnBoard(sp) { if (ESPN_OFF) return null; const c = SBC[sp]; if (c && Date.now() - c.t < 45e3) return c.v;
   const day = todayET().replace(/-/g, '');
   const v = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${ESPN_P[sp]}/scoreboard?dates=${day}${sp === 'ncaab' ? '&groups=50&limit=400' : ''}`).then(r => r.ok ? r.json() : null).catch(() => null);
   if (v) SBC[sp] = {t: Date.now(), v}; return v; }
