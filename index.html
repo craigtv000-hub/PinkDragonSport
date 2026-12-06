@@ -644,7 +644,7 @@ const LBL = {TD:'touchdowns',INT:'interceptions',STL:'steals',BLK:'blocks',TO:'t
 const UNIT = {nfl:'pts', nba:'pts', nhl:'goals', ncaab:'pts', ncaaf:'pts'};
 const SNAME = {nfl: 'NFL', nba: 'NBA', nhl: 'NHL', ncaab: 'college basketball', ncaaf: 'college football'};
 const LIKE = sp => (D.sports[sp] && D.sports[sp].like) || sp;
-const noProps = el => { $(el).innerHTML = `<p class="note">Player props and fantasy are NFL and NBA only for now. ${esc(SNAME[sport])} has game sims, parlays and the track record.</p>`; };
+const noProps = el => { $(el).innerHTML = `<p class="note">${sport === 'nba' ? 'NBA player props and fantasy are paused while we switch to a licensed player-data feed. NBA game sims, team parlays and the track record are all here.' : 'Player props and fantasy are NFL only for now. ' + esc(SNAME[sport]) + ' has game sims, parlays and the track record.'}</p>`; };
 /* email signup: paste the Google Form link here; the box stays hidden until it's set */
 const SIGNUP_URL = '';
 document.addEventListener('DOMContentLoaded', () => { if (!SIGNUP_URL) return; document.querySelectorAll('[data-signup]').forEach(b => { b.hidden = false; b.querySelector('[data-signup-link]').href = SIGNUP_URL; }); });
