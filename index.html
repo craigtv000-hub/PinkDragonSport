@@ -2093,9 +2093,13 @@ const HT = {nba: '#NBA', nfl: '#NFL', nhl: '#NHL', ncaaf: '#CFB', ncaab: '#CBB'}
 const qrk = (g, side) => { const v = side === 'home' ? g.home_rank : g.away_rank; return v ? `#${v} ` : ''; };
 const qmu = g => `${qrk(g, 'away')}${g.away} at ${qrk(g, 'home')}${g.home}`;
 function qRecapText(k, day, X, key) {
+  if (X.week) { const t = qRecapText0(k, day, X, key); return t.replace(/ (for us )?yesterday| last night|Yesterday's /g, m => m.startsWith('Yesterday') ? 'This week\u2019s ' : ' this week').replace(/this week this week/g, 'this week').replace(/ this week went/, ' went'); }
+  return qRecapText0(k, day, X, key);
+}
+function qRecapText0(k, day, X, key) {
   const r = qRng(key), S = SHORTN[k], good = X.w >= X.l, best = X.all.filter(pickRight).sort((a, b) => Math.max(b.p_home, 1 - b.p_home) - Math.max(a.p_home, 1 - a.p_home));
   const upset = X.all.filter(pickRight).sort((a, b) => Math.abs(a.p_home - .5) - Math.abs(b.p_home - .5))[0], miss = X.all.find(x => !pickRight(x));
-  const S2 = X.big ? `${S} (Top 25 and big games)` : S;
+  const S2 = X.week ? `${S} this week` : X.big ? `${S} (Top 25 and big games)` : S;
   const hook = good ? qPickU(r, 'rec-w', [`${S2} last night: ${X.w}–${X.l} picking winners.`, `Receipts. ${S2} went ${X.w}–${X.l} for us yesterday.`, `${X.w} right, ${X.l} wrong on the ${S2} board last night.`, `Yesterday's ${S2} sims: ${X.w}–${X.l}. Every pick posted before the game.`, `The Dragon ate yesterday. ${S2}: ${X.w}–${X.l}. 🐉`, `${S2} report card: ${X.w}–${X.l}. Logged before tip, graded after.`, `Called it. ${X.w} of ${X.w + X.l} ${S2} winners yesterday.`, `${X.w}–${X.l}. That's the ${S2} receipt from last night.`])
     : qPickU(r, 'rec-l', [`Not our night. ${S2} went ${X.w}–${X.l} yesterday, and we post the misses too.`, `${S2} last night: ${X.w}–${X.l}. Honest record, every game.`, `${X.w}–${X.l} on ${S2} yesterday. We show every miss.`, `The Dragon got burned. ${S2}: ${X.w}–${X.l}. 🔥`, `Rough one: ${X.w}–${X.l} on ${S2}. Every miss stays public.`, `${S2} yesterday: ${X.w}–${X.l}. Nobody hides a bad night here.`]);
   const line = x => `${pickRight(x) ? '✅' : '❌'} ${x.away} ${x.as_}, ${x.home} ${x.hs} (had ${x.p_home >= .5 ? x.home : x.away} ${pct(Math.max(x.p_home, 1 - x.p_home))})`;
@@ -2213,8 +2217,16 @@ async function renderQueue() {
     // 1. recaps: one card per sport, all of yesterday's games together
     let m = 0;
     const yday = new Date(Date.parse(td + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10);
-    for (const k of TORDER) { const day = lastResultsDay(k); if (day !== yday) continue; const col = k === 'ncaab' || k === 'ncaaf', X = dayResults(k, day, col && ((D.sports[k].recent || [])[0] || {}).home_name !== undefined); if (X.all.length < (col ? 2 : 1)) continue;
-      add(1, at(8, m++ * 12), {label: `Recap: ${SHORTN[k]}${X.big ? ' Top 25 / big games' : ''} ${X.w}–${X.l}`, kind: 'recap', slug: `${k}-${day}`, w: 1080, h: Math.max(1080, 330 + 30 + X.show.length * (X.show.length <= 6 ? 130 : 96) + 230), make: () => kitResultsCard(A, k, day, X), text: qRecapText(k, day, X, K('rec-' + k)), key: 'res-' + k}); }
+    for (const k of TORDER) { const day = lastResultsDay(k); if (day !== yday) continue; const col = k === 'ncaab' || k === 'ncaaf';
+      let X = dayResults(k, day, col && ((D.sports[k].recent || [])[0] || {}).home_name !== undefined);
+      if (col && X.all.length < 3) X = dayResults(k, day, false);   // a light night of big games: recap every game instead
+      if (k === 'nfl' && new Date(day + 'T12:00:00').getDay() === 1) {   // Tuesday: the whole NFL week, Thursday to Monday night
+        const days = [0, 1, 2, 3, 4].map(i => { const d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() - i); return d.toISOString().slice(0, 10); });
+        const R = ((D.sports.nfl || {}).recent || []).filter(r => days.includes(resDay(r)));
+        if (R.length > X.all.length) { const w = R.filter(pickRight).length, show = R.length <= 10 ? R : R.slice().sort((a, b) => Math.abs(a.p_home - .5) - Math.abs(b.p_home - .5)).slice(0, 10);
+          X = {all: R, w, l: R.length - w, big: false, week: true, show: show.sort((a, b) => a.date < b.date ? -1 : 1)}; } }
+      if (!X.all.length) continue;
+      add(1, at(8, m++ * 12), {label: `Recap: ${SHORTN[k]}${X.week ? ' week' : ''}${X.big ? ' Top 25 / big games' : ''} ${X.w}–${X.l}`, kind: 'recap', slug: `${k}-${day}`, w: 1080, h: Math.max(1080, 330 + 30 + X.show.length * (X.show.length <= 6 ? 130 : 96) + 230), make: () => kitResultsCard(A, k, day, X), text: qRecapText(k, day, X, K('rec-' + k)), key: 'res-' + k}); }
     const live = TORDER.filter(k => D.sports[k] && D.sports[k].games.some(g => etDay(g.date) === td && new Date(g.date) > now));
     // 2. previews: every game in each sport together (the slate images)
     live.forEach((k, j) => { const S = shareM.filter(m => m.sport === k && /_slate(_\d+)?\.png/.test(m.file)), G = D.sports[k].games.filter(g => etDay(g.date) === td && g.anchored && (k !== 'ncaab' || bigCbb(g)) && (k !== 'ncaaf' || P4OR(g) || D.sports[k].games.filter(x => etDay(x.date) === td).length <= 8));
