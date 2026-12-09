@@ -145,8 +145,8 @@ input[type=search],input[type=text]{font-size:16px;min-height:46px;width:100%;pa
 .wh{font-size:clamp(34px,5vw,52px);line-height:1.02}.wh span{color:var(--or)}
 .wl{font-size:18px;max-width:58ch;margin:14px 0 18px}
 .ctas{display:flex;flex-wrap:wrap;gap:10px}.ctas .btn{display:inline-flex;align-items:center;text-decoration:none}
-.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px}.three>div{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}.three .tn{font:700 13px Inter,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--quiet,#6e5a66)}.three b{font:800 22px Outfit,sans-serif}.three .tr{font-size:12px;color:var(--ink);margin-top:4px}
-@media(max-width:560px){.three{grid-template-columns:1fr}.three>div{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 10px}.three .meta,.three .tr{flex-basis:100%;margin:0}}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px}.three>div{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}.three .tn{font:700 13px Inter,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--quiet,#6e5a66)}.three b{font:800 22px Outfit,sans-serif}.three .trc{font-size:12px;color:var(--ink);margin-top:4px}
+@media(max-width:560px){.three{grid-template-columns:1fr}.three>div{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 10px}.three .meta,.three .trc{flex-basis:100%;margin:0}}
 .beatcta{display:flex;align-items:center;gap:12px;background:#2a1520;color:#fff;border-radius:16px;padding:12px 16px;margin:0 0 18px;text-decoration:none}.beatcta>span{font-size:30px}.beatcta div{flex:1;display:flex;flex-direction:column}.beatcta b{font:800 18px Outfit,sans-serif}.beatcta small{opacity:.85;font-size:13px}.beatcta i{font-style:normal;background:#ee1173;padding:8px 14px;border-radius:10px;font-weight:700}
 .beat .bhead{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#2a1520;color:#fff;border-radius:18px;padding:16px 18px}.beat h2{margin:0;font:800 clamp(24px,4vw,34px) Outfit,sans-serif}.beat .bhead p{margin:4px 0 0;opacity:.9}
 .bscore{display:flex;gap:8px}.bscore div{background:#ee1173;border-radius:12px;padding:6px 12px;text-align:center;min-width:64px}.bscore div+div{background:#4a2a3a}.bscore b{display:block;font:800 28px Outfit,sans-serif;line-height:1.1}.bscore span{font-size:12px}
@@ -665,7 +665,7 @@ const fairTxt = g => { const f = half(-g.margin); return f === 0 ? 'Pick' : f < 
 const gapOf = g => g.mkt_p_home == null ? 0 : g.p_home - g.mkt_p_home;
 /* hide anything from games that have already started (the data can be up to a few hours old) */
 const gameUp = (sp, gid) => { const g = ((D.sports[sp] || {}).games || []).find(x => String(x.id) === String(gid)); return !!g && new Date(g.date) > new Date(); };
-async function props(sp) { if (!PR[sp]) { const d = await fetch(`${DBASE}props_${sp}.json`).then(r => r.json());
+async function props(sp) { if (!PR[sp]) { const d = sp === 'ncaab' || sp === 'ncaaf' ? {players: [], picks: []} : await fetch(`${DBASE}props_${sp}.json`).then(r => r.ok ? r.json() : {players: [], picks: []}).catch(() => ({players: [], picks: []}));
   d.allPlayers = d.players; d.allPicks = d.picks;
   d.players = d.players.filter(P => gameUp(sp, P.gid)); const live = new Set(d.players.map(P => P.pid));
   d.picks = d.picks.filter(k => live.has(k.pid) && k.side !== 'under'); if (D.sports[sp]) D.sports[sp].n_picks = d.picks.length; PR[sp] = d; } return PR[sp]; }
@@ -1298,7 +1298,8 @@ function renderToday() { setTimeout(liveToday, 50); renderAudit(); renderDisagre
   $('thead').textContent = 'Today · ' + new Date().toLocaleDateString('en-US', {timeZone: TZ, weekday: 'long', month: 'short', day: 'numeric'});
   $('tnote').textContent = total ? `${total} games, each played out 10,000 times · tap any game for everything on it${R.n ? ' · flagged props ' + R.w + '–' + (R.n - R.w) : ''}` : 'No games today.';
   if (tFilter !== 'all' && !per.some(b => b.sp === tFilter)) tFilter = 'all';
-  $('tchips').innerHTML = per.length > 1 ? [['all', 'All', total], ...per.map(b => [b.sp, SHORTN[b.sp], b.games.length])].map(([k, n, c]) => `<button data-tf="${k}" aria-pressed="${tFilter === k}">${n} ${c}</button>`).join('') : '';
+  $('tchips').innerHTML = [`<button data-tf="all" aria-pressed="${tFilter === 'all'}">All ${total}</button>`, ...TORDER.filter(sp => D.sports[sp]).map(sp => { const b = per.find(x => x.sp === sp);
+    return b ? `<button data-tf="${sp}" aria-pressed="${tFilter === sp}">${SHORTN[sp]} ${b.games.length}</button>` : `<button data-tall="${sp}" title="No ${SHORTN[sp]} games today: see the next ones">${SHORTN[sp]} · next</button>`; })].join('');
   // every game today, one list, in time order; in "All", college basketball shows its best 12 unless expanded
   let rows = [];
   for (const b of per) { if (tFilter !== 'all' && tFilter !== b.sp) continue;
@@ -2624,7 +2625,7 @@ function threeBit(g) {
   const home = g.p_home >= .5, team = home ? g.home : g.away, f = v => v == null ? null : home ? v : 1 - v;
   return `<div class="three" aria-label="Three ways to call this game">${TV.map(([k, n, d, c]) => { const v = f(V[k]), s = seasonRec(sport, k), l = liveRec(sport, k);
     return `<div style="border-top:4px solid ${c}"><span class="tn">${esc(n)}</span><b>${v == null ? '—' : esc(team) + ' ' + pct(v)}</b>
-      <span class="meta">${esc(d)}</span><span class="tr">${s ? `This season: ${pct(s.acc)} of winners, ${s.n} games${k === 'blended' ? ' (backtest of a 50/50 mix)' : ''}` : ''}${l ? `<br>Live since ${esc(new Date(LSUM.since).toLocaleDateString('en-US', {month: 'short', day: 'numeric', timeZone: TZ}))}: ${pct(l.acc)} of ${l.n}` : ''}</span></div>`; }).join('')}</div>
+      <span class="meta">${esc(d)}</span><span class="trc">${s ? `This season: ${pct(s.acc)} of winners, ${s.n} games${k === 'blended' ? ' (backtest of a 50/50 mix)' : ''}` : ''}${l ? `<br>Live since ${esc(new Date(LSUM.since).toLocaleDateString('en-US', {month: 'short', day: 'numeric', timeZone: TZ}))}: ${pct(l.acc)} of ${l.n}` : ''}</span></div>`; }).join('')}</div>
     <p class="meta" style="margin:6px 0 0">All three are logged before the game in the <a href="#record">public ledger</a> and graded after. <a href="#record">How each has done</a></p>`;
 }
 function seasonTotals() {
