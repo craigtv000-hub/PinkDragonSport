@@ -2870,6 +2870,12 @@ async function render() {
   $('sub').textContent = `${G.length} ${SNAME[sport]} games, each played out ${D.n_sims.toLocaleString()} times${S.no_props ? '' : ' · ' + S.n_picks + (S.n_picks === 1 ? ' prop' : ' props') + ' flagged'}.`;
   document.querySelector('.pills').style.display = ['today', 'props', 'parlay', 'fantasy', 'record', 'draft', 'beat'].includes(view) ? 'none' : '';
   if (['props', 'parlay', 'fantasy', 'record'].includes(view)) drawSbar();
+  { const old = $('heldnote'); if (old) old.remove();
+    const HL = S.props_held || [], at = document.querySelector(`#v-${view} [data-sbar]`) || (view === 'games' ? document.querySelector('.pills') : null);
+    if (HL.length && at && ['props', 'parlay', 'fantasy', 'games'].includes(view)) { const h = document.createElement('p'); h.id = 'heldnote'; h.className = 'note';
+      h.style.cssText = 'margin:12px 0;padding:10px 12px;border-radius:10px;background:#fff4e5;color:#5a3b00;font-size:14px';
+      h.textContent = `🛑 Player picks are on hold for ${HL.length === 1 ? HL[0] : HL.length + ' ' + SNAME[sport] + ' games'} until the official injury report is in (for Sunday games it usually lands overnight Friday into Saturday). We don't post player picks without it.`;
+      at.after(h); } }
   if (view === 'today') { renderToday(); $('sub').textContent = 'Sports predictions you can audit.'; }
   if (view === 'beat') $('sub').textContent = 'Beat the Dragon: you against 10,000 sims.';
   if (view === 'games') { if (!sel || !G.includes(sel)) sel = G.find(g => upNow(g) && new Date(g.date) > new Date()) || G.find(upNow) || G[0] || null; side(); drawHist(); slate(); }
