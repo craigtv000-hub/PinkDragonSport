@@ -1196,10 +1196,13 @@ async function statsSection(g, S) {
   const TS = S.team_stats || {}, nfl = sport === 'nfl', f1 = v => v == null ? '–' : (+v).toFixed(1), sg = v => v == null ? '–' : (v > 0 ? '+' : '') + (+v).toFixed(1);
   const SPL = [['all', 'Season'], ['wins', 'In wins'], ['losses', 'In losses'], ['home', 'At home'], ['away', 'On the road'], ['last5', 'Last 5']];
   const th = 'style="text-align:right;padding:6px 4px;font-weight:600;color:var(--quiet);font-size:12px"', td = 'style="text-align:right;padding:7px 4px;font-variant-numeric:tabular-nums"', tl = 'style="padding:7px 4px"';
-  const teamTbl = tm => { const T = TS[tm]; if (!T) return `<p class="note">No completed games yet this season for ${esc(tm)}.</p>`;
+  const teamTbl = tm => { const T = TS[tm] || {all: {w: 0, n: 0}}; if (!TS[tm] && !g.sim_split) return `<p class="note">No completed games yet this season for ${esc(tm)}.</p>`;
     const nm = tm === g.home ? (g.home_name || tm) : (g.away_name || tm);
     let h = `<h3 style="margin:18px 0 6px">${esc(nm)} <span class="meta">${T.all.w}–${T.all.n - T.all.w}</span></h3><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px">
       <tr><th style="text-align:left;padding:6px 4px;font-weight:600;color:var(--quiet);font-size:12px">Games</th><th ${th}>W–L</th><th ${th}>Scored</th><th ${th}>Allowed</th><th ${th}>Margin</th></tr>`;
+    const SS = g.sim_split && g.sim_split[tm === g.home ? 'home' : 'away'];
+    if (SS) { const sr = (n, pf, pa, extra) => `<tr style="border-top:1px solid var(--rule);background:#fdf0f6"><td ${tl}><b>${n}</b></td><td ${td}>${extra}</td><td ${td}><b>${f1(pf)}</b></td><td ${td}>${f1(pa)}</td><td ${td}>${sg(pf != null && pa != null ? pf - pa : null)}</td></tr>`;
+      h += sr('Our sims', SS.all, SS.opp_all, Math.round(SS.wp * 100) + '% W') + sr('Sims: wins', SS.win, SS.opp_win, '') + sr('Sims: losses', SS.loss, SS.opp_loss, ''); }
     for (const [k, n] of SPL) { const x = T[k]; if (!x) continue; h += `<tr style="border-top:1px solid var(--rule)"><td ${tl}>${n}</td><td ${td}>${x.w}–${x.n - x.w}</td><td ${td}>${f1(x.pf)}</td><td ${td}>${f1(x.pa)}</td><td ${td}>${sg(x.m)}</td></tr>`; }
     h += '</table></div>';
     if (nfl && T.all.pyd != null) { h += `<div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:14px">
@@ -1207,7 +1210,7 @@ async function statsSection(g, S) {
       for (const [k, n] of SPL) { const x = T[k]; if (!x || x.pyd == null) continue; h += `<tr style="border-top:1px solid var(--rule)"><td ${tl}>${n}</td><td ${td}>${f1(x.pyd)}</td><td ${td}>${f1(x.ryd)}</td><td ${td}>${f1(x.opyd)}</td><td ${td}>${f1(x.oryd)}</td></tr>`; }
       h += '</table></div>'; }
     return h; };
-  let out = `<p class="note" style="margin-top:12px">This season's actual results, no betting numbers. Points are per game.</p>` + teamTbl(g.away) + teamTbl(g.home);
+  let out = `<p class="note" style="margin-top:12px">Pink rows: our 10,000 sims of this game (points per game overall, in the sims each team wins, and in the ones it loses). White rows: this season's real results.</p>` + teamTbl(g.away) + teamTbl(g.home);
   if (nfl && !S.no_props) { let d = null; try { d = await props(sport); } catch (x) {}
     const KEYS = {QB: [['PYD', 'Pass yds'], ['PTD', 'Pass TD'], ['RYD', 'Rush yds']], RB: [['RYD', 'Rush yds'], ['REC', 'Rec'], ['RECYD', 'Rec yds'], ['TD', 'TD']], 'WR/TE': [['REC', 'Rec'], ['RECYD', 'Rec yds'], ['TD', 'TD']]};
     const pl = tm => ((d && d.players) || []).filter(P => P.team === tm && P.gid === g.id).sort((a, b) => ['QB', 'RB', 'WR/TE'].indexOf(a.pos) - ['QB', 'RB', 'WR/TE'].indexOf(b.pos));
