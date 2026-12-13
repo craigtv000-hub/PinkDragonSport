@@ -433,7 +433,7 @@ html.web .needs-claude{display:none!important}
   <div class="wrap">
     <div class="sbar" data-sbar role="group" aria-label="Sport"></div>
     <h2 id="pr-h">Today's best props</h2>
-    <div class="seg" id="prmode" role="group" aria-label="Props view"><button data-m="picks" aria-pressed="true">Worth a look</button><button data-m="hits" aria-pressed="false">Hit rates</button></div>
+    <div class="seg" id="prmode" role="group" aria-label="Props view"><button data-m="ladder" aria-pressed="true">Every player</button><button data-m="picks" aria-pressed="false">Top picks</button><button data-m="hits" aria-pressed="false">Hit rates</button></div>
     <p class="note" id="pr-n"></p>
     <div id="hits" hidden></div>
     <div class="props" id="prpicks" style="margin-top:12px">
@@ -1183,7 +1183,7 @@ async function renderKit(box, sp, g) {
 
 /* ---------- one game, everything about it ---------- */
 let gTab = 'sims';
-const GT = [['sims', 'Sims'], ['matchup', 'Matchup'], ['props', 'Props'], ['fantasy', 'Fantasy'], ['parlay', 'Parlay'], ['share', 'Share']];
+const GT = [['sims', 'Sims'], ['stats', 'Stats'], ['matchup', 'Matchup'], ['props', 'Props'], ['fantasy', 'Fantasy'], ['parlay', 'Parlay'], ['share', 'Share']];
 function gameTabs() {
   const S = D.sports[sport], tabs = GT.filter(([k]) => !(S.no_props && (k === 'props' || k === 'fantasy')));
   if (!tabs.some(([k]) => k === gTab)) gTab = 'sims';
@@ -1191,10 +1191,39 @@ function gameTabs() {
   $('gsims').hidden = gTab !== 'sims'; $('gother').hidden = gTab === 'sims';
   if (gTab !== 'sims') gameSection();
 }
+// Stats tab: plain season numbers, no betting. Team splits for every sport; player averages where we have player data (NFL).
+async function statsSection(g, S) {
+  const TS = S.team_stats || {}, nfl = sport === 'nfl', f1 = v => v == null ? '–' : (+v).toFixed(1), sg = v => v == null ? '–' : (v > 0 ? '+' : '') + (+v).toFixed(1);
+  const SPL = [['all', 'Season'], ['wins', 'In wins'], ['losses', 'In losses'], ['home', 'At home'], ['away', 'On the road'], ['last5', 'Last 5']];
+  const th = 'style="text-align:right;padding:6px 4px;font-weight:600;color:var(--quiet);font-size:12px"', td = 'style="text-align:right;padding:7px 4px;font-variant-numeric:tabular-nums"', tl = 'style="padding:7px 4px"';
+  const teamTbl = tm => { const T = TS[tm]; if (!T) return `<p class="note">No completed games yet this season for ${esc(tm)}.</p>`;
+    const nm = tm === g.home ? (g.home_name || tm) : (g.away_name || tm);
+    let h = `<h3 style="margin:18px 0 6px">${esc(nm)} <span class="meta">${T.all.w}–${T.all.n - T.all.w}</span></h3><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px">
+      <tr><th style="text-align:left;padding:6px 4px;font-weight:600;color:var(--quiet);font-size:12px">Games</th><th ${th}>W–L</th><th ${th}>Scored</th><th ${th}>Allowed</th><th ${th}>Margin</th></tr>`;
+    for (const [k, n] of SPL) { const x = T[k]; if (!x) continue; h += `<tr style="border-top:1px solid var(--rule)"><td ${tl}>${n}</td><td ${td}>${x.w}–${x.n - x.w}</td><td ${td}>${f1(x.pf)}</td><td ${td}>${f1(x.pa)}</td><td ${td}>${sg(x.m)}</td></tr>`; }
+    h += '</table></div>';
+    if (nfl && T.all.pyd != null) { h += `<div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:14px">
+      <tr><th style="text-align:left;padding:6px 4px;font-weight:600;color:var(--quiet);font-size:12px">Yards</th><th ${th}>Pass</th><th ${th}>Rush</th><th ${th}>Opp pass</th><th ${th}>Opp rush</th></tr>`;
+      for (const [k, n] of SPL) { const x = T[k]; if (!x || x.pyd == null) continue; h += `<tr style="border-top:1px solid var(--rule)"><td ${tl}>${n}</td><td ${td}>${f1(x.pyd)}</td><td ${td}>${f1(x.ryd)}</td><td ${td}>${f1(x.opyd)}</td><td ${td}>${f1(x.oryd)}</td></tr>`; }
+      h += '</table></div>'; }
+    return h; };
+  let out = `<p class="note" style="margin-top:12px">This season's actual results, no betting numbers. Points are per game.</p>` + teamTbl(g.away) + teamTbl(g.home);
+  if (nfl && !S.no_props) { let d = null; try { d = await props(sport); } catch (x) {}
+    const KEYS = {QB: [['PYD', 'Pass yds'], ['PTD', 'Pass TD'], ['RYD', 'Rush yds']], RB: [['RYD', 'Rush yds'], ['REC', 'Rec'], ['RECYD', 'Rec yds'], ['TD', 'TD']], 'WR/TE': [['REC', 'Rec'], ['RECYD', 'Rec yds'], ['TD', 'TD']]};
+    const pl = tm => ((d && d.players) || []).filter(P => P.team === tm && P.gid === g.id).sort((a, b) => ['QB', 'RB', 'WR/TE'].indexOf(a.pos) - ['QB', 'RB', 'WR/TE'].indexOf(b.pos));
+    const ptbl = tm => { const L = pl(tm); if (!L.length) return ''; let h = `<h3 style="margin:18px 0 6px">${esc(tm)} players <span class="meta">season avg · last 5</span></h3>`;
+      for (const P of L) { const K = (KEYS[P.pos] || KEYS['WR/TE']).filter(([k]) => P.avgs && P.avgs[k]);
+        h += `<div style="border-top:1px solid var(--rule);padding:8px 0"><b>${esc(P.name)}</b> <span class="meta">${esc(P.pos || '')}${P.status ? ' · ' + esc(P.status) : ''}</span><div class="meta" style="margin-top:2px">${K.map(([k, n]) => `${n} <b style="color:var(--ink)">${f1(P.avgs[k].SZN)}</b> · ${f1(P.avgs[k].L5)}`).join(' &nbsp;|&nbsp; ')}</div></div>`; }
+      return h; };
+    out += ptbl(g.away) + ptbl(g.home); }
+  else if (!nfl) out += `<p class="note" style="margin-top:14px">Player stats for ${SNAME[sport]} are coming: our free college sources and the NBA feed we use today carry team results only.</p>`;
+  return out;
+}
 const rankOf = (arr, team, key) => { const s = [...arr].sort((a, b) => b[key] - a[key]); const i = s.findIndex(x => x.team === team); return i < 0 ? null : i + 1; };
 async function gameSection() {
   const g = sel, S = D.sports[sport], box = $('gother'); if (!g) { box.innerHTML = ''; return; }
   const later = msg => `<p class="note" style="margin-top:12px">${msg}</p>`;
+  if (gTab === 'stats') { box.innerHTML = await statsSection(g, S); return; }
   if (gTab === 'matchup') {
     const P = S.power || [], n = P.length, has = k => P.length && P[0][k] != null;
     const row = (lab, f) => `<div>${lab}</div><div><b>${f(g.away)}</b></div><div><b>${f(g.home)}</b></div>`;
@@ -1374,7 +1403,7 @@ function ladder(P, stat) {
     `<tr><td>${esc(x.strike + .5)}+</td><td>${gbadge(mEdge(x))}</td><td><b>${pct(x.p_adj ?? x.p)}</b></td><td>${Math.round(x.yes_ask * 100)}¢</td></tr>`).join('')}</tbody></table></div><p class="note" style="margin:6px 0 0">Prices are in cents: 55¢ means the market gives it about a 55% chance. Our chance already meets the market halfway.</p>`;
 }
 function hitRate(P, stat, line, side, n) { const L = P.log.filter(x => x[stat] != null).slice(-n); return [L.filter(x => (x[stat] > line) === (side === 'over')).length, L.length]; }
-let prMode = 'picks', hitSide = 'over', hitStat = 'all';
+let prMode = 'ladder', hitSide = 'over', hitStat = 'all', ldGame = 'all', ldQ = '';
 function hitBoard(d) {
   const rows = [];
   for (const P of d.players) for (const [st, ML] of Object.entries(P.markets || {})) {
@@ -1403,10 +1432,47 @@ function hitBoard(d) {
   $('hits').querySelectorAll('[data-hs]').forEach(b => b.onclick = () => { hitSide = b.dataset.hs; hitBoard(d); });
   $('hstat').onchange = e => { hitStat = e.target.value; hitBoard(d); };
 }
+const LDK = {QB: ['PYD', 'PTD', 'RYD'], RB: ['RYD', 'REC', 'RECYD', 'TD'], 'WR/TE': ['REC', 'RECYD', 'TD']};
+function ladderBoard(d) {
+  const ids = [...new Set(d.players.map(P => P.gid))], G = ids.map(id => (D.sports[sport].games || []).find(g => g.id === id)).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date));
+  if (!G.some(g => g.id === ldGame)) ldGame = 'all';
+  const q = ldQ.trim().toLowerCase();
+  const L = d.players.filter(P => P.ladder && Object.keys(P.ladder).length && (ldGame === 'all' || P.gid === ldGame) && (!q || P.name.toLowerCase().includes(q) || P.team.toLowerCase() === q))
+    .sort((a, b) => (a.gid === b.gid ? 0 : G.findIndex(g => g.id === a.gid) - G.findIndex(g => g.id === b.gid)) || ['QB', 'RB', 'WR/TE'].indexOf(a.pos) - ['QB', 'RB', 'WR/TE'].indexOf(b.pos) || (b.sim_avg && a.sim_avg ? (Object.values(b.sim_avg)[0] - Object.values(a.sim_avg)[0]) : 0));
+  const f1 = v => v == null ? '–' : (+v).toFixed(1);
+  const avgOf = (A, k) => A.length ? A.reduce((t, x) => t + (x[k] || 0), 0) / A.length : null;
+  const card = P => { const ks = (LDK[P.pos] || Object.keys(P.ladder)).filter(k => P.ladder[k]).concat(Object.keys(P.ladder).filter(k => !(LDK[P.pos] || []).includes(k)));
+    const lg = (P.log || []), cur = lg.filter(x => x.cur !== false), W = cur.filter(x => x.w === true), Lo = cur.filter(x => x.w === false), L5 = cur.slice(-5);
+    const prev = (P.prev_sims || []).map(ps => ({ps, g: lg.find(x => x.gid === ps.gid)})).filter(x => x.g);
+    const th = 'style="text-align:right;padding:5px 4px;font-weight:600;color:var(--quiet);font-size:11px"', td = 'style="text-align:right;padding:6px 4px;font-variant-numeric:tabular-nums"';
+    const SH = {PYD: 'Pass yds', PTD: 'Pass TD', RYD: 'Rush yds', RECYD: 'Rec yds', REC: 'Catches', TD: 'TDs', INT: 'INT'};
+    const rows = ks.map(k => `<tr style="border-top:1px solid var(--rule)"><td style="padding:6px 4px;white-space:nowrap">${esc(SH[k] || LBL[k] || k)}</td><td ${td}><b style="color:var(--pink,#ee1173)">${f1(P.sim_avg && P.sim_avg[k])}</b></td><td ${td}>${f1(avgOf(cur, k))}</td><td ${td}>${f1(avgOf(W, k))}</td><td ${td}>${f1(avgOf(Lo, k))}</td><td ${td}>${f1(avgOf(L5, k))}</td></tr>`).join('');
+    const lad = k => `<div style="margin-top:8px"><div class="meta" style="font-weight:600;color:var(--ink)">${esc(LBL[k] ? LBL[k][0].toUpperCase() + LBL[k].slice(1) : k)}: our sims vs his real games</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:5px">${P.ladder[k].map(x => { const hit = cur.filter(g => (g[k] || 0) >= x.v).length;
+        return `<span style="border:1px solid var(--rule);border-radius:8px;padding:4px 8px;font-size:12.5px;font-variant-numeric:tabular-nums;background:${x.p >= .6 ? '#e8f5ec' : '#fff'}">${k === 'TD' && x.v === 1 ? 'Anytime TD' : x.v + '+'}: sims <b>${Math.round(x.p * 100)}%</b> · real ${cur.length ? `<b>${Math.round(hit / cur.length * 100)}%</b> (${hit}/${cur.length})` : '–'}</span>`; }).join('')}</div></div>`;
+    const past = prev.length ? `<div style="margin-top:10px"><div class="meta" style="font-weight:600;color:var(--ink)">Our past sims for him</div>${ks.map(k => { const R = prev.filter(x => x.ps.avg[k] != null); if (!R.length) return '';
+        const beat = R.filter(x => (x.g[k] || 0) >= x.ps.avg[k]).length, miss = R.reduce((t, x) => t + Math.abs((x.g[k] || 0) - x.ps.avg[k]), 0) / R.length;
+        return `<div class="meta">${esc(LBL[k] || k)}: beat our sim average in ${beat} of ${R.length} games (${Math.round(beat / R.length * 100)}%), off by ${miss.toFixed(1)} on average</div>`; }).join('')}</div>`
+      : `<p class="meta" style="margin:8px 0 0">Our past sims for him: tracking started Dec 13; his record vs our sims fills in after each game.</p>`;
+    return `<div class="panel" style="padding:12px 14px;margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(P.name)}</b><span class="meta">${esc(P.pos || '')} · ${esc(P.team)} vs ${esc(P.opp)}${P.status ? ' · <b style="color:#b45309">' + esc(P.status) + '</b>' : ''}</span></div>
+      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px"><tr><th style="text-align:left;padding:5px 4px;font-weight:600;color:var(--quiet);font-size:11px">Per game</th><th ${th}>Sims</th><th ${th}>Season</th><th ${th}>W (${W.length})</th><th ${th}>L (${Lo.length})</th><th ${th}>Last 5</th></tr>${rows}</table></div>
+      ${ks.map(lad).join('')}${past}</div>`; };
+  $('hits').innerHTML = `<div class="seg" role="group" aria-label="Game" id="ldg" style="flex-wrap:wrap;margin-top:10px"><button data-g="all" aria-pressed="${ldGame === 'all'}">All games</button>${G.map(g => `<button data-g="${esc(g.id)}" aria-pressed="${ldGame === g.id}">${esc(g.away)} @ ${esc(g.home)}</button>`).join('')}</div>
+    <input type="search" id="ldq" placeholder="Find a player or team" value="${esc(ldQ)}" autocomplete="off" style="margin-top:10px;width:100%">
+    ${(S => (S.props_held || []).length ? `<p class="note">On hold (official injury report not in yet): ${esc(S.props_held.join(', '))}.</p>` : '')(D.sports[sport])}
+    <div id="ldl">${L.length ? L.slice(0, 80).map(card).join('') + (L.length > 80 ? `<p class="note">Showing 80 of ${L.length}. Pick a game or search to see the rest.</p>` : '') : `<p class="note">${(D.sports[sport].props_held || []).length ? 'No match. Players in games on hold (above) show once the official injury report is in.' : 'No players yet for these games.'}</p>`}</div>`;
+  $('ldg').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; ldGame = b.dataset.g; ladderBoard(d); };
+  const qi = $('ldq'); qi.oninput = () => { ldQ = qi.value; const pos = qi.selectionStart; ladderBoard(d); const n = $('ldq'); n.focus(); n.setSelectionRange(pos, pos); };
+}
 async function renderProps() {
   const d = await props(sport), picks = d.picks;
   $('prmode').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.m === prMode); b.onclick = () => { prMode = b.dataset.m; renderProps(); }; });
-  $('hits').hidden = prMode !== 'hits'; $('prpicks').hidden = prMode === 'hits';
+  $('hits').hidden = prMode === 'picks'; $('prpicks').hidden = prMode !== 'picks';
+  if (prMode === 'ladder') {
+    $('pr-h').textContent = `${SNAME[sport]} player stats: sim averages and hit chances`;
+    $('pr-n').textContent = `Every player, every stat: our sim average for his next game next to his real averages this season (overall, in wins, in losses, last 5), then how often he reaches each level in our sims vs in his real games. Whatever line your book posts, find it on the row.`;
+    ladderBoard(d); return;
+  }
   if (prMode === 'hits') {
     $('pr-h').textContent = `${sport.toUpperCase()} prop hit rates`;
     $('pr-n').textContent = 'How often each player has cleared today\'s main line in recent games. Streaks are history, not a prediction: the price already knows most of them.';
