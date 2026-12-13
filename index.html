@@ -1414,7 +1414,7 @@ async function renderProps() {
     hitStat = 'all'; hitBoard(d); return;
   }
   $('pr-h').textContent = picks.length && picks[0].price == null ? `${sport.toUpperCase()} players projected above their average` : `${sport.toUpperCase()} props worth a look`;
-  $('pr-n').textContent = picks.length && picks[0].price == null ? `${picks.length} ${picks.length === 1 ? 'player' : 'players'} our sims project to clear their own season average tonight, at our own line (season average, rounded). Not a guarantee; every one is graded in public. Tap one to see why.` : picks.length ? `${picks.length} ${picks.length === 1 ? 'prop' : 'props'} our sims rate above the market price, even after meeting the market halfway. A comparison, not a guarantee; past results don't predict future ones. Tap one to see why.` : 'Nothing worth a look right now. We only list a prop when the price looks clearly off.';
+  $('pr-n').textContent = picks.length && picks[0].price == null ? `${picks.length} ${picks.length === 1 ? 'player' : 'players'} our sims project to clear their own season average in their next game, at our own line (season average, rounded). Not a guarantee; every one is graded in public. Tap one to see why.` : picks.length ? `${picks.length} ${picks.length === 1 ? 'prop' : 'props'} our sims rate above the market price, even after meeting the market halfway. A comparison, not a guarantee; past results don't predict future ones. Tap one to see why.` : 'Nothing worth a look right now. We only list a prop when the price looks clearly off.';
   const fol = ST.follows.filter(f => f.sport === sport).map(f => f.name);
   const folPicks = d.players.filter(P => fol.includes(P.name));
   if (!pickSel || !picks.includes(pickSel)) pickSel = picks[0] || null;
@@ -2213,7 +2213,11 @@ async function renderQueue() {
   try {
     QUSE = {}; const A = await kitAssets(), td = todayET(), now = new Date(), items = [];
     const at = (h, m) => { const d = new Date(td + 'T12:00:00Z'); const off = (new Date(d.toLocaleString('en-US', {timeZone: 'UTC'})) - new Date(d.toLocaleString('en-US', {timeZone: TZ}))) / 6e4; return Date.parse(td + 'T00:00:00Z') + (h * 60 + m + off) * 6e4; };
-    const add = (pri, t, it, dl) => items.push(Object.assign(it, {pri, t, dl: dl || at(23, 30)}));
+    // games that start before 5 PM ET are "today", not "tonight" (NFL Sundays, college afternoons)
+    const dayWord = (txt, dl) => { if (!txt || !dl) return txt; const h = +new Date(dl + 10 * 6e4).toLocaleString('en-US', {timeZone: 'America/New_York', hour: 'numeric', hour12: false});
+      return h >= 17 ? txt : txt.replace(/\btonight's\b/g, "today's").replace(/\bTonight's\b/g, "Today's").replace(/\btonight\b/g, 'today').replace(/\bTonight\b/g, 'Today'); };
+    const add = (pri, t, it, dl) => { if (dl) { if (typeof it.text === 'string') it.text = dayWord(it.text, dl); if (it.sub) it.sub = dayWord(it.sub, dl); }
+      items.push(Object.assign(it, {pri, t, dl: dl || at(23, 30)})); };
     const K = k => `${td}-${k}`;
     // 1. recaps: one card per sport, all of yesterday's games together
     let m = 0;
@@ -2868,14 +2872,17 @@ async function render() {
   { const na = document.querySelector(`nav a[data-v="${view}"]`); if (na) na.parentElement.scrollLeft = Math.max(0, na.offsetLeft - na.parentElement.clientWidth / 2 + na.clientWidth / 2); }
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + view));
   const S = D.sports[sport], G = S.games;
-  $('sub').textContent = `${G.length} ${SNAME[sport]} games, each played out ${D.n_sims.toLocaleString()} times${S.no_props ? '' : ' · ' + S.n_picks + (S.n_picks === 1 ? ' prop' : ' props') + ' flagged'}.`;
+  // NFL: count this week's games only (through Monday night), not next week's schedule
+  const nflWk = () => { const d = new Date(), wd = (d.getDay() + 5) % 7, end = new Date(d); end.setDate(d.getDate() + (7 - wd)); end.setHours(10, 0, 0, 0); return end; };
+  const GN = sport === 'nfl' ? G.filter(g => new Date(g.date) > new Date() && new Date(g.date) < nflWk()) : G;
+  $('sub').textContent = `${GN.length} ${SNAME[sport]} games${sport === 'nfl' ? ' this week' : ''}, each played out ${D.n_sims.toLocaleString()} times${S.no_props ? '' : ' · ' + S.n_picks + (S.n_picks === 1 ? ' prop' : ' props') + ' flagged'}.`;
   document.querySelector('.pills').style.display = ['today', 'props', 'parlay', 'fantasy', 'record', 'draft', 'beat'].includes(view) ? 'none' : '';
   if (['props', 'parlay', 'fantasy', 'record'].includes(view)) drawSbar();
   { const old = $('heldnote'); if (old) old.remove();
     const HL = S.props_held || [], at = document.querySelector(`#v-${view} [data-sbar]`) || (view === 'games' ? document.querySelector('.pills') : null);
     if (HL.length && at && ['props', 'parlay', 'fantasy', 'games'].includes(view)) { const h = document.createElement('p'); h.id = 'heldnote'; h.className = 'note';
       h.style.cssText = 'margin:12px 0;padding:10px 12px;border-radius:10px;background:#fff4e5;color:#5a3b00;font-size:14px';
-      h.textContent = `🛑 Player picks are on hold for ${HL.length === 1 ? HL[0] : HL.length + ' ' + SNAME[sport] + ' games'} until the official injury report is in (for Sunday games it usually lands overnight Friday into Saturday). We don't post player picks without it.`;
+      h.textContent = `🛑 Player picks are on hold for ${HL.length === 1 ? HL[0] : HL.length + ' ' + SNAME[sport] + ' games'} until the official injury report is in (for Sunday games it usually lands overnight Friday into Saturday; if it's late, the picks stay off). We don't post player picks without it.`;
       at.after(h); } }
   if (view === 'today') { renderToday(); $('sub').textContent = 'Sports predictions you can audit.'; }
   if (view === 'beat') $('sub').textContent = 'Beat the Dragon: you against 10,000 sims.';
