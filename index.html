@@ -261,7 +261,7 @@ a.brand{display:flex;text-decoration:none}
 .bkr{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--rule)}.bkr:first-of-type{border-top:0}
 .bkn{flex:0 0 88px;min-width:0;overflow-wrap:anywhere;font-weight:600;font-size:14px;line-height:1.2}.bkn small{display:block;font-weight:400;color:var(--quiet);font-size:11.5px}
 .bkg{flex:1;display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
-.bk{flex:0 0 66px;border:1.5px solid var(--rule);border-radius:10px;padding:5px 4px;text-align:center;background:#fff}
+.bk{flex:0 0 62px;border:1.5px solid var(--rule);border-radius:10px;padding:5px 4px;text-align:center;background:#fff}
 .bk span{display:block;font-size:11.5px;color:var(--quiet);white-space:nowrap}.bk b{display:block;font:800 16px Outfit,Inter,sans-serif;font-variant-numeric:tabular-nums}
 .bk i{display:block;font-style:normal;font-size:11px;color:var(--quiet);font-variant-numeric:tabular-nums}.bk.hi{background:#e8f5ec;border-color:#9fd3b0}
 .tblw{overflow-x:auto;max-width:100%}
@@ -1443,13 +1443,13 @@ let prMode = 'board', hitSide = 'over', hitStat = 'all', ldGame = 'all', ldQ = '
 /* sportsbook-style board: every market, with the chance in our sims where the odds would be, and the fair odds it equals */
 const fairOdds = p => p <= 0.005 || p >= 0.995 ? '' : p >= .5 ? '−' + Math.round(100 * p / (1 - p)) : '+' + Math.round(100 * (1 - p) / p);
 const bsg = x => x > 0 ? '+' + x : x < 0 ? '−' + Math.abs(x) : 'PK';
-const bkCell = (lab, p) => p == null ? '' : `<div class="bk${p >= .6 ? ' hi' : ''}"><span>${esc(lab)}</span><b>${Math.round(p * 100)}%</b><i>${fairOdds(p)}</i></div>`;
+const bkCell = (lab, p) => p == null ? '' : `<div class="bk${p >= .6 ? ' hi' : ''}"><span>${esc(lab)}</span><b>${Math.round(p * 100)}%</b></div>`;
 const BKS = [['TD', 'Touchdown scorers'], ['PTD', 'Passing touchdowns'], ['PYD', 'Passing yards'], ['RYD', 'Rushing yards'], ['REC', 'Receptions'], ['RECYD', 'Receiving yards'],
   ['PTS', 'Points'], ['REB', 'Rebounds'], ['AST', 'Assists'], ['TPM', 'Threes']];
 function bookBoard(g, PL) {
   const sec = (title, body, open) => body ? `<details class="bks"${open ? ' open' : ''}><summary>${esc(title)}</summary>${body}</details>` : '';
   const row = (name, sub, cells) => `<div class="bkr"><div class="bkn">${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ''}</div><div class="bkg">${cells}</div></div>`;
-  let h = `<p class="note" style="margin:12px 0 4px">Every market our sims can price. Each box: the chance in our 10,000 sims, and the fair odds that chance equals. If your book pays more than the fair odds, the price is on your side. Green: 60% or better.</p>`;
+  let h = `<p class="note" style="margin:12px 0 4px">How often each one happened in our 10,000 sims of this game. Green: 60% or more.</p>`;
   const pa = 1 - g.p_home;
   let gl = row(g.away, 'Away', bkCell('Win', pa) + (g.spread != null && g.p_home_cover != null ? bkCell(bsg(-g.spread), 1 - g.p_home_cover) : '') + (g.total != null && g.p_over != null ? bkCell('O ' + g.total, g.p_over) : ''))
     + row(g.home, 'Home', bkCell('Win', g.p_home) + (g.spread != null && g.p_home_cover != null ? bkCell(bsg(g.spread), g.p_home_cover) : '') + (g.total != null && g.p_over != null ? bkCell('U ' + g.total, 1 - g.p_over) : ''));
@@ -1551,8 +1551,8 @@ async function renderProps() {
     $('hits').hidden = false; $('prpicks').hidden = true;
     const now = new Date(), G = (D.sports[sport].games || []).filter(g => new Date(g.date) > now).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 40);
     if (!G.some(g => g.id === bdGame)) bdGame = (G.find(g => d.players.some(P => P.gid === g.id)) || G[0] || {}).id;
-    $('pr-h').textContent = `${SNAME[sport]} props board`;
-    $('pr-n').textContent = 'Pick a game. Every market a sportsbook offers that our sims can price, with our chance and the fair odds it equals.';
+    $('pr-h').textContent = `${SNAME[sport]} props: what our sims say`;
+    $('pr-n').textContent = 'Pick a game. Every outcome our sims can measure, and how often it happened in 10,000 sims.';
     const g = G.find(x => x.id === bdGame);
     $('hits').innerHTML = G.length ? `<div class="seg" role="group" aria-label="Game" id="bdg" style="flex-wrap:wrap;margin-top:10px">${G.map(x => `<button data-g="${esc(x.id)}" aria-pressed="${x.id === bdGame}">${esc(x.away)} @ ${esc(x.home)}</button>`).join('')}</div>
       <h3 style="margin:14px 0 0">${esc(g.away_name || g.away)} at ${esc(g.home_name || g.home)} <span class="meta">${esc(fmtDay(g.date))}, ${esc(fmtTime(g.date))}</span></h3>${bookBoard(g, d.players.filter(P => P.gid === g.id))}`
