@@ -2245,7 +2245,8 @@ async function renderQueue() {
       for (const [i, g] of G.entries()) { const tip = Date.parse(g.date), when = (h, f) => Math.max(floor(f), tip - h * 3600e3), R = d ? kitPropRows(d, g) : [];
         add(isPro ? 2 : 3, when(8, 10.5) + i * 6e4, {label: `Game: ${qmu(g)}`, kind: 'game', slug: gslug(k, g), w: 1080, h: 1350, make: () => kitGameCard(A, k, g, false), text: qGameText(k, g, K('g-' + g.id)), key: `feed-${g.id}`}, tip - 10 * 6e4);
         if (R.length >= 2) add(5, when(3, 11.5), {label: `Props: ${g.away} at ${g.home}`, kind: 'props', slug: gslug(k, g), w: 1080, h: 1350, make: () => kitPropsCard(A, k, g, R), text: qPropsText(k, g, R, K('pc-' + g.id)), key: `props-${g.id}`}, tip - 10 * 6e4);
-        if (isPro) { const FR = await kitFantasyRows(k, g).catch(() => []);
+        const held = (S.props_held || []).includes(`${g.away} at ${g.home}`);   // official injury report not in: no player content
+        if (isPro && !held) { const FR = await kitFantasyRows(k, g).catch(() => []);
           if (FR.length) add(2, when(4, 10.5) + i * 6e4, {label: `Fantasy: ${g.away} at ${g.home}`, kind: 'fantasy', slug: gslug(k, g), w: 1080, h: 1350, make: () => kitFantasyCard(A, k, g, FR), text: qFantasyText(k, g, FR, K('f-' + g.id)), key: `fan-${g.id}`}, tip - 10 * 6e4); } }
       // the best single props, one card each
       const solid = p => (p.price == null ? p.lift >= .1 : p.edge >= .035 && p.price >= .3 && p.price <= .75) && !(/YD$/.test(p.stat) && p.strike < 19.5) && !(p.stat === 'REC' && p.strike < 2.5);
