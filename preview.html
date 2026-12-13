@@ -794,7 +794,7 @@ function side() {
     <div style="display:flex;gap:8px;flex-wrap:wrap">${g.total != null ? `<label class="note">Total <input id="bk-t" type="text" inputmode="decimal" value="${esc(g.total)}" style="width:90px"></label>` : ''}${g.spread != null ? `<label class="note">${esc(g.home)} spread <input id="bk-s" type="text" inputmode="decimal" value="${esc(g.spread)}" style="width:90px"></label>` : ''}</div>
     <div class="kv2" id="bk-r" style="margin-top:8px"></div></div>` : '';
   $('side2').innerHTML = `${r ? `<div class="kv2" style="margin-top:12px">${r}</div>` : ''}<div class="kout" id="glive" hidden></div><div class="kout" id="kout" hidden></div>${book}<div class="kout" id="gwif" hidden></div><div class="lineup">${lineupRows(g)}</div>${g.anchored ? own : ''}
-    <h3 style="margin:18px 0 6px">Three numbers, three public records</h3><div id="three">${threeBit(g)}</div>${wxBit(g)}${lineBit}`;
+    <h3 style="margin:18px 0 2px">Three ways to call it</h3><div id="three">${threeBit(g)}</div>${wxBit(g)}${lineBit}`;
   keyOut(g); whatIf(g); props(sport).catch(() => {}).then(() => liveGame(g));
   if (book) { const go = () => { $('bk-r').innerHTML = bookLine(g, $('bk-t') && $('bk-t').value, $('bk-s') && $('bk-s').value); }; ['bk-t', 'bk-s'].forEach(id => $(id) && $(id).addEventListener('input', go)); go(); }
   gameTabs();
@@ -1476,7 +1476,7 @@ function playerCard(P) { const ks = (LDK[P.pos] || Object.keys(P.ladder)).filter
       : `<p class="meta" style="margin:8px 0 0">Our past sims for him: tracking started Dec 13; his record vs our sims fills in after each game.</p>`;
     return `<div class="panel" style="padding:12px 14px;margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(P.name)}</b><span class="meta">${esc(P.pos || '')} · ${esc(P.team)} vs ${esc(P.opp)}${P.status ? ' · <b style="color:#b45309">' + esc(P.status) + '</b>' : ''}</span></div>
       <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px"><tr><th style="text-align:left;padding:5px 4px;font-weight:600;color:var(--quiet);font-size:11px">Per game</th><th ${th}>Sims</th><th ${th}>Season</th><th ${th}>W (${W.length})</th><th ${th}>L (${Lo.length})</th><th ${th}>Last 5</th></tr>${rows}</table></div>
-      ${ks.map(lad).join('')}${past}</div>`; }
+      <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600;font-size:14px;color:var(--pink,#ee1173)">Chances at each level: our sims vs his real games</summary>${ks.map(lad).join('')}${past}</details></div>`; }
 // games whose player picks are on hold, only while they haven't started
 function heldUp(sp) { const S = D.sports[sp] || {}; return (S.props_held || []).filter(n => { const g = (S.games || []).find(x => `${x.away} at ${x.home}` === n); return !g || new Date(g.date) > new Date(); }); }
 function ladderBoard(d) {
@@ -1495,7 +1495,22 @@ function ladderBoard(d) {
 async function renderProps() {
   const d = await props(sport), picks = d.picks;
   $('prmode').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.m === prMode); b.onclick = () => { prMode = b.dataset.m; renderProps(); }; });
-  $('hits').hidden = prMode === 'picks'; $('prpicks').hidden = prMode !== 'picks';
+  const newPicks = prMode === 'picks' && !(picks.length && picks[0].price != null);
+  $('hits').hidden = prMode === 'picks' && !newPicks; $('prpicks').hidden = prMode !== 'picks' || newPicks;
+  if (newPicks) {   // top picks in the same format as the player cards: the level, our sims' chance, and his real games
+    $('pr-h').textContent = `Top ${SNAME[sport]} player picks`;
+    $('pr-n').textContent = `The levels our sims like most today: each player's best stat, one pick per player, a mix of stat types. Every one is graded in public on the Record page.`;
+    const lvl = p => p.stat === 'TD' && p.strike === 0.5 ? 'Anytime TD' : `${p.strike + 0.5}+ ${LBL[p.stat]}`;
+    const H = heldUp(sport);
+    $('hits').innerHTML = (picks.length ? picks.map(p => { const P = d.players.find(x => x.pid === p.pid && x.gid === p.gid); if (!P) return '';
+      const cur = (P.log || []).filter(x => x.cur !== false), hit = cur.filter(x => (x[p.stat] || 0) > p.strike).length;
+      return `<div class="panel" style="padding:12px 14px;margin-top:10px;border:2px solid var(--ink)"><div style="display:flex;justify-content:space-between;gap:8px"><div><b>${esc(p.name)}</b> <span class="meta">${esc(P.pos || '')} · ${esc(p.team)} vs ${esc(p.opp)}</span>
+        <div style="font:800 18px Outfit,Inter,sans-serif;color:#0a7a3d;margin-top:4px">${esc(lvl(p))}</div></div><div style="text-align:right"><b style="font:800 26px Outfit,Inter,sans-serif">${pct(p.p)}</b><div class="meta">of our sims</div></div></div>
+        <div class="meta" style="margin-top:4px">Sim average ${f1(P.sim_avg && P.sim_avg[p.stat])} · season ${f1(avgOf(cur, p.stat))} · real games: ${hit} of ${cur.length}${cur.length ? ' (' + Math.round(hit / cur.length * 100) + '%)' : ''}</div>
+        <details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600;font-size:14px;color:var(--pink,#ee1173)">Why, and all his stats</summary>${(p.notes || []).length ? `<div class="notes" style="margin-top:8px">${p.notes.map(([k, v]) => `<div><b>${esc(k)}</b>${esc(v)}</div>`).join('')}</div>` : ''}${playerCard(P)}</details></div>`; }).join('')
+      : `<p class="note">${H.length ? 'Picks for games on hold post once the official injury report is in.' : 'No top picks yet for these games.'}</p>`);
+    return;
+  }
   if (prMode === 'ladder') {
     $('pr-h').textContent = `${SNAME[sport]} player stats: sim averages and hit chances`;
     $('pr-n').textContent = `Every player, every stat: our sim average for his next game next to his real averages this season (overall, in wins, in losses, last 5), then how often he reaches each level in our sims vs in his real games. Whatever line your book posts, find it on the row.`;
@@ -2722,10 +2737,10 @@ function threeBit(g) {
   const V = {market: g.mkt_p_home, independent: g.model_p_home, blended: g.p_home};
   if (V.market == null && V.independent == null) return '';
   const home = g.p_home >= .5, team = home ? g.home : g.away, f = v => v == null ? null : home ? v : 1 - v;
-  return `<div class="three" aria-label="Three ways to call this game">${TV.map(([k, n, d, c]) => { const v = f(V[k]), s = seasonRec(sport, k), l = liveRec(sport, k);
-    return `<div style="border-top:4px solid ${c}"><span class="tn">${esc(n)}</span><b>${v == null ? '—' : esc(team) + ' ' + pct(v)}</b>
-      <span class="meta">${esc(d)}</span><span class="trc">${s ? `This season: ${pct(s.acc)} of winners, ${s.n} games${k === 'blended' ? ' (backtest of a 50/50 mix)' : ''}` : ''}${l ? `<br>Live since ${esc(new Date(LSUM.since).toLocaleDateString('en-US', {month: 'short', day: 'numeric', timeZone: TZ}))}: ${pct(l.acc)} of ${l.n}` : ''}</span></div>`; }).join('')}</div>
-    <p class="meta" style="margin:6px 0 0">All three are logged before the game in the <a href="#record">public ledger</a> and graded after. <a href="#record">How each has done</a></p>`;
+  return `<div class="panel" style="padding:4px 14px;margin-top:6px">${TV.map(([k, n, d, c]) => { const v = f(V[k]), sr = seasonRec(sport, k);
+    return `<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:${k === 'market' ? '0' : '1px solid var(--rule)'}"><span style="flex:1;min-width:0"><span class="dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c};margin-right:6px"></span><b>${esc(n)}</b><div class="meta" style="margin-left:15px">${esc(d)}</div></span>
+      <span style="text-align:right;flex:0 0 auto"><b>${v == null ? '—' : esc(team) + ' ' + pct(v)}</b><div class="meta">${sr ? pct(sr.acc) + ' right' : ''}</div></span></div>`; }).join('')}</div>
+    <p class="meta" style="margin:6px 0 0">"Right" is the share of this season's games where its favorite won. All three are logged before the game and graded after. <a href="#record">How each has done</a></p>`;
 }
 function seasonTotals() {
   const S = Object.values(D.sports).filter(x => okThree(x.track)), M = k => S.reduce((a, x) => a + x.track.three[k].acc * x.track.three[k].n, 0) / Math.max(S.reduce((a, x) => a + x.track.three[k].n, 0), 1);
@@ -2987,7 +3002,7 @@ async function render() {
   // NFL: count this week's games only (through Monday night), not next week's schedule
   const nflWk = () => { const d = new Date(), wd = (d.getDay() + 5) % 7, end = new Date(d); end.setDate(d.getDate() + (7 - wd)); end.setHours(10, 0, 0, 0); return end; };
   const GN = sport === 'nfl' ? G.filter(g => new Date(g.date) > new Date() && new Date(g.date) < nflWk()) : G;
-  $('sub').textContent = `${GN.length} ${SNAME[sport]} games${sport === 'nfl' ? ' this week' : ''}, each played out ${D.n_sims.toLocaleString()} times${S.no_props ? '' : ' · ' + S.n_picks + (S.n_picks === 1 ? ' top player pick' : ' top player picks')}.`;
+  $('sub').textContent = view === 'games' ? (`${GN.length} ${SNAME[sport]} games${sport === 'nfl' ? ' this week' : ''}, each played out ${D.n_sims.toLocaleString()} times.`) : 'Every game played out 10,000 times. Every pick graded in public.';
   document.querySelector('.pills').style.display = view === 'games' ? '' : 'none';
   if (['props', 'parlay', 'fantasy', 'record'].includes(view)) drawSbar();
   { const old = $('heldnote'); if (old) old.remove();
