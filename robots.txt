@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
 Sitemap: https://pinkdragonai.co/sitemap.xml
+Disallow: /me/
