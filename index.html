@@ -448,6 +448,14 @@ html.web .needs-claude{display:none!important}
     <div class="sbar" data-sbar role="group" aria-label="Sport"></div>
     <h2>Parlays</h2>
     <p class="note">Every leg comes from the same simulated games, so legs that move together are priced together.</p>
+    <div class="panel" style="margin-top:14px">
+      <h3>Build one for me</h3>
+      <div class="seg" role="group" aria-label="Legs" id="b-legs"><button data-n="3" aria-pressed="true">3</button><button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button><button data-n="7">7</button></div>
+      <div class="seg" role="group" aria-label="Style" id="b-style"><button data-s="safe" aria-pressed="true">Layups</button><button data-s="value">Best value</button></div>
+      <div class="seg" role="group" aria-label="Scope" id="b-scope"><button data-c="all" aria-pressed="true">Any game</button><button data-c="game">This game</button></div>
+      <button class="btn" id="b-go" type="button">Build parlay</button>
+      <p class="note" id="b-note" style="margin:8px 0 0"></p>
+    </div>
     <div id="layups"></div>
     <h2 style="margin-top:28px">Build your own</h2>
     <p class="note">Search any player or team across every game, tap legs to add them (up to 12), and we price them together.</p>
@@ -466,14 +474,6 @@ html.web .needs-claude{display:none!important}
       </div>
       <div>
         <div class="panel" id="slip"></div>
-        <div class="panel" style="margin-top:14px">
-          <h3>Build one for me</h3>
-          <div class="seg" role="group" aria-label="Legs" id="b-legs"><button data-n="3" aria-pressed="true">3</button><button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button><button data-n="7">7</button></div>
-          <div class="seg" role="group" aria-label="Style" id="b-style"><button data-s="safe" aria-pressed="true">Layups</button><button data-s="value">Best value</button></div>
-          <div class="seg" role="group" aria-label="Scope" id="b-scope"><button data-c="all" aria-pressed="true">Any game</button><button data-c="game">This game</button></div>
-          <button class="btn" id="b-go" type="button">Build parlay</button>
-          <p class="note" id="b-note" style="margin:8px 0 0"></p>
-        </div>
         <div class="panel" style="margin-top:14px" id="myslips"></div>
       </div>
     </div>
@@ -1737,7 +1737,7 @@ $('slip').addEventListener('keydown', e => { if (e.target.id === 'bo' && e.key =
 let pqt; $('pq').addEventListener('input', () => { clearTimeout(pqt); pqt = setTimeout(renderParlay, 150); });
 const segPick = (id, attr, set) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); set(b.dataset[attr]); });
 segPick('b-legs', 'n', v => bLegs = +v); segPick('b-style', 's', v => bStyle = v); segPick('b-scope', 'c', v => bScope = v);
-$('b-go').addEventListener('click', buildParlay);
+$('b-go').addEventListener('click', async () => { await buildParlay(); const sl = $('slip'); if (sl && sl.textContent.trim()) sl.scrollIntoView({behavior: 'smooth', block: 'start'}); });
 
 
 /* ---------- slip grader ---------- */
