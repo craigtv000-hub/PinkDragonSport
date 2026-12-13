@@ -681,7 +681,7 @@ const fairTxt = g => { const f = half(-g.margin); return f === 0 ? 'Pick' : f < 
 const gapOf = g => g.mkt_p_home == null ? 0 : g.p_home - g.mkt_p_home;
 /* hide anything from games that have already started (the data can be up to a few hours old) */
 const gameUp = (sp, gid) => { const g = ((D.sports[sp] || {}).games || []).find(x => String(x.id) === String(gid)); return !!g && new Date(g.date) > new Date(); };
-async function props(sp) { if (!PR[sp]) { const d = sp === 'ncaab' || sp === 'ncaaf' ? {players: [], picks: []} : await fetch(`${DBASE}props_${sp}.json`).then(r => r.ok ? r.json() : {players: [], picks: []}).catch(() => ({players: [], picks: []}));
+async function props(sp) { if (!PR[sp]) { const d = sp === 'ncaaf' || (sp === 'ncaab' && (D.sports.ncaab || {}).no_props) ? {players: [], picks: []} : await fetch(`${DBASE}props_${sp}.json`).then(r => r.ok ? r.json() : {players: [], picks: []}).catch(() => ({players: [], picks: []}));
   d.allPlayers = d.players; d.allPicks = d.picks;
   d.players = d.players.filter(P => gameUp(sp, P.gid)); const live = new Set(d.players.map(P => P.pid));
   d.picks = d.picks.filter(k => live.has(k.pid) && k.side !== 'under'); if (D.sports[sp]) D.sports[sp].n_picks = d.picks.length; PR[sp] = d; } return PR[sp]; }
@@ -1228,7 +1228,7 @@ async function statsSection(g, S) {
       h += '</table></div>'; }
     return h; };
   let out = `<p class="note" style="margin-top:12px">Pink rows: our 10,000 sims of this game (points per game overall, in the sims each team wins, and in the ones it loses). White rows: this season's real results.</p>` + teamTbl(g.away) + teamTbl(g.home);
-  if (nfl && !S.no_props) { let d = null; try { d = await props(sport); } catch (x) {}
+  if ((nfl || sport === 'ncaab') && !S.no_props) { let d = null; try { d = await props(sport); } catch (x) {}
     const KEYS = {QB: [['PYD', 'Pass yds'], ['PTD', 'Pass TD'], ['RYD', 'Rush yds']], RB: [['RYD', 'Rush yds'], ['REC', 'Rec'], ['RECYD', 'Rec yds'], ['TD', 'TD']], 'WR/TE': [['REC', 'Rec'], ['RECYD', 'Rec yds'], ['TD', 'TD']]};
     const pl = tm => ((d && d.players) || []).filter(P => P.team === tm && P.gid === g.id).sort((a, b) => ['QB', 'RB', 'WR/TE'].indexOf(a.pos) - ['QB', 'RB', 'WR/TE'].indexOf(b.pos));
     const ptbl = tm => { const L = pl(tm); if (!L.length) return ''; let h = `<h3 style="margin:18px 0 6px">${esc(tm)} players <span class="meta">season avg · last 5</span></h3>`;
@@ -1237,7 +1237,8 @@ async function statsSection(g, S) {
       return h; };
     const cards = tm => { const L = pl(tm).filter(P => P.ladder && Object.keys(P.ladder).length); return L.length ? `<h3 style="margin:20px 0 4px">${esc(tm)} players</h3><p class="meta" style="margin:0">Our sims next to his real numbers this season.</p>` + L.map(playerCard).join('') : ''; };
     out += cards(g.away) + cards(g.home); }
-  else if (!nfl) out += `<p class="note" style="margin-top:14px">Player stats for ${SNAME[sport]} are coming: our free college sources and the NBA feed we use today carry team results only.</p>`;
+  else if (sport === 'nba') out += `<p class="note" style="margin-top:14px">NBA player stats return when we add a licensed NBA player feed.</p>`;
+  else if (sport === 'ncaaf') out += `<p class="note" style="margin-top:14px">Bowl season: player stats are off because opt-outs aren't reported.</p>`;
   return out;
 }
 const rankOf = (arr, team, key) => { const s = [...arr].sort((a, b) => b[key] - a[key]); const i = s.findIndex(x => x.team === team); return i < 0 ? null : i + 1; };
@@ -1443,9 +1444,10 @@ let prMode = 'board', hitSide = 'over', hitStat = 'all', ldGame = 'all', ldQ = '
 /* sportsbook-style board: every market, with the chance in our sims where the odds would be, and the fair odds it equals */
 const fairOdds = p => p <= 0.005 || p >= 0.995 ? '' : p >= .5 ? '−' + Math.round(100 * p / (1 - p)) : '+' + Math.round(100 * (1 - p) / p);
 const bsg = x => x > 0 ? '+' + x : x < 0 ? '−' + Math.abs(x) : 'PK';
-const bkCell = (lab, p) => p == null ? '' : `<div class="bk${p >= .6 ? ' hi' : ''}"><span>${esc(lab)}</span><b>${Math.round(p * 100)}%</b></div>`;
+const bkPct = p => p < 0.005 ? '<1%' : p > 0.995 ? '>99%' : Math.round(p * 100) + '%';
+const bkCell = (lab, p) => p == null ? '' : `<div class="bk${p >= .6 ? ' hi' : ''}"><span>${esc(lab)}</span><b>${bkPct(p)}</b></div>`;
 const BKS = [['TD', 'Touchdown scorers'], ['PTD', 'Passing touchdowns'], ['PYD', 'Passing yards'], ['RYD', 'Rushing yards'], ['REC', 'Receptions'], ['RECYD', 'Receiving yards'],
-  ['PTS', 'Points'], ['REB', 'Rebounds'], ['AST', 'Assists'], ['TPM', 'Threes']];
+  ['PTS', 'Points'], ['REB', 'Rebounds'], ['AST', 'Assists'], ['TPM', 'Threes'], ['PRA', 'Points + rebounds + assists']];
 function bookBoard(g, PL) {
   const sec = (title, body, open) => body ? `<details class="bks"${open ? ' open' : ''}><summary>${esc(title)}</summary>${body}</details>` : '';
   const row = (name, sub, cells) => `<div class="bkr"><div class="bkn">${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ''}</div><div class="bkg">${cells}</div></div>`;
@@ -1461,9 +1463,11 @@ function bookBoard(g, PL) {
     const L = PL.filter(P => P.ladder && P.ladder[k] && P.ladder[k].length).sort((a, b) => ((b.sim_avg || {})[k] || 0) - ((a.sim_avg || {})[k] || 0));
     if (!L.length) continue;
     h += sec(title, L.map(P => row(P.name, `${P.team} · sim avg ${(+((P.sim_avg || {})[k] || 0)).toFixed(1)}${P.status ? ' · ' + P.status : ''}`,
-      P.ladder[k].map(x => bkCell(k === 'TD' && x.v === 1 ? 'Anytime' : x.v + '+', x.p)).join(''))).join(''), k === 'TD');
+      P.ladder[k].map(x => bkCell(k === 'TD' && x.v === 1 ? 'Anytime' : x.v + '+', x.p)).join(''))).join(''), k === 'TD' || k === 'PTS');
   }
-  if (!PL.length) h += `<p class="note" style="margin-top:10px">${sport === 'nba' ? 'NBA player markets return when we add a licensed NBA player feed.' : sport === 'ncaab' || sport === 'ncaaf' ? 'College player markets need player box scores our free college sources don’t carry.' : new Date(g.date) <= new Date() ? 'This game has started; player markets close at kickoff.' : heldUp(sport).includes(`${g.away} at ${g.home}`) ? 'Player markets are on hold until the official injury report is in.' : 'Player markets post the day before the game.'}</p>`;
+  const SN = (D.sports[sport] || {}).player_note;
+  if (PL.length && SN) h = h.replace('</p>', ` <b>${esc(SN)}</b></p>`);
+  if (!PL.length) h += `<p class="note" style="margin-top:10px">${sport === 'nba' ? 'NBA player markets return when we add a licensed NBA player feed.' : sport === 'ncaaf' ? 'Bowl season: player markets are off because college teams don’t report opt-outs or injuries. Game lines only.' : sport === 'ncaab' ? 'Players for this game post the day of the game, once both teams have played their previous game.' : new Date(g.date) <= new Date() ? 'This game has started; player markets close at kickoff.' : heldUp(sport).includes(`${g.away} at ${g.home}`) ? 'Player markets are on hold until the official injury report is in.' : 'Player markets post the day before the game.'}</p>`;
   return h;
 }
 function hitBoard(d) {
@@ -1494,14 +1498,14 @@ function hitBoard(d) {
   $('hits').querySelectorAll('[data-hs]').forEach(b => b.onclick = () => { hitSide = b.dataset.hs; hitBoard(d); });
   $('hstat').onchange = e => { hitStat = e.target.value; hitBoard(d); };
 }
-const LDK = {QB: ['PYD', 'PTD', 'RYD'], RB: ['RYD', 'REC', 'RECYD', 'TD'], 'WR/TE': ['REC', 'RECYD', 'TD']};
+const LDK = {QB: ['PYD', 'PTD', 'RYD'], RB: ['RYD', 'REC', 'RECYD', 'TD'], 'WR/TE': ['REC', 'RECYD', 'TD'], G: ['PTS', 'AST', 'TPM', 'REB', 'PRA'], F: ['PTS', 'REB', 'AST', 'TPM', 'PRA'], C: ['PTS', 'REB', 'AST', 'PRA']};
 const f1 = v => v == null ? '–' : (+v).toFixed(1);
 const avgOf = (A, k) => A.length ? A.reduce((t, x) => t + (x[k] || 0), 0) / A.length : null;
 function playerCard(P) { const ks = (LDK[P.pos] || Object.keys(P.ladder)).filter(k => P.ladder[k]).concat(Object.keys(P.ladder).filter(k => !(LDK[P.pos] || []).includes(k)));
     const lg = (P.log || []), cur = lg.filter(x => x.cur !== false), W = cur.filter(x => x.w === true), Lo = cur.filter(x => x.w === false), L5 = cur.slice(-5);
     const prev = (P.prev_sims || []).map(ps => ({ps, g: lg.find(x => x.gid === ps.gid)})).filter(x => x.g);
     const th = 'style="text-align:right;padding:5px 4px;font-weight:600;color:var(--quiet);font-size:11px"', td = 'style="text-align:right;padding:6px 4px;font-variant-numeric:tabular-nums"';
-    const SH = {PYD: 'Pass yds', PTD: 'Pass TD', RYD: 'Rush yds', RECYD: 'Rec yds', REC: 'Catches', TD: 'TDs', INT: 'INT'};
+    const SH = {PYD: 'Pass yds', PTD: 'Pass TD', RYD: 'Rush yds', RECYD: 'Rec yds', REC: 'Catches', TD: 'TDs', INT: 'INT', PTS: 'Points', REB: 'Rebounds', AST: 'Assists', TPM: 'Threes', PRA: 'Pts+Reb+Ast'};
     const rows = ks.map(k => `<tr style="border-top:1px solid var(--rule)"><td style="padding:6px 4px;white-space:nowrap">${esc(SH[k] || LBL[k] || k)}</td><td ${td}><b style="color:var(--pink,#ee1173)">${f1(P.sim_avg && P.sim_avg[k])}</b></td><td ${td}>${f1(avgOf(cur, k))}</td><td ${td}>${f1(avgOf(W, k))}</td><td ${td}>${f1(avgOf(Lo, k))}</td><td ${td}>${f1(avgOf(L5, k))}</td></tr>`).join('');
     const lad = k => `<div style="margin-top:8px"><div class="meta" style="font-weight:600;color:var(--ink)">${esc(LBL[k] ? LBL[k][0].toUpperCase() + LBL[k].slice(1) : k)}: our sims vs his real games</div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:5px">${P.ladder[k].map(x => { const hit = cur.filter(g => (g[k] || 0) >= x.v).length;
@@ -3063,7 +3067,7 @@ async function render() {
   if (view === 'today') { renderToday(); $('sub').textContent = 'Sports predictions you can audit.'; }
   if (view === 'beat') $('sub').textContent = 'Beat the Dragon: you against 10,000 sims.';
   if (view === 'games') { if (!sel || !G.includes(sel)) sel = G.find(g => upNow(g) && new Date(g.date) > new Date()) || G.find(upNow) || G[0] || null; side(); drawHist(); slate(); }
-  const boardOnly = view === 'props' && (S.no_props || sport === 'ncaab' || sport === 'ncaaf');   // game lines only: the board still works
+  const boardOnly = view === 'props' && (S.no_props || sport === 'ncaaf');   // game lines only: the board still works
   $('prmode').hidden = !!S.no_props || boardOnly; if (S.no_props) { $('trade').hidden = true; $('waiver').hidden = true; }
   if (boardOnly) { prMode = 'board'; await renderProps(); return; }
   if (S.no_props && ['players', 'fantasy'].includes(view)) { noProps({props: 'plist', players: 'plnames', fantasy: 'frank'}[view]); $({props: 'pdetail', players: 'pl', fantasy: 'fcmp'}[view]).innerHTML = ''; return; }
