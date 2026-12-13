@@ -270,7 +270,7 @@ html.web .needs-claude{display:none!important}
       <div class="srch"><input type="search" id="sq" placeholder="Search a player or team" autocomplete="off" aria-label="Search players and teams"><div id="sres" role="listbox" hidden></div></div>
     </div>
     <nav aria-label="Sections">
-      <a href="#today" data-v="today">Today</a><a href="#beat" data-v="beat">Play</a><a href="#games" data-v="games">Games</a><a href="#props" data-v="props">Props</a><a href="#parlay" data-v="parlay">Parlays</a><a href="#fantasy" data-v="fantasy">Fantasy</a><a href="#draft" data-v="draft">Draft</a><a href="#record" data-v="record">Record</a><a href="#more" data-v="more">More</a>
+      <a href="#today" data-v="today">Today</a><a href="#games" data-v="games">Games</a><a href="#props" data-v="props">Players</a><a href="#parlay" data-v="parlay">Parlays</a><a href="#record" data-v="record">Record</a><a href="#more" data-v="more">More</a>
     </nav>
   </div>
 </section>
@@ -358,14 +358,14 @@ html.web .needs-claude{display:none!important}
 
 <section class="view band" id="v-today">
   <div class="wrap">
-    <div class="audit" id="audit"></div>
-    <a class="beatcta" href="#beat"><span>🐉</span><div><b>Beat the Dragon</b><small id="beatctas">Pick today's winners against our 10,000 sims. Free, just for fun.</small></div><i>Play</i></a>
-    <div class="panel dis" id="disagree" hidden></div>
-    <h2 id="thead" style="margin:0 0 4px"></h2>
+    <div id="audit"></div>
+    <h2 id="thead" style="margin:18px 0 4px"></h2>
     <p class="note" id="tnote" style="margin:0 0 12px"></p>
     <div class="tchips" id="tchips" role="group" aria-label="Filter by sport"></div>
     <div id="tlist"></div>
     <div id="tnext"></div>
+    <a class="beatcta" href="#beat" style="margin-top:18px"><span>🐉</span><div><b>Beat the Dragon</b><small id="beatctas">Pick today's winners against our 10,000 sims. Free, just for fun.</small></div><i>Play</i></a>
+    <div class="panel dis" id="disagree" hidden></div>
     <div class="signup" data-signup hidden><div><b>Get the free weekly email</b><span>Our graded results, fantasy playoff starts and the week’s best games. No spam, unsubscribe any time.</span></div><a target="_blank" rel="noopener" data-signup-link>Sign up free</a></div>
   </div>
 </section>
@@ -397,13 +397,15 @@ html.web .needs-claude{display:none!important}
   <div class="wrap">
     <h2>More</h2>
     <div class="morel">
+      <a href="#beat"><b>Beat the Dragon</b><span>Pick today's winners against our sims. Free, just for fun.</span></a>
+      <a href="#fantasy"><b>Fantasy</b><span>Start/sit, waiver pickups and projections for your league.</span></a>
+      <a href="#draft"><b>Draft</b><span>The race for the top pick and the most-simmed mock draft.</span></a>
       <a href="#mine"><b>My stuff</b><span>Teams and players you follow, your bets and record, and your Sleeper team.</span></a>
       <a href="#queue" class="needs-claude"><b>Post queue</b><span>Today's posts in order, ready to save and copy.</span></a>
-      <a href="#players"><b>Players</b><span>Look up any player's projections and follow your favorites.</span></a>
       <a href="#share"><b>Share images</b><span>Today's graphics, videos and post text, ready for social.</span></a>
       <a href="#ask" class="needs-claude"><b>Ask</b><span>Ask a question about any game, player or prop.</span></a>
       <a href="#" id="a2hs"><b>Put it on your home screen</b><span>Open Pink Dragon like an app, one tap from your home screen.</span></a>
-      <a href="#welcome"><b>About</b><span>What Pink Dragon Sports is and how it works.</span></a>
+      <a href="#welcome"><b>How it works</b><span>What Pink Dragon Sports is, how the sims work, and where the data comes from.</span></a>
       <a href="#terms"><b>Terms and responsible gaming</b><span>The rules, and where to get help.</span></a>
     </div>
   </div>
@@ -570,7 +572,18 @@ html.web .needs-claude{display:none!important}
 <section class="view band" id="v-record">
   <div class="wrap">
     <div class="sbar" data-sbar role="group" aria-label="Sport"></div>
-    <div class="panel" id="perf" style="margin-bottom:18px"></div>
+    <div class="panel" id="recsum" style="margin-bottom:18px"></div>
+    <div class="signup" data-signup hidden><div><b>Get the free weekly email</b><span>Our graded results, fantasy playoff starts and the week’s best games. No spam, unsubscribe any time.</span></div><a target="_blank" rel="noopener" data-signup-link>Sign up free</a></div>
+    <h2 style="margin-top:8px">Recent results</h2>
+    <p class="note">Every prediction made before the game. Tap a game for the result and a share card.</p>
+    <div class="scroll"><table id="recent"></table></div>
+    <h2 style="margin-top:28px">Every player pick, win or loss</h2>
+    <p class="note" id="ptn">Logged before the game at the line shown, graded after. Nothing is ever removed. Through Dec 5 lines and prices came from a prediction market; since then lines are our own, set at each player's season average.</p>
+    <div class="scroll"><table id="ptable"></table></div>
+    <h2 style="margin-top:28px">Share our results</h2>
+    <div id="rshare"><p class="note">Drawing the results card…</p></div>
+    <details class="panel" style="margin-top:24px" id="recdeep"><summary style="cursor:pointer;font:700 18px Outfit,Inter,sans-serif">In depth: how each method has done, props and power ratings</summary>
+    <div class="panel" id="perf" style="margin:14px 0 18px"></div>
     <div class="two">
       <div>
         <h2 id="tr-h">Track record</h2>
@@ -584,22 +597,14 @@ html.web .needs-claude{display:none!important}
         <h2>Props</h2>
         <p class="note" id="pc-n"></p>
         <div class="scroll"><table id="pcal"></table></div>
-        <h3 style="margin-top:18px">Flagged props log</h3>
+        <h3 style="margin-top:18px">Player picks log</h3>
         <p class="note" id="plog"></p>
-        <div class="signup" data-signup hidden><div><b>Get the free weekly email</b><span>Our graded results, fantasy playoff starts and the week’s best games. No spam, unsubscribe any time.</span></div><a target="_blank" rel="noopener" data-signup-link>Sign up free</a></div>
         <h2 style="margin-top:22px" id="pw-h">Power ratings</h2>
         <p class="note" id="pw-n"></p>
         <div id="power"></div>
       </div>
     </div>
-    <h2 style="margin-top:28px">Share our results</h2>
-    <div id="rshare"><p class="note">Drawing the results card…</p></div>
-    <h2 style="margin-top:28px">Recent results</h2>
-    <p class="note">Every prediction made before the game using only earlier results. Lines are the market's closing lines. Tap a game for the result and a share card.</p>
-    <div class="scroll"><table id="recent"></table></div>
-    <h2 style="margin-top:28px">Every flagged prop, win or loss</h2>
-    <p class="note" id="ptn">Logged before the game at the line shown, graded after. Nothing is ever removed. Through Dec 5 lines and prices came from a prediction market; since then lines are our own, set at each player's season average.</p>
-    <div class="scroll"><table id="ptable"></table></div>
+    </details>
   </div>
 </section>
 </main>
@@ -773,7 +778,7 @@ function side() {
     <div class="big"><div><b>${esc(fav)} ${pct(Math.max(g.p_home, pa))}</b><span>chance to win</span></div><div><b>${ps(g.proj_away, sport)}–${ps(g.proj_home, sport)}</b><span>${sport === 'nhl' ? 'average goals' : 'predicted score'}, ${esc(g.away)}–${esc(g.home)}</span></div></div>
     <div class="split" aria-hidden="true"><i style="width:${pa * 100}%;background:var(--away)"></i><i style="width:${g.p_home * 100}%;background:var(--home)"></i></div>
     <div class="meta" style="display:flex;justify-content:space-between"><span>${esc(g.away)} ${pct(pa)}</span><span>${esc(g.home)} ${pct(g.p_home)}</span></div>
-    <div id="three">${threeBit(g)}</div>${g.note ? `<p class="meta" style="margin:8px 0 0">📍 ${esc(g.note)}</p>` : ''}${wxBit(g)}${lineBit}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost" type="button" id="glink" style="min-height:40px;font-size:14px">Copy link to this game</button>${[g.away, g.home].map(t => `<button class="btn ghost" type="button" data-ft="${esc(t)}" style="min-height:40px;font-size:14px">${isTeamFol(sport, t) ? '★ Following' : '☆ Follow'} ${esc(t)}</button>`).join('')}</div>`;
+    ${g.note ? `<p class="meta" style="margin:8px 0 0">📍 ${esc(g.note)}</p>` : ''}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost" type="button" id="glink" style="min-height:40px;font-size:14px">Copy link to this game</button>${[g.away, g.home].map(t => `<button class="btn ghost" type="button" data-ft="${esc(t)}" style="min-height:40px;font-size:14px">${isTeamFol(sport, t) ? '★ Following' : '☆ Follow'} ${esc(t)}</button>`).join('')}</div>`;
   if (LSUM === null) ledgerSum().then(() => { if ($('three') && sel === g) $('three').innerHTML = threeBit(g); });
   $('side').querySelectorAll('[data-ft]').forEach(b => b.onclick = () => { toggleTeam(sport, b.dataset.ft); side(); });
   $('glink').onclick = async () => { const L = gameLink(sport, g) || location.href.split('#')[0] + '#' + gslug(sport, g);
@@ -787,7 +792,8 @@ function side() {
     <p class="note" style="margin:4px 0 8px">Our line comes from ${esc(bookName(g))}. Other books can be a half point or more off. Type their number and we'll re-price it from the same sims.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${g.total != null ? `<label class="note">Total <input id="bk-t" type="text" inputmode="decimal" value="${esc(g.total)}" style="width:90px"></label>` : ''}${g.spread != null ? `<label class="note">${esc(g.home)} spread <input id="bk-s" type="text" inputmode="decimal" value="${esc(g.spread)}" style="width:90px"></label>` : ''}</div>
     <div class="kv2" id="bk-r" style="margin-top:8px"></div></div>` : '';
-  $('side2').innerHTML = `${r ? `<div class="kv2" style="margin-top:12px">${r}</div>` : ''}<div class="kout" id="glive" hidden></div><div class="kout" id="kout" hidden></div>${book}<div class="kout" id="gwif" hidden></div><div class="lineup">${lineupRows(g)}</div>${g.anchored ? own : ''}`;
+  $('side2').innerHTML = `${r ? `<div class="kv2" style="margin-top:12px">${r}</div>` : ''}<div class="kout" id="glive" hidden></div><div class="kout" id="kout" hidden></div>${book}<div class="kout" id="gwif" hidden></div><div class="lineup">${lineupRows(g)}</div>${g.anchored ? own : ''}
+    <h3 style="margin:18px 0 2px">Three ways to call it</h3><div id="three">${threeBit(g)}</div>${wxBit(g)}${lineBit}`;
   keyOut(g); whatIf(g); props(sport).catch(() => {}).then(() => liveGame(g));
   if (book) { const go = () => { $('bk-r').innerHTML = bookLine(g, $('bk-t') && $('bk-t').value, $('bk-s') && $('bk-s').value); }; ['bk-t', 'bk-s'].forEach(id => $(id) && $(id).addEventListener('input', go)); go(); }
   gameTabs();
@@ -861,7 +867,7 @@ function kitGameCard(A, sp, g, tall) {
   y += tall ? 290 : 256; s += kitTiles(g, x, y, w, sp);
   y += tall ? 180 : 146; const [lp, lh] = kitLinePanel(g, x, y, w); s += lp;
   if (tall) { y = Math.max(y + lh + 80, 1560); s += `<rect x="${x}" y="${y}" width="${w}" height="170" rx="26" fill="${KC.ink}"/><text x="${W / 2}" y="${y + 70}" text-anchor="middle" font-size="32" fill="#fff">Full sims, props and parlays</text><text class="o" x="${W / 2}" y="${y + 130}" text-anchor="middle" font-size="52" font-weight="700" fill="${KC.light}">${kx(kitHost())}</text>`; }
-  else s += `<rect x="${x}" y="${H - 150}" width="${w}" height="80" rx="20" fill="${KC.ink}"/><text x="${x + 32}" y="${H - 100}" font-size="24" fill="#fff">Every flagged prop logged and graded in public. Started from the betting line.</text>`;
+  else s += `<rect x="${x}" y="${H - 150}" width="${w}" height="80" rx="20" fill="${KC.ink}"/><text x="${x + 32}" y="${H - 100}" font-size="24" fill="#fff">Every player pick logged and graded in public. Started from the betting line.</text>`;
   return kitFrame(A, W, H, sp, g, s);
 }
 function kitPropRows(d, g) {
@@ -1185,9 +1191,9 @@ async function renderKit(box, sp, g) {
 
 /* ---------- one game, everything about it ---------- */
 let gTab = 'sims';
-const GT = [['sims', 'Sims'], ['stats', 'Stats'], ['matchup', 'Matchup'], ['props', 'Props'], ['fantasy', 'Fantasy'], ['parlay', 'Parlay'], ['share', 'Share']];
+const GT = [['sims', 'Sims'], ['stats', 'Stats'], ['props', 'Players'], ['parlay', 'Parlay'], ['share', 'Share']];
 function gameTabs() {
-  const S = D.sports[sport], tabs = GT.filter(([k]) => !(S.no_props && (k === 'props' || k === 'fantasy')));
+  const col = sport === 'ncaab' || sport === 'ncaaf', S = D.sports[sport], tabs = GT.filter(([k]) => !((S.no_props || col) && k === 'props'));
   if (!tabs.some(([k]) => k === gTab)) gTab = 'sims';
   $('gtabs').innerHTML = tabs.map(([k, n]) => `<button role="tab" data-gt="${k}" aria-selected="${k === gTab}">${n}</button>`).join('');
   $('gsims').hidden = gTab !== 'sims'; $('gother').hidden = gTab === 'sims';
@@ -1228,7 +1234,15 @@ const rankOf = (arr, team, key) => { const s = [...arr].sort((a, b) => b[key] - 
 async function gameSection() {
   const g = sel, S = D.sports[sport], box = $('gother'); if (!g) { box.innerHTML = ''; return; }
   const later = msg => `<p class="note" style="margin-top:12px">${msg}</p>`;
-  if (gTab === 'stats') { box.innerHTML = await statsSection(g, S); return; }
+  if (gTab === 'stats') {
+    const P = S.power || [], n = P.length, has = k => P.length && P[0][k] != null;
+    const row = (lab, f) => `<div>${lab}</div><div><b>${f(g.away)}</b></div><div><b>${f(g.home)}</b></div>`;
+    const rk = (t, k) => { const r = rankOf(P, t, k); return r ? `#${r} of ${n}` : '—'; };
+    box.innerHTML = await statsSection(g, S) + `<h3 style="margin-top:20px">Ratings</h3><div class="mt"><div class="h"></div><div class="h">${esc(g.away)}</div><div class="h">${esc(g.home)}</div>
+      ${has('net') ? row('Overall', t => rk(t, 'net')) : ''}${has('off') ? row('Offense', t => rk(t, 'off')) : ''}${has('de') ? row('Defense', t => rk(t, 'de')) : ''}</div>
+      <p class="note" style="margin-top:8px">Ratings from every game this season, recent games counted more.</p>
+      <h3 style="margin-top:16px">Lineups and injuries</h3><div class="lineup">${lineupRows(g)}</div>`;
+    return; }
   if (gTab === 'matchup') {
     const P = S.power || [], n = P.length, has = k => P.length && P[0][k] != null;
     const row = (lab, f) => `<div>${lab}</div><div><b>${f(g.away)}</b></div><div><b>${f(g.home)}</b></div>`;
@@ -1272,7 +1286,12 @@ async function gameSection() {
     return;
   }
   const d = await props(sport), PL = d.players.filter(P => P.gid === g.id);
+  if (!PL.length && new Date(g.date) <= new Date()) { box.innerHTML = later('This game has started. Player cards and parlays cover games that haven’t kicked off yet; results show on the Record page.'); return; }
   if (!PL.length) { box.innerHTML = later(gTab === 'props' ? 'Player props show up once this game is priced, usually the day before or the day of the game.' : 'Fantasy projections show up the day before the game.'); return; }
+  if (gTab === 'props' && PL.some(P => P.ladder)) {
+    const L = PL.filter(P => P.ladder && Object.keys(P.ladder).length).sort((a, b) => (a.team === g.away ? 0 : 1) - (b.team === g.away ? 0 : 1) || ['QB', 'RB', 'WR/TE'].indexOf(a.pos) - ['QB', 'RB', 'WR/TE'].indexOf(b.pos));
+    box.innerHTML = `<p class="note" style="margin-top:12px">Every player in this game: our sim average next to his real numbers this season (overall, in wins, in losses, last 5), then how often he reaches each level in our sims and in his real games.</p>` + L.map(playerCard).join('');
+    return; }
   if (gTab === 'props') {
     const rows = [];
     for (const P of PL) for (const [st, ML] of Object.entries(P.markets || {})) { if (!LBL[st]) continue;
@@ -1330,7 +1349,7 @@ function renderToday() { setTimeout(liveToday, 50); renderAudit(); renderDisagre
   const per = TORDER.filter(sp => D.sports[sp]).map(sp => ({sp, games: (D.sports[sp].games || []).filter(g => etDay(g.date) === t)})).filter(b => b.games.length);
   const total = per.reduce((a, b) => a + b.games.length, 0), R = D.picks_record || {};
   $('thead').textContent = 'Today · ' + new Date().toLocaleDateString('en-US', {timeZone: TZ, weekday: 'long', month: 'short', day: 'numeric'});
-  $('tnote').textContent = total ? `${total} games, each played out 10,000 times · tap any game for everything on it${R.n ? ' · flagged props ' + R.w + '–' + (R.n - R.w) : ''}` : 'No games today.';
+  $('tnote').textContent = total ? `${total} games, each played out 10,000 times. Tap a game for our sims, the real stats and every player.` : 'No games today.';
   if (tFilter !== 'all' && !per.some(b => b.sp === tFilter)) tFilter = 'all';
   $('tchips').innerHTML = [`<button data-tf="all" aria-pressed="${tFilter === 'all'}">All ${total}</button>`, ...TORDER.filter(sp => D.sports[sp]).map(sp => { const b = per.find(x => x.sp === sp);
     return b ? `<button data-tf="${sp}" aria-pressed="${tFilter === sp}">${SHORTN[sp]} ${b.games.length}</button>` : `<button data-tall="${sp}" title="No ${SHORTN[sp]} games today: see the next ones">${SHORTN[sp]} · next</button>`; })].join('');
@@ -1341,7 +1360,8 @@ function renderToday() { setTimeout(liveToday, 50); renderAudit(); renderDisagre
     if (b.sp === 'ncaab' && tFilter === 'all' && !tAllCbb && G.length > 12)
       G = [...G.filter(g => g.home_rank || g.away_rank || isTeamFol('ncaab', g.home) || isTeamFol('ncaab', g.away)), ...G.filter(g => !(g.home_rank || g.away_rank)).sort((x, y) => Math.abs(x.p_home - .5) - Math.abs(y.p_home - .5))].slice(0, 12);
     rows.push(...G.map(g => [b.sp, g])); }
-  rows.sort((a, b) => new Date(a[1].date) - new Date(b[1].date));
+  { const nw = Date.now(), st = g => new Date(g.date) <= nw ? 1 : 0;   // still to play first (soonest at the top), games under way after
+    rows.sort((a, b) => st(a[1]) - st(b[1]) || new Date(a[1].date) - new Date(b[1].date)); }
   const cbb = per.find(b => b.sp === 'ncaab'), hidden = cbb && tFilter === 'all' && !tAllCbb && cbb.games.length > 12 ? cbb.games.length - 12 : 0;
   $('tlist').innerHTML = rows.map(([sp, g]) => tRow(sp, g)).join('') + (hidden ? `<button class="btn ghost tmore" type="button" data-tcbb="1">Show all ${cbb.games.length} college basketball games</button>` : '');
   // sports with no games today: when they're back
@@ -1438,15 +1458,9 @@ function hitBoard(d) {
   $('hstat').onchange = e => { hitStat = e.target.value; hitBoard(d); };
 }
 const LDK = {QB: ['PYD', 'PTD', 'RYD'], RB: ['RYD', 'REC', 'RECYD', 'TD'], 'WR/TE': ['REC', 'RECYD', 'TD']};
-function ladderBoard(d) {
-  const ids = [...new Set(d.players.map(P => P.gid))], G = ids.map(id => (D.sports[sport].games || []).find(g => g.id === id)).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date));
-  if (!G.some(g => g.id === ldGame)) ldGame = 'all';
-  const q = ldQ.trim().toLowerCase();
-  const L = d.players.filter(P => P.ladder && Object.keys(P.ladder).length && (ldGame === 'all' || P.gid === ldGame) && (!q || P.name.toLowerCase().includes(q) || P.team.toLowerCase() === q))
-    .sort((a, b) => (a.gid === b.gid ? 0 : G.findIndex(g => g.id === a.gid) - G.findIndex(g => g.id === b.gid)) || ['QB', 'RB', 'WR/TE'].indexOf(a.pos) - ['QB', 'RB', 'WR/TE'].indexOf(b.pos) || (b.sim_avg && a.sim_avg ? (Object.values(b.sim_avg)[0] - Object.values(a.sim_avg)[0]) : 0));
-  const f1 = v => v == null ? '–' : (+v).toFixed(1);
-  const avgOf = (A, k) => A.length ? A.reduce((t, x) => t + (x[k] || 0), 0) / A.length : null;
-  const card = P => { const ks = (LDK[P.pos] || Object.keys(P.ladder)).filter(k => P.ladder[k]).concat(Object.keys(P.ladder).filter(k => !(LDK[P.pos] || []).includes(k)));
+const f1 = v => v == null ? '–' : (+v).toFixed(1);
+const avgOf = (A, k) => A.length ? A.reduce((t, x) => t + (x[k] || 0), 0) / A.length : null;
+function playerCard(P) { const ks = (LDK[P.pos] || Object.keys(P.ladder)).filter(k => P.ladder[k]).concat(Object.keys(P.ladder).filter(k => !(LDK[P.pos] || []).includes(k)));
     const lg = (P.log || []), cur = lg.filter(x => x.cur !== false), W = cur.filter(x => x.w === true), Lo = cur.filter(x => x.w === false), L5 = cur.slice(-5);
     const prev = (P.prev_sims || []).map(ps => ({ps, g: lg.find(x => x.gid === ps.gid)})).filter(x => x.g);
     const th = 'style="text-align:right;padding:5px 4px;font-weight:600;color:var(--quiet);font-size:11px"', td = 'style="text-align:right;padding:6px 4px;font-variant-numeric:tabular-nums"';
@@ -1461,18 +1475,41 @@ function ladderBoard(d) {
       : `<p class="meta" style="margin:8px 0 0">Our past sims for him: tracking started Dec 13; his record vs our sims fills in after each game.</p>`;
     return `<div class="panel" style="padding:12px 14px;margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(P.name)}</b><span class="meta">${esc(P.pos || '')} · ${esc(P.team)} vs ${esc(P.opp)}${P.status ? ' · <b style="color:#b45309">' + esc(P.status) + '</b>' : ''}</span></div>
       <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px"><tr><th style="text-align:left;padding:5px 4px;font-weight:600;color:var(--quiet);font-size:11px">Per game</th><th ${th}>Sims</th><th ${th}>Season</th><th ${th}>W (${W.length})</th><th ${th}>L (${Lo.length})</th><th ${th}>Last 5</th></tr>${rows}</table></div>
-      ${ks.map(lad).join('')}${past}</div>`; };
+      <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600;font-size:14px;color:var(--pink,#ee1173)">Chances at each level: our sims vs his real games</summary>${ks.map(lad).join('')}${past}</details></div>`; }
+// games whose player picks are on hold, only while they haven't started
+function heldUp(sp) { const S = D.sports[sp] || {}; return (S.props_held || []).filter(n => { const g = (S.games || []).find(x => `${x.away} at ${x.home}` === n); return !g || new Date(g.date) > new Date(); }); }
+function ladderBoard(d) {
+  const ids = [...new Set(d.players.map(P => P.gid))], G = ids.map(id => (D.sports[sport].games || []).find(g => g.id === id)).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date));
+  if (!G.some(g => g.id === ldGame)) ldGame = 'all';
+  const q = ldQ.trim().toLowerCase();
+  const L = d.players.filter(P => P.ladder && Object.keys(P.ladder).length && (ldGame === 'all' || P.gid === ldGame) && (!q || P.name.toLowerCase().includes(q) || P.team.toLowerCase() === q))
+    .sort((a, b) => (a.gid === b.gid ? 0 : G.findIndex(g => g.id === a.gid) - G.findIndex(g => g.id === b.gid)) || ['QB', 'RB', 'WR/TE'].indexOf(a.pos) - ['QB', 'RB', 'WR/TE'].indexOf(b.pos) || (b.sim_avg && a.sim_avg ? (Object.values(b.sim_avg)[0] - Object.values(a.sim_avg)[0]) : 0));
   $('hits').innerHTML = `<div class="seg" role="group" aria-label="Game" id="ldg" style="flex-wrap:wrap;margin-top:10px"><button data-g="all" aria-pressed="${ldGame === 'all'}">All games</button>${G.map(g => `<button data-g="${esc(g.id)}" aria-pressed="${ldGame === g.id}">${esc(g.away)} @ ${esc(g.home)}</button>`).join('')}</div>
     <input type="search" id="ldq" placeholder="Find a player or team" value="${esc(ldQ)}" autocomplete="off" style="margin-top:10px;width:100%">
-    ${(S => (S.props_held || []).length ? `<p class="note">On hold (official injury report not in yet): ${esc(S.props_held.join(', '))}.</p>` : '')(D.sports[sport])}
-    <div id="ldl">${L.length ? L.slice(0, 80).map(card).join('') + (L.length > 80 ? `<p class="note">Showing 80 of ${L.length}. Pick a game or search to see the rest.</p>` : '') : `<p class="note">${(D.sports[sport].props_held || []).length ? 'No match. Players in games on hold (above) show once the official injury report is in.' : 'No players yet for these games.'}</p>`}</div>`;
+    
+    <div id="ldl">${L.length ? L.slice(0, 80).map(playerCard).join('') + (L.length > 80 ? `<p class="note">Showing 80 of ${L.length}. Pick a game or search to see the rest.</p>` : '') : `<p class="note">${heldUp(sport).length ? 'No match. Players in games on hold (above) show once the official injury report is in.' : 'No players yet for these games.'}</p>`}</div>`;
   $('ldg').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; ldGame = b.dataset.g; ladderBoard(d); };
   const qi = $('ldq'); qi.oninput = () => { ldQ = qi.value; const pos = qi.selectionStart; ladderBoard(d); const n = $('ldq'); n.focus(); n.setSelectionRange(pos, pos); };
 }
 async function renderProps() {
   const d = await props(sport), picks = d.picks;
   $('prmode').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.m === prMode); b.onclick = () => { prMode = b.dataset.m; renderProps(); }; });
-  $('hits').hidden = prMode === 'picks'; $('prpicks').hidden = prMode !== 'picks';
+  const newPicks = prMode === 'picks' && !(picks.length && picks[0].price != null);
+  $('hits').hidden = prMode === 'picks' && !newPicks; $('prpicks').hidden = prMode !== 'picks' || newPicks;
+  if (newPicks) {   // top picks in the same format as the player cards: the level, our sims' chance, and his real games
+    $('pr-h').textContent = `Top ${SNAME[sport]} player picks`;
+    $('pr-n').textContent = `The levels our sims like most today: each player's best stat, one pick per player, a mix of stat types. Every one is graded in public on the Record page.`;
+    const lvl = p => p.stat === 'TD' && p.strike === 0.5 ? 'Anytime TD' : `${p.strike + 0.5}+ ${LBL[p.stat]}`;
+    const H = heldUp(sport);
+    $('hits').innerHTML = (picks.length ? picks.map(p => { const P = d.players.find(x => x.pid === p.pid && x.gid === p.gid); if (!P) return '';
+      const cur = (P.log || []).filter(x => x.cur !== false), hit = cur.filter(x => (x[p.stat] || 0) > p.strike).length;
+      return `<div class="panel" style="padding:12px 14px;margin-top:10px;border:2px solid var(--ink)"><div style="display:flex;justify-content:space-between;gap:8px"><div><b>${esc(p.name)}</b> <span class="meta">${esc(P.pos || '')} · ${esc(p.team)} vs ${esc(p.opp)}</span>
+        <div style="font:800 18px Outfit,Inter,sans-serif;color:#0a7a3d;margin-top:4px">${esc(lvl(p))}</div></div><div style="text-align:right"><b style="font:800 26px Outfit,Inter,sans-serif">${pct(p.p)}</b><div class="meta">of our sims</div></div></div>
+        <div class="meta" style="margin-top:4px">Sim average ${f1(P.sim_avg && P.sim_avg[p.stat])} · season ${f1(avgOf(cur, p.stat))} · real games: ${hit} of ${cur.length}${cur.length ? ' (' + Math.round(hit / cur.length * 100) + '%)' : ''}</div>
+        <details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600;font-size:14px;color:var(--pink,#ee1173)">Why, and all his stats</summary>${(p.notes || []).length ? `<div class="notes" style="margin-top:8px">${p.notes.map(([k, v]) => `<div><b>${esc(k)}</b>${esc(v)}</div>`).join('')}</div>` : ''}${playerCard(P)}</details></div>`; }).join('')
+      : `<p class="note">${H.length ? 'Picks for games on hold post once the official injury report is in.' : 'No top picks yet for these games.'}</p>`);
+    return;
+  }
   if (prMode === 'ladder') {
     $('pr-h').textContent = `${SNAME[sport]} player stats: sim averages and hit chances`;
     $('pr-n').textContent = `Every player, every stat: our sim average for his next game next to his real averages this season (overall, in wins, in losses, last 5), then how often he reaches each level in our sims vs in his real games. Whatever line your book posts, find it on the row.`;
@@ -1492,7 +1529,7 @@ async function renderProps() {
   $('plist').innerHTML = (folPicks.length ? `<div class="panel" style="padding:12px"><b>Players you follow</b>${folPicks.map(P => { const st = Object.keys(P.markets)[0] || Object.keys(P.proj)[0], pr = P.proj[st];
       return `<div class="sl"><span>★ ${esc(P.name)} <span class="meta">${esc(P.team)} v ${esc(P.opp)}</span></span><span>${esc(LBL[st])}: <b>${pr.mean.toFixed(1)}</b></span></div>`; }).join('')}<p class="note" style="margin:6px 0 0">Open Players for every line.</p></div>` : '') + picks.map((p, i) => `<button class="pick" data-i="${i}" aria-current="${p === pickSel}">
     <div><div class="n">${gbadge(p.edge)}${fol.includes(p.name) ? '★ ' : ''}${esc(p.name)}</div><div class="meta">${esc(p.team)} vs ${esc(p.opp)}</div><div class="lb ${p.side === 'over' ? 'ov' : 'un'}">${esc(p.side.toUpperCase())} ${esc(p.strike)} ${esc(LBL[p.stat].toUpperCase())}</div></div>
-    <div><div class="p">${pct(p.p)}</div>${p.price != null ? `<div class="k">Price ${Math.round(p.price * 100)}¢</div><div class="k or">+${(p.edge * 100).toFixed(1)} edge</div>` : `<div class="k">our line</div>`}</div></button>`).join('');
+    <div><div class="p">${pct(p.p)}</div>${p.price != null ? `<div class="k">Price ${Math.round(p.price * 100)}¢</div><div class="k or">+${(p.edge * 100).toFixed(1)} edge</div>` : `<div class="k">sim chance</div>`}</div></button>`).join('');
   const p = pickSel; if (!p) { $('pdetail').innerHTML = '<p class="note">Nothing to show.</p>'; return; }
   const P = d.players.find(x => x.pid === p.pid && x.gid === p.gid);
   const [h10, n10] = hitRate(P, p.stat, p.strike, p.side, 10);
@@ -1991,7 +2028,7 @@ function renderWelcome() {
   const R = D.picks_record;
   $('proof').innerHTML = `<div><b>${up.toLocaleString()}</b><span>upcoming games simulated 10,000 times each</span></div><div><b>${picks}</b><span>props our sims flag today</span></div>
     <div><b>${pct(macc)}</b><span>winners picked this season across ${tg.toLocaleString()} games (sportsbook favorites ${pct(bacc)})</span></div>
-    <div><b>${R.n ? R.w + '–' + (R.n - R.w) : R.pending}</b><span>${R.n ? 'flagged props so far, all graded after the game' : 'flagged props logged and waiting to be graded'}</span></div>`;
+    <div><b>${R.n ? R.w + '–' + (R.n - R.w) : R.pending}</b><span>${R.n ? 'player picks so far, all graded after the game' : 'player picks logged and waiting to be graded'}</span></div>`;
 }
 function gate() {
   let ok = null; try { ok = localStorage.getItem('pd-21'); } catch (e) {}
@@ -2699,10 +2736,10 @@ function threeBit(g) {
   const V = {market: g.mkt_p_home, independent: g.model_p_home, blended: g.p_home};
   if (V.market == null && V.independent == null) return '';
   const home = g.p_home >= .5, team = home ? g.home : g.away, f = v => v == null ? null : home ? v : 1 - v;
-  return `<div class="three" aria-label="Three ways to call this game">${TV.map(([k, n, d, c]) => { const v = f(V[k]), s = seasonRec(sport, k), l = liveRec(sport, k);
-    return `<div style="border-top:4px solid ${c}"><span class="tn">${esc(n)}</span><b>${v == null ? '—' : esc(team) + ' ' + pct(v)}</b>
-      <span class="meta">${esc(d)}</span><span class="trc">${s ? `This season: ${pct(s.acc)} of winners, ${s.n} games${k === 'blended' ? ' (backtest of a 50/50 mix)' : ''}` : ''}${l ? `<br>Live since ${esc(new Date(LSUM.since).toLocaleDateString('en-US', {month: 'short', day: 'numeric', timeZone: TZ}))}: ${pct(l.acc)} of ${l.n}` : ''}</span></div>`; }).join('')}</div>
-    <p class="meta" style="margin:6px 0 0">All three are logged before the game in the <a href="#record">public ledger</a> and graded after. <a href="#record">How each has done</a></p>`;
+  return `<div class="panel" style="padding:4px 14px;margin-top:6px">${TV.map(([k, n, d, c]) => { const v = f(V[k]), sr = seasonRec(sport, k);
+    return `<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:${k === 'market' ? '0' : '1px solid var(--rule)'}"><span style="flex:1;min-width:0"><span class="dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c};margin-right:6px"></span><b>${esc(n)}</b><div class="meta" style="margin-left:15px">${esc(d)}</div></span>
+      <span style="text-align:right;flex:0 0 auto"><b>${v == null ? '—' : esc(team) + ' ' + pct(v)}</b><div class="meta">${sr ? pct(sr.acc) + ' right' : ''}</div></span></div>`; }).join('')}</div>
+    <p class="meta" style="margin:6px 0 0">"Right" is the share of this season's games where its favorite won. All three are logged before the game and graded after. <a href="#record">How each has done</a></p>`;
 }
 function seasonTotals() {
   const S = Object.values(D.sports).filter(x => okThree(x.track)), M = k => S.reduce((a, x) => a + x.track.three[k].acc * x.track.three[k].n, 0) / Math.max(S.reduce((a, x) => a + x.track.three[k].n, 0), 1);
@@ -2710,15 +2747,13 @@ function seasonTotals() {
 }
 async function renderAudit() {
   const box = $('audit'); if (!box || !D) return; await ledgerSum();
-  const t = seasonTotals(), R = D.picks_record || {}, L = LSUM || {};
-  box.innerHTML = `<h2 class="ah">Sports predictions you can audit.</h2>
-    <p class="al">Every game and player prop is published before it starts, graded after, and never deleted. Each game shows three numbers, the sportsbook's, our model's and ours, and each one keeps its own public record.</p>
-    <div class="aproof">
-      <div><b>${L.predictions ? L.predictions.toLocaleString() : '—'}</b><span>predictions in the ledger since ${L.since ? esc(new Date(L.since).toLocaleDateString('en-US', {month: 'short', day: 'numeric', timeZone: TZ})) : 'Dec 5'}, none edited</span></div>
-      <div><b>${t.n ? pct(t.ind) : '—'}</b><span>winners our own model picked this season, ${t.n.toLocaleString()} games (sportsbook favorites: ${pct(t.mkt)})</span></div>
-      <div><b>${R.n ? R.w + '–' + (R.n - R.w) : '—'}</b><span>flagged props, every one graded, losses included</span></div>
-    </div>
-    <div class="ctas" style="margin-top:12px"><a class="btn" href="#record">See the proof</a><a class="btn ghost" href="#games">Today's games</a></div>`;
+  const t = seasonTotals(), R = D.picks_record || {}, rows = [];
+  for (const k of TORDER) { const day = lastResultsDay(k); if (!day) continue; const X = dayResults(k, day, false); if (!X.all.length) continue;
+    const dn = day === new Date(Date.parse(todayET() + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10) ? 'Yesterday' : new Date(day + 'T17:00:00Z').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'});
+    rows.push(`<a href="#record" data-sb="${k}" style="display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid var(--rule);color:inherit;text-decoration:none"><span><b>${esc(SHORTN[k])}</b> <span class="meta">${esc(dn)}</span></span><span style="font-variant-numeric:tabular-nums"><b>${X.w}–${X.l}</b> <span class="meta">picking winners</span></span></a>`); }
+  box.innerHTML = `<div class="panel" style="padding:14px 16px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h3 style="margin:0">How we did</h3><a class="meta" href="#record">Full record →</a></div>
+    ${rows.join('') || '<p class="note" style="margin:8px 0 0">Results post the morning after each game.</p>'}
+    <p class="meta" style="margin:8px 0 0">This season: our sims picked ${t.n ? pct(t.ind) : '—'} of winners across ${t.n ? t.n.toLocaleString() : '—'} games${R.n ? ` · player picks ${R.w}–${R.n - R.w}` : ''}. Every pick graded in public, losses included.</p></div>`;
 }
 async function renderPerf() {
   const box = $('perf'); if (!box || !D) return; await ledgerSum();
@@ -2730,7 +2765,7 @@ async function renderPerf() {
     <p class="note">Three ways to call every ${esc(SNAME[sp])} game, scored the same way on the same games. Winners picked is the share where the favorite won. The accuracy score (Brier) rewards confident calls that come true; lower is better. Past results don't predict future ones.</p>
     ${three ? `<div class="scroll"><table class="perf"><thead><tr><th style="text-align:left">Who makes the call</th><th>Winners picked<br><span class="meta">this season</span></th><th>Accuracy score<br><span class="meta">this season</span></th><th>Winners picked<br><span class="meta">live ledger</span></th><th>Accuracy score<br><span class="meta">live ledger</span></th></tr></thead><tbody>${TV.map(row).join('')}</tbody></table></div>
     <p class="meta" style="margin:6px 0 0">This season: ${three.market.n.toLocaleString()} games, each predicted using only games before it (a walk-forward backtest; "Pink Dragon" there is a 50/50 mix of the line and our model). Live ledger: the exact numbers published before each game since ${LSUM && LSUM.since ? esc(new Date(LSUM.since).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric', timeZone: TZ})) : 'Dec 5, 2026'}, never mixed with the backtest.</p>` : '<p class="note">College games: three-way records arrive as the ledger grows.</p>'}
-    ${lp && lp.n ? `<p class="note" style="margin-top:10px"><b>Flagged props, live:</b> ${lp.hits} of ${lp.n} hit (${pct(lp.hits / lp.n)}); our sims averaged ${pct(lp.avg_p)} on them.</p>` : ''}
+    ${lp && lp.n ? `<p class="note" style="margin-top:10px"><b>Player picks, live:</b> ${lp.hits} of ${lp.n} hit (${pct(lp.hits / lp.n)}); our sims averaged ${pct(lp.avg_p)} on them.</p>` : ''}
     <details style="margin-top:10px"><summary><b>Check it yourself</b></summary><p class="note" style="margin:8px 0 0">The ledger is public and append-only: <a href="${DBASE}ledger/${new Date().toISOString().slice(0, 7)}.jsonl" target="_blank" rel="noopener">this month's predictions and results</a> (one line per prediction), <a href="${DBASE}ledger/fingerprints.txt" target="_blank" rel="noopener">a fingerprint of every update</a>, and an independent <a href="https://opentimestamps.org" target="_blank" rel="noopener">OpenTimestamps</a> proof for each one in ledger/stamps. If any old line were changed, its fingerprint would stop matching. ${LSUM && LSUM.rows ? LSUM.rows.toLocaleString() + ' lines so far.' : ''}</p></details>`;
 }
 let INS = null;
@@ -2840,6 +2875,25 @@ function drawCal() {
   s.innerHTML = o;
 }
 const roC = new ResizeObserver(drawCal); roC.observe($('cal'));
+// Record summary: what we publish (the pick of the winner), yesterday / last 7 days / since the live ledger started, plus the season backtest
+async function renderRecSum() {
+  const box = $('recsum'); if (!box || !D) return; await ledgerSum();
+  const sp = sport, L = LSUM && LSUM.sports && LSUM.sports[sp], dl = (L && L.daily) || [], td = todayET();
+  const back = n => new Date(Date.parse(td + 'T12:00:00Z') - n * 864e5).toISOString().slice(0, 10);
+  const sum = A => A.reduce((t, x) => [t[0] + x.w, t[1] + x.n], [0, 0]);
+  const last = dl.length ? dl[dl.length - 1] : null, yd = back(1);
+  const [w7, n7] = sum(dl.filter(x => x.d >= back(7))), [wa, na] = sum(dl), s = seasonRec(sp, 'blended'), R = (D.sports[sp] || {}).track || {};
+  const cell = (big, lab) => `<div style="flex:1;min-width:92px;padding:10px 0"><b style="font:800 26px Outfit,Inter,sans-serif;font-variant-numeric:tabular-nums">${big}</b><div class="meta">${lab}</div></div>`;
+  const rec = (w, n) => n ? `${w}–${n - w}` : '—';
+  box.innerHTML = `<h2 style="margin:0">How we've done: ${esc(SNAME[sp])}</h2>
+    <p class="note" style="margin:4px 0 6px">Picking the winner of every game, made before it starts and graded after. Nothing deleted.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;border-top:1px solid var(--rule)">
+      ${cell(last ? rec(last.w, last.n) : '—', last ? (last.d === yd ? 'yesterday' : new Date(last.d + 'T17:00:00Z').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'})) : 'latest day')}
+      ${cell(rec(w7, n7), 'last 7 days' + (n7 ? ' · ' + pct(w7 / n7) : ''))}
+      ${cell(rec(wa, na), 'since Dec 5' + (na ? ' · ' + pct(wa / na) : ''))}
+      ${cell(s ? pct(s.acc) : '—', 'this season' + (s && s.n ? ` · ${s.n.toLocaleString()} games` : ''))}</div>
+    <p class="meta" style="margin:6px 0 0">"This season" re-runs every game with only the results known before it. The others are the live log, published before each game.</p>`;
+}
 function renderRecord() {
   const S = D.sports[sport], T = S.track;
   $('tr-h').textContent = `${SNAME[sport].replace(/^./, c => c.toUpperCase())} track record, this season`;
@@ -2855,7 +2909,7 @@ function renderRecord() {
   $('pc-n').textContent = pc ? `${pc.n.toLocaleString()} player props checked over the last 4 weeks, each projected before the game. When our sims said this chance, here is how often it hit.` : 'Prop calibration builds as games finish.';
   $('pcal').innerHTML = pc ? `<thead><tr><th>Our sims said</th><th>Props</th><th>Average call</th><th>Actually hit</th></tr></thead><tbody>${pc.buckets.map(b => `<tr><td>${esc(b.bucket)}</td><td>${b.n.toLocaleString()}</td><td>${pct(b.pred)}</td><td><b>${pct(b.actual)}</b></td></tr>`).join('')}</tbody>` : '';
   const R = D.picks_record;
-  $('plog').textContent = R.n ? `Flagged props: ${R.w}–${R.n - R.w} (${pct(R.w / R.n)}), ${R.staked ? `Through Dec 5 at market prices: ${R.units >= 0 ? '+' : '−'}${Math.abs(R.units).toFixed(2)} per $1 contracts on $${R.staked.toFixed(2)} staked.` : ''} ${R.pending} waiting on games.` : `Every flagged prop is logged with its line and graded after the game. ${R.pending} are waiting on today's games; the first results post tomorrow.`;
+  $('plog').textContent = R.n ? `Player picks: ${R.w}–${R.n - R.w} (${pct(R.w / R.n)}). ${R.pending ? R.pending + ' waiting on games.' : ''}` : `Every player pick is logged with its line and graded after the game. ${R.pending} are waiting on today's games; the first results post tomorrow.`;
   const P = S.power, mx = Math.max(...P.map(p => Math.abs(p.net))), u = sport === 'nhl' ? 'goals' : 'points';
   $('pw-h').textContent = 'Power ratings';
   $('pw-n').textContent = `Expected margin vs an average team on a neutral ${sport === 'nhl' ? 'rink' : sport === 'nba' ? 'court' : 'field'}, in ${u}.`;
@@ -2915,12 +2969,12 @@ let PLOG = null, PWALL = false;
 async function propTable() {
   if (!PLOG) PLOG = await fetch(DBASE + 'picks_log.json').then(r => r.ok ? r.json() : []).catch(() => []);
   const L = PLOG.filter(x => x.sport === sport).slice().reverse(), box = $('ptable'); if (!box) return;
-  if (!L.length) { box.innerHTML = ''; $('ptn').textContent = D.sports[sport].no_props ? 'College games have no player props.' : 'No flagged props for this sport yet.'; return; }
+  if (!L.length) { box.innerHTML = ''; $('ptn').textContent = D.sports[sport].no_props ? 'College games have no player props.' : 'No player picks for this sport yet.'; return; }
   const g = L.filter(x => x.result === 'win' || x.result === 'loss'), w = g.filter(x => x.result === 'win').length;
   $('ptn').textContent = `${w}–${g.length - w} so far${L.length > g.length ? `, ${L.length - g.length} waiting on games` : ''}. Logged before the game at the line shown, graded after. Nothing is ever removed. Through Dec 5 the lines and prices came from a prediction market; since then the lines are our own, set at each player's season average.`;
   const rs = x => x.result === 'win' ? '<span class="w">W</span>' : x.result === 'loss' ? '<span class="l">L</span>' : x.result === 'void' ? 'Void' : '<span class="meta">Pending</span>';
   box.innerHTML = `<thead><tr><th>Date</th><th style="text-align:left">Player</th><th style="text-align:left">Prop</th><th>Price</th><th>Our chance</th><th>Result</th><th>Actual</th></tr></thead><tbody>` +
-    L.slice(0, 150).map(x => `<tr><td>${esc(new Date(x.date).toLocaleDateString('en-US', {timeZone: TZ, month: 'short', day: 'numeric'}))}</td><td style="text-align:left">${esc(x.name)} <span class="meta">${esc(x.team || '')}</span></td><td style="text-align:left">${esc(x.side === 'under' ? 'Under' : 'Over')} ${esc(x.strike)} ${esc(LBL[x.stat] || x.stat)}</td><td>${x.price != null ? Math.round(x.price * 100) + '¢' : '<span class="meta">our line</span>'}</td><td>${pct(x.p)}</td><td>${rs(x)}</td><td>${x.actual != null ? esc(x.actual) : '—'}</td></tr>`).join('') + '</tbody>';
+    L.slice(0, 150).map(x => `<tr><td>${esc(new Date(x.date).toLocaleDateString('en-US', {timeZone: TZ, month: 'short', day: 'numeric'}))}</td><td style="text-align:left">${esc(x.name)} <span class="meta">${esc(x.team || '')}</span></td><td style="text-align:left">${esc(x.side === 'under' ? 'Under' : 'Over')} ${esc(x.strike)} ${esc(LBL[x.stat] || x.stat)}</td><td>${x.price != null ? Math.round(x.price * 100) + '¢' : '<span class="meta">sim</span>'}</td><td>${pct(x.p)}</td><td>${rs(x)}</td><td>${x.actual != null ? esc(x.actual) : '—'}</td></tr>`).join('') + '</tbody>';
 }
 /* ---------- shell ---------- */
 /* big, simple sport switcher at the top of Props and Parlays */
@@ -2939,21 +2993,22 @@ let sportPicked = false;
 async function render() {
   if ((view === 'games' && !sel || view === 'props' || view === 'parlay' || view === 'fantasy') && !sportPicked && D) { const has = k => D.sports[k] && D.sports[k].games.some(g => etDay(g.date) === todayET()); if (!has(sport) || (view === 'fantasy' && !['nfl', 'nba', 'nhl'].includes(sport))) { const k = TORDER.find(k => has(k) && (view !== 'fantasy' || ['nfl', 'nba', 'nhl'].includes(k))); if (k) sport = k; } }
   ['nfl', 'nba', 'nhl', 'ncaaf', 'ncaab'].forEach(k => { const b = $('t-' + k); if (b) { b.setAttribute('aria-pressed', k === sport); b.style.display = D.sports[k] ? '' : 'none'; } });
-  document.querySelectorAll('nav a').forEach(a => a.setAttribute('aria-current', a.dataset.v === view ? 'page' : 'false'));
+  { const navv = document.querySelector(`nav a[data-v="${view}"]`) ? view : ['today', 'games', 'props', 'parlay', 'record'].includes(view) ? view : view === 'game' ? 'games' : 'more';
+    document.querySelectorAll('nav a').forEach(a => a.setAttribute('aria-current', a.dataset.v === navv ? 'page' : 'false')); }
   { const na = document.querySelector(`nav a[data-v="${view}"]`); if (na) na.parentElement.scrollLeft = Math.max(0, na.offsetLeft - na.parentElement.clientWidth / 2 + na.clientWidth / 2); }
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + view));
   const S = D.sports[sport], G = S.games;
   // NFL: count this week's games only (through Monday night), not next week's schedule
   const nflWk = () => { const d = new Date(), wd = (d.getDay() + 5) % 7, end = new Date(d); end.setDate(d.getDate() + (7 - wd)); end.setHours(10, 0, 0, 0); return end; };
   const GN = sport === 'nfl' ? G.filter(g => new Date(g.date) > new Date() && new Date(g.date) < nflWk()) : G;
-  $('sub').textContent = `${GN.length} ${SNAME[sport]} games${sport === 'nfl' ? ' this week' : ''}, each played out ${D.n_sims.toLocaleString()} times${S.no_props ? '' : ' · ' + S.n_picks + (S.n_picks === 1 ? ' prop' : ' props') + ' flagged'}.`;
-  document.querySelector('.pills').style.display = ['today', 'props', 'parlay', 'fantasy', 'record', 'draft', 'beat'].includes(view) ? 'none' : '';
+  $('sub').textContent = view === 'games' ? (`${GN.length} ${SNAME[sport]} games${sport === 'nfl' ? ' this week' : ''}, each played out ${D.n_sims.toLocaleString()} times.`) : 'Every game played out 10,000 times. Every pick graded in public.';
+  document.querySelector('.pills').style.display = view === 'games' ? '' : 'none';
   if (['props', 'parlay', 'fantasy', 'record'].includes(view)) drawSbar();
   { const old = $('heldnote'); if (old) old.remove();
-    const HL = S.props_held || [], at = document.querySelector(`#v-${view} [data-sbar]`) || (view === 'games' ? document.querySelector('.pills') : null);
+    const HL = heldUp(sport), at = document.querySelector(`#v-${view} [data-sbar]`) || (view === 'games' ? document.querySelector('.pills') : null);
     if (HL.length && at && ['props', 'parlay', 'fantasy', 'games'].includes(view)) { const h = document.createElement('p'); h.id = 'heldnote'; h.className = 'note';
       h.style.cssText = 'margin:12px 0;padding:10px 12px;border-radius:10px;background:#fff4e5;color:#5a3b00;font-size:14px';
-      h.textContent = `🛑 Player picks are on hold for ${HL.length === 1 ? HL[0] : HL.length + ' ' + SNAME[sport] + ' games'} until the official injury report is in (for Sunday games it usually lands overnight Friday into Saturday; if it's late, the picks stay off). We don't post player picks without it.`;
+      h.textContent = `🛑 On hold: ${HL.join(', ')}. The official injury report isn't in yet, and we don't post player picks without it.`;
       at.after(h); } }
   if (view === 'today') { renderToday(); $('sub').textContent = 'Sports predictions you can audit.'; }
   if (view === 'beat') $('sub').textContent = 'Beat the Dragon: you against 10,000 sims.';
@@ -2972,7 +3027,7 @@ async function render() {
   if (view === 'draft') await renderDraft();
   if (view === 'beat') await renderBeat();
   if (view === 'mine') renderMine();
-  if (view === 'record') { renderRecord(); renderPerf(); }
+  if (view === 'record') { renderRecord(); renderPerf(); renderRecSum(); }
 }
 const bookName = g => ({draftkings: 'DraftKings', fanduel: 'FanDuel', betmgm: 'BetMGM', caesars: 'Caesars'})[String(g.line_src || '').split(':')[1]] || 'DraftKings';
 const gslug = (sp, g) => `${sp}-${g.away}-${g.home}`.toLowerCase().replace(/[^a-z0-9-]/g, '');
