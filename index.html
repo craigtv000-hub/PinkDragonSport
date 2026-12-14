@@ -1176,12 +1176,14 @@ async function renderKit(box, sp, g) {
   box.innerHTML = '<p class="note" style="margin-top:12px">Drawing this game’s images…</p>';
   const A = await kitAssets(), slug = gslug(sp, g), S = D.sports[sp], items = [];
   let R = [], L = null;
-  if (!S.no_props) { try { const d = await props(sp); d.sport = sp; R = kitPropRows(d, g); } catch (x) {} }
+  let PL = []; const held = (S.props_held || []).includes(`${g.away} at ${g.home}`);
+  if (!S.no_props && !held && sp !== 'ncaaf') { try { const d = await props(sp); PL = d.players.filter(P => P.gid === g.id); } catch (x) {} }
+  const LV = levelPicks(PL, 1).slice(0, 5), vk = 'share-' + g.id + '-' + Date.now();
   try { const d = await pz(sp), pg = d.games.find(x => x.gid === g.id); if (pg && new Date(g.date) > new Date()) { const C = layupCands([pg]); L = C.length >= 3 ? bestCombo(C, Math.min(4, C.length), joint) : null; } } catch (x) {}
   const T = kitTexts(sp, g, R, L);
-  items.push({kind: 'feed', label: 'Feed post (4:5)', w: 1080, h: 1350, svg: kitGameCard(A, sp, g, false), text: T.game});
+  items.push({kind: 'feed', label: 'Feed post (4:5)', w: 1080, h: 1350, svg: kitGameCard(A, sp, g, false), text: qGameText2(sp, g, PL, vk)});
   items.push({kind: 'story', label: 'Story (9:16)', w: 1080, h: 1920, svg: kitGameCard(A, sp, g, true), text: T.game});
-  if (R.length) items.push({kind: 'props', label: 'Props card', w: 1080, h: 1350, svg: kitPropsCard(A, sp, g, R), text: T.props});
+  if (LV.length >= 3) items.push({kind: 'player-levels', label: 'Player levels', w: 1080, h: 1350, svg: kitLevelsCard(A, sp, g, LV), text: qLevelsText(sp, g, LV, vk)});
   if (L) items.push({kind: 'parlay', label: 'Parlay card', w: 1080, h: 1350, svg: kitParlayCard(A, sp, g, L), text: T.parlay});
   const FR = await kitFantasyRows(sp, g).catch(() => []);
   if (FR.length) items.push({kind: 'fantasy', label: 'Fantasy card', w: 1080, h: 1350, svg: kitFantasyCard(A, sp, g, FR), text: kitFantasyText(sp, g, FR)});
