@@ -2515,7 +2515,7 @@ async function renderQueue() {
     { const LS = await ledgerSum(), rows = [], hm = [];
       for (const k of TORDER) { if (lastResultsDay(k) !== yday) continue; const X = dayResults(k, yday, false); if (!X.all.length) continue;
         const dl = ((LS && LS.sports && LS.sports[k] && LS.sports[k].daily) || []), sw = dl.reduce((a, x) => a + x.w, 0), sn = dl.reduce((a, x) => a + x.n, 0);
-        rows.push({k, name: SNAME[k], w: X.w, l: X.l, sub: `${X.all.length} game${X.all.length > 1 ? 's' : ''}` + (sn ? ` · ${sw}–${sn - sw} since we started tracking` : '')});
+        rows.push({k, name: SNAME[k][0].toUpperCase() + SNAME[k].slice(1), w: X.w, l: X.l, sub: `${X.all.length} game${X.all.length > 1 ? 's' : ''}` + (sn ? ` · ${sw}–${sn - sw} since we started tracking` : '')});
         X.all.forEach(r => hm.push({k, r})); }
       if (rows.length) { const tot = {w: rows.reduce((a, x) => a + x.w, 0), l: rows.reduce((a, x) => a + x.l, 0)}, R = rows.slice(0, 5);
         add(1, at(7, 50), {label: `How we did yesterday: ${tot.w}–${tot.l}, all sports`, kind: 'how-we-did', slug: yday, w: 1080, h: 1350, make: () => kitAllCard(A, R, yday, tot), text: qAllText(rows, tot, K('all')), key: 'all-res'}); }
@@ -2525,8 +2525,7 @@ async function renderQueue() {
       const M1 = miss[0] && Object.assign({}, miss[0], {why: `Our sims gave the other side ${pct(1 - Math.max(miss[0].r.p_home, 1 - miss[0].r.p_home))}. It happened.`});
       if (H1 && M1 && hm.length >= 4) add(2, at(8, 40), {label: 'Best call and worst miss', kind: 'best-and-worst', slug: yday, w: 1080, h: 1350, make: () => kitHitMissCard(A, H1, M1), text: qHitMissText(H1, M1, K('hm')), key: 'hitmiss'}); }
     for (const k of TORDER) { const day = lastResultsDay(k); if (day !== yday) continue; const col = k === 'ncaab' || k === 'ncaaf';
-      let X = dayResults(k, day, col && ((D.sports[k].recent || [])[0] || {}).home_name !== undefined);
-      if (col && X.all.length < 3) X = dayResults(k, day, false);   // a light night of big games: recap every game instead
+      let X = dayResults(k, day, false);   // every game, so the recap matches the all-sports record
       if (k === 'nfl' && new Date(day + 'T12:00:00').getDay() === 1) {   // Tuesday: the whole NFL week, Thursday to Monday night
         const days = [0, 1, 2, 3, 4].map(i => { const d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() - i); return d.toISOString().slice(0, 10); });
         const R = ((D.sports.nfl || {}).recent || []).filter(r => days.includes(resDay(r)));
