@@ -564,6 +564,7 @@ html.web .needs-claude{display:none!important}
     <p class="note">Today's graphics, made from the same numbers as this page. Save any image and post it; every card carries our track record and a link back to the game.</p>
     <div class="panel needs-claude" style="padding:12px 14px;margin:10px 0"><label class="note" for="siteurl"><b>Your site address</b> — added to the end of every post so each one links straight to its game.</label>
       <div class="ask" style="margin-top:6px"><input type="url" id="siteurl" placeholder="https://yoursite.netlify.app" autocomplete="off"><button type="button" id="siteurl-go">Save</button></div></div>
+    <div id="mk"></div>
     <div id="vids"></div>
     <div class="gallery" id="gallery"></div>
     <div id="gpick"></div>
@@ -2901,7 +2902,7 @@ let shareGame = null;
 const postText = m => { const b = siteBase(); if (!m.caption) return ''; if (!b) return m.caption;
   const L = m.slug ? b + '#' + m.slug : m.sport && m.sport !== 'all' ? b + '#' + m.sport : b; return m.caption + '\n\n' + L; };
 function renderShare() {
-  $('siteurl').value = siteBase();
+  $('siteurl').value = siteBase(); renderMaker($('mk')).catch(x => console.error(x));
   const capBox = m => m.caption ? `<details><summary class="meta" style="cursor:pointer">Post text</summary><p style="white-space:pre-wrap;font-size:14px;margin:6px 0">${esc(postText(m))}</p><button class="btn ghost" type="button" data-cp="${esc(m.file)}" style="min-height:36px;padding:0 12px;font-size:14px">Copy text</button></details>` : '';
   const png = m => /\.png(\?|$)/.test(m.file);
   const now = new Date(), games = D.sports[sport].games.filter(g => new Date(g.date) > now);
@@ -2918,6 +2919,71 @@ function renderShare() {
   if (shareGame) { renderKit($('gallery2'), sport, shareGame); $('gsel').onchange = e => { shareGame = games[+e.target.value]; renderKit($('gallery2'), sport, shareGame); }; }
   const V = shareM.filter(m => /\.mp4(\?|$)/.test(m.file)), mine = V.filter(m => m.sport === sport), show = mine.length ? mine : V;
   $('vids').innerHTML = show.map(v => `<div class="panel" style="margin-top:12px"><h3 style="margin-bottom:10px">${esc(v.title)}</h3><video controls playsinline preload="metadata" src="${esc(v.file)}"></video><p class="note">${esc(v.note || '')}</p>${capBox(v)}</div>`).join('') || '<p class="note">No replay today for this sport.</p>';
+}
+
+/* ---------- make your own image: pick a sport, a stat, a level and games; get a ranked player card and post text ---------- */
+const MK = {sp: null, st: null, lv: null, gid: 'all'};
+const MK_SEL = 'font:500 16px Inter,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink);max-width:100%';
+async function mkPool(sp) {
+  const S = D.sports[sp]; if (!S || S.no_props) return null; let d; try { d = await props(sp); } catch (x) { return null; }
+  const now = new Date(), G = S.games.filter(g => new Date(g.date) > now && !(S.props_held || []).includes(`${g.away} at ${g.home}`)), ids = new Set(G.map(g => g.id));
+  const PL = d.players.filter(P => ids.has(P.gid) && !/out|doubt/i.test(P.status || '') && P.ladder && Object.keys(P.ladder).length);
+  return PL.length ? {G: G.filter(g => PL.some(P => P.gid === g.id)).sort((a, b) => Date.parse(a.date) - Date.parse(b.date)), PL} : null;
+}
+const mkLbl = (st, v) => st === 'TD' && v === 1 ? 'Anytime TD' : st === 'PTD' ? `${v}+ passing TD${v > 1 ? 's' : ''}` : `${v}+ ${LBL[st] || st}`;
+function mkRows(pool, st, lv, gid) {
+  return pool.PL.filter(P => (gid === 'all' || P.gid === gid) && (P.ladder[st] || []).length).map(P => {
+    const x = P.ladder[st].find(y => y.v === lv), lg = (P.log || []).filter(z => z[st] != null).slice(-10);
+    const p = x ? x.p : (P.ladder[st][0].v > lv ? .99 : .01);
+    return {P, p, avg: ((P.proj || {})[st] || {}).mean, hits: lg.filter(z => z[st] >= lv).length, n: lg.length}; }).sort((a, b) => b.p - a.p).slice(0, 8);
+}
+function kitMakerCard(A, sp, title, sub, R) {
+  const W = 1080, H = 1350, x = 56, w = W - 112, y0 = 330, rh = 108, h = 80 + R.length * rh;
+  let s = kitTitle(x, 230, title, '', title.length > 14 ? 76 : 96) + `<text x="${x}" y="286" font-size="30" fill="#fff">${kx(kfit(sub, 62))}</text>` + kpanel(x, y0, w, h);
+  s += `<text x="${x + 40}" y="${y0 + 52}" font-size="20" font-weight="600" fill="${KC.quiet}">Player · last 10 games</text><text x="${x + w - 220}" y="${y0 + 52}" text-anchor="end" font-size="20" font-weight="600" fill="${KC.quiet}">In our sims</text><text x="${x + w - 40}" y="${y0 + 52}" text-anchor="end" font-size="20" font-weight="600" fill="${KC.quiet}">Sim avg</text>`;
+  R.forEach((r, i) => { const yy = y0 + 72 + i * rh;
+    s += `<line x1="${x + 40}" x2="${x + w - 40}" y1="${yy}" y2="${yy}" stroke="${KC.rule}" stroke-width="2"/>
+<text class="o" x="${x + 40}" y="${yy + 50}" font-size="36" font-weight="700" fill="${KC.ink}">${kx(kfit(r.P.name, 21))}${/quest/i.test(r.P.status || '') ? ' (Q)' : ''}</text>
+<text x="${x + 40}" y="${yy + 86}" font-size="22" fill="${KC.quiet}">${kx(`${r.P.team} vs ${r.P.opp}${r.n ? ` · hit it ${r.hits} of last ${r.n}` : ''}`)}</text>
+<text class="o" x="${x + w - 220}" y="${yy + 70}" text-anchor="end" font-size="48" font-weight="700" fill="${KC.accent}">${pct(r.p)}</text>
+<text class="o" x="${x + w - 40}" y="${yy + 70}" text-anchor="end" font-size="36" font-weight="700" fill="${KC.ink}">${r.avg != null ? (+r.avg).toFixed(1) : '—'}</text>`; });
+  s += `<text x="${x}" y="${H - 100}" font-size="23" fill="#fff">How often each player got there in 10,000 sims. Not a guarantee. 21+</text>`;
+  return kitFrame(A, W, H, sp, {date: new Date().toISOString(), chip: `Sims · ${SNAME[sp].toUpperCase()} · ${kday(new Date().toISOString())}`}, s);
+}
+function qMakerText(sp, title, sub, R, link, key) {
+  const r = qRng(key), t = title.replace(/^Anytime TD$/, 'an anytime TD').toLowerCase().replace(/\btd(s?)\b/g, 'TD$1');
+  const hook = qPickU(r, 'mk', [`${title}: who gets there? 10,000 sims each.`, `Most likely, ${sub}: ${t}.`, `${title}. Here's who our sims like.`, `The ${t} board, ${sub}:`, `Who hits ${t}? Our sims ranked them.`, `${title} watch 👀`, `Ranked by our 10,000 sims: ${t}.`, `If you're looking at ${t}, start here:`]);
+  const fm = [x => `${x.P.name}: ${pct(x.p)}`, x => `${pct(x.p)} ${x.P.name} (${x.P.team})`, x => `${x.P.name} ${pct(x.p)}${x.n ? `, ${x.hits}/${x.n} lately` : ''}`][Math.floor(r() * 3)];
+  return qPost(r, hook, R.slice(0, 5).map(fm), link, HT[sp]);
+}
+async function renderMaker(box) {
+  if (!box) return; const sports = [];
+  for (const k of TORDER) { const pool = await mkPool(k); if (pool) sports.push([k, pool]); }
+  if (!sports.length) { box.innerHTML = ''; return; }
+  if (!sports.some(([k]) => k === MK.sp)) MK.sp = sports.some(([k]) => k === sport) ? sport : sports[0][0];
+  const pool = sports.find(([k]) => k === MK.sp)[1];
+  if (MK.gid !== 'all' && !pool.G.some(g => g.id === MK.gid)) MK.gid = 'all';
+  const inG = pool.PL.filter(P => MK.gid === 'all' || P.gid === MK.gid), stats = Object.keys(LBL).filter(st => inG.some(P => (P.ladder[st] || []).length));
+  if (!stats.includes(MK.st)) MK.st = ['TD', 'PTS'].find(s => stats.includes(s)) || stats[0];
+  const lvs = [...new Set(inG.flatMap(P => (P.ladder[MK.st] || []).map(y => y.v)))].sort((a, b) => a - b);
+  if (!lvs.includes(MK.lv)) { const top = inG.slice().sort((a, b) => (((b.proj || {})[MK.st] || {}).mean || 0) - (((a.proj || {})[MK.st] || {}).mean || 0))[0];
+    const L = (top.ladder[MK.st] || []).filter(y => y.p >= .5); MK.lv = L.length ? L[L.length - 1].v : lvs[0]; }
+  const g = pool.G.find(x => x.id === MK.gid), title = mkLbl(MK.st, MK.lv), sub = g ? `${g.away_name} at ${g.home_name}` : `${SNAME[MK.sp][0].toUpperCase() + SNAME[MK.sp].slice(1)}, ${pool.G.length > 1 ? `all ${pool.G.length} upcoming games` : 'the next game'}`;
+  const R = mkRows(pool, MK.st, MK.lv, MK.gid), opt = (v, l, on) => `<option value="${esc(String(v))}" ${on ? 'selected' : ''}>${esc(l)}</option>`;
+  box.innerHTML = `<h2 style="margin-top:20px">Make your own image</h2><p class="note">Pick a sport, a stat and a level. You get the players most likely to reach it in our sims, as an image with post text.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+      <select id="mk-sp" aria-label="Sport" style="${MK_SEL}">${sports.map(([k]) => opt(k, SNAME[k], k === MK.sp)).join('')}</select>
+      <select id="mk-st" aria-label="Stat" style="${MK_SEL}">${stats.map(st => opt(st, st === 'TD' ? 'Touchdowns' : st === 'PTD' ? 'Passing TDs' : (LBL[st][0].toUpperCase() + LBL[st].slice(1)), st === MK.st)).join('')}</select>
+      <select id="mk-lv" aria-label="Level" style="${MK_SEL}">${lvs.map(v => opt(v, mkLbl(MK.st, v), v === MK.lv)).join('')}</select>
+      <select id="mk-g" aria-label="Games" style="${MK_SEL}">${opt('all', 'All upcoming games', MK.gid === 'all')}${pool.G.map(x => opt(x.id, `${x.away} at ${x.home}`, x.id === MK.gid)).join('')}</select>
+    </div><div id="mk-out"></div>`;
+  $('mk-sp').onchange = e => { MK.sp = e.target.value; MK.st = MK.lv = null; MK.gid = 'all'; renderMaker(box); };
+  $('mk-st').onchange = e => { MK.st = e.target.value; MK.lv = null; renderMaker(box); };
+  $('mk-lv').onchange = e => { MK.lv = +e.target.value; renderMaker(box); };
+  $('mk-g').onchange = e => { MK.gid = e.target.value; MK.lv = null; renderMaker(box); };
+  if (!R.length) { $('mk-out').innerHTML = '<p class="note">No players for that pick.</p>'; return; }
+  const A = await kitAssets(), link = g ? kitLink(MK.sp, g) : `https://${kitHost()}/#props`;
+  kitGallery($('mk-out'), [{label: title, kind: 'custom', w: 1080, h: 1350, svg: kitMakerCard(A, MK.sp, title, sub, R), text: qMakerText(MK.sp, title, g ? `${g.away}–${g.home}` : 'today', R, link, 'mk-' + MK.sp + MK.st + MK.lv + MK.gid + Date.now()), key: 'mk'}]);
 }
 
 /* ---------- auditable: three numbers on every game, the live ledger, the Performance Center ---------- */
