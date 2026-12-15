@@ -803,7 +803,7 @@ function side() {
     <div style="display:flex;gap:8px;flex-wrap:wrap">${g.total != null ? `<label class="note">Total <input id="bk-t" type="text" inputmode="decimal" value="${esc(g.total)}" style="width:90px"></label>` : ''}${g.spread != null ? `<label class="note">${esc(g.home)} spread <input id="bk-s" type="text" inputmode="decimal" value="${esc(g.spread)}" style="width:90px"></label>` : ''}</div>
     <div class="kv2" id="bk-r" style="margin-top:8px"></div></div>` : '';
   $('side2').innerHTML = `${r ? `<div class="kv2" style="margin-top:12px">${r}</div>` : ''}<div class="kout" id="glive" hidden></div><div class="kout" id="kout" hidden></div>${book}<div class="kout" id="gwif" hidden></div><div class="lineup">${lineupRows(g)}</div>${g.anchored ? own : ''}
-    <h3 style="margin:18px 0 2px">Three ways to call it</h3><div id="three">${threeBit(g)}</div>${wxBit(g)}${lineBit}`;
+    <h3 style="margin:18px 0 2px">Three ways to call it</h3><div id="three">${threeBit(g)}</div>${bowlBit(g)}${wxBit(g)}${lineBit}`;
   keyOut(g); whatIf(g); props(sport).catch(() => {}).then(() => liveGame(g));
   if (book) { const go = () => { $('bk-r').innerHTML = bookLine(g, $('bk-t') && $('bk-t').value, $('bk-s') && $('bk-s').value); }; ['bk-t', 'bk-s'].forEach(id => $(id) && $(id).addEventListener('input', go)); go(); }
   gameTabs();
@@ -2995,9 +2995,11 @@ const btKey = k => k === 'blended' ? 'blend' : k;
 function okThree(T) { const t = T && T.three; return t && t.market && t.independent && t.market.n && Math.abs((t.market.brier||0) - (t.independent.brier||0)) > 1e-9 ? t : null; }
 function seasonRec(sp, k) { const T = okThree((D.sports[sp] || {}).track), b = T && T[btKey(k)]; return b && b.n ? b : null; }
 function liveRec(sp, k) { const s = LSUM && LSUM.sports && LSUM.sports[sp], b = s && s[k]; return b && b.n ? b : null; }
+function bowlBit(g) { if (!g.bowl) return ''; const where = [g.venue, g.city].filter(Boolean).join(', ');
+  return `<p class="note" style="margin:8px 0 0">🏟️ <b>${esc(g.note || 'Bowl game')}</b>${where ? ` · ${esc(where)}${g.dome ? ' (indoors)' : ''}` : ''}. In bowl and playoff games, players sitting out for the draft or transferring, and interim coaches, can matter a lot. There's no data feed for that we can use, so our sims follow the sportsbook line, which moves when that news breaks. That's why bowls have no player markets.</p>`; }
 function wxBit(g) { const w = g.wx; if (!w || w.wind == null) return '';
   const rain = w.wet ? `, rain or snow likely (${Math.round(w.pop || 0)}%)` : (w.pop >= 30 ? `, ${Math.round(w.pop)}% chance of rain` : '');
-  return `<p class="note" style="margin:8px 0 0">🌬️ <b>Game-time forecast:</b> ${Math.round(w.wind)} mph wind, ${w.temp}°F${rain}. From the National Weather Service. Shown for reference: in our tests weather didn't make our model more accurate, so it isn't used in the sims (the sportsbook line, which we start from, does account for it).</p>`; }
+  return `<p class="note" style="margin:8px 0 0">🌬️ <b>Game-time forecast:</b> ${w.sky ? esc(w.sky) + ', ' : ''}${w.temp}°F, ${Math.round(w.wind)} mph wind${rain}. From the National Weather Service. Shown for reference: in our tests weather didn't make our model more accurate, so it isn't used in the sims (the sportsbook line, which we start from, does account for it).</p>`; }
 function threeBit(g) {
   const V = {market: g.mkt_p_home, independent: g.model_p_home, blended: g.p_home};
   if (V.market == null && V.independent == null) return '';
