@@ -1053,10 +1053,11 @@ const closestText = (sp, g) => `Closest game on tonight's ${SNAME[sp]} board: ${
 function kitGallery(box, items) {
   box.innerHTML = `<div class="kitg">${items.map((it, i) => `<figure class="kit">${it.time ? `<div style="display:flex;align-items:baseline;gap:10px;margin-bottom:8px"><span style="font-size:26px;font-weight:800;color:#ee1173">${esc(it.time)}</span><span style="font-weight:700">${esc(it.label)}</span></div>` : ''}${it.video ? `<video controls playsinline preload="metadata" src="${esc(it.video)}" style="width:100%;border-radius:12px"></video>` : `<img alt="${esc(it.label)}" ${it.make && !it.svg ? `data-lazy="${i}" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${it.w} ${it.h}'><rect width='100%' height='100%' fill='%23f6e4ee'/></svg>`)}"` : `src="${it.file ? esc(it.file) : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(it.svg)}"`}>`}
     <figcaption>${it.time ? '' : `<b>${esc(it.label)}</b>`}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${it.video ? `<a class="btn ghost" href="${esc(it.video)}" download style="display:inline-flex;align-items:center;text-decoration:none">Save video</a>` : `<button class="btn ghost" type="button" data-gs="${i}">Save image</button>`}<button class="btn ghost" type="button" data-gc="${i}">Copy post text</button>${it.key ? `<label class="note" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-gd="${i}" ${qDone(it.key) ? 'checked' : ''}> Posted</label>` : ''}</div>
-    ${it.time ? `<div style="margin-top:10px;border:1px solid var(--rule);border-radius:12px;padding:12px 14px;background:#fff7fb"><div class="meta" style="font-weight:700;margin-bottom:4px">Post this:</div><p style="white-space:pre-wrap;font-size:16px;line-height:1.4;margin:0">${esc(typeof it.text === 'function' ? it.text() : it.text)}</p></div>` : `<details style="margin-top:6px"><summary class="meta">Post text</summary><p style="white-space:pre-wrap;font-size:14px;margin:6px 0">${esc(typeof it.text === 'function' ? it.text() : it.text)}</p></details>`}</figcaption></figure>`).join('')}</div>`;
+    ${it.time ? `<div style="margin-top:10px;border:1px solid var(--rule);border-radius:12px;padding:12px 14px;background:#fff7fb"><div class="meta" style="font-weight:700;margin-bottom:4px">Post this:</div><p style="white-space:pre-wrap;font-size:16px;line-height:1.4;margin:0">${esc(typeof it.text === 'function' ? it.text() : it.text)}</p></div>${it.reply ? `<div style="margin-top:8px;border:1px dashed var(--rule);border-radius:12px;padding:12px 14px"><div class="meta" style="font-weight:700;margin-bottom:4px">Reply version: post it with the image under a big account's post about this game</div><p style="white-space:pre-wrap;font-size:15px;line-height:1.4;margin:0 0 8px">${esc(it.reply)}</p><button class="btn ghost" type="button" data-gr="${i}">Copy reply</button></div>` : ''}` : `<details style="margin-top:6px"><summary class="meta">Post text</summary><p style="white-space:pre-wrap;font-size:14px;margin:6px 0">${esc(typeof it.text === 'function' ? it.text() : it.text)}</p></details>`}</figcaption></figure>`).join('')}</div>`;
   box.querySelectorAll('[data-gs]').forEach(b => b.onclick = async () => { const it = items[+b.dataset.gs]; b.textContent = 'Saving…';
     if (it.file) { try { const r = await fetch(it.file); await saveBlob(new Blob([await r.arrayBuffer()], {type: 'image/png'}), 'pinkdragon-' + it.file.split('/').pop().split('?')[0], b); } catch (x) { b.textContent = 'Could not save'; } }
     else { if (!it.svg && it.make) it.svg = it.make(); kitSave(it, b); } });
+  box.querySelectorAll('[data-gr]').forEach(b => b.onclick = () => copySlipText(items[+b.dataset.gr].reply, b));
   box.querySelectorAll('[data-gc]').forEach(b => b.onclick = () => { const it = items[+b.dataset.gc]; copySlipText(typeof it.text === 'function' ? it.text() : it.text, b); });
   const lazy = box.querySelectorAll('img[data-lazy]');
   if (lazy.length) { const io = new IntersectionObserver(es => es.forEach(async e => { if (!e.isIntersecting) return; io.unobserve(e.target); const it = items[+e.target.dataset.lazy];
@@ -2424,6 +2425,20 @@ function qLevelsText(k, g, R, key) {
   const fm = [x => `${x.P.name} ${lvName(x)}: ${pct(x.p)}${x.n ? ` (${x.hits}/${x.n} lately)` : ''}`, x => `${x.P.name}: ${lvName(x)} in ${pct(x.p)} of sims`, x => `${pct(x.p)}: ${x.P.name} ${lvName(x)}`][Math.floor(r() * 3)];
   return qPost(r, hook, R.slice(0, 4).map(fm), kitLink(k, g), HT[k]);
 }
+// reply version of a game post: short, no link or hashtags (replies with links get buried), one fact plus where to find more
+function qReplyText(k, g, PL, key) {
+  const r = qRng(key + 'r'), fh = g.p_home >= .5, fav = fh ? g.home : g.away, dog = fh ? g.away : g.home, fp = Math.max(g.p_home, 1 - g.p_home);
+  const sc = `${g.away} ${ps(g.proj_away, k)}, ${g.home} ${ps(g.proj_home, k)}`, SS = g.sim_split || {}, w = g.wx, pl = levelPicks(PL)[0];
+  const facts = [`average score ${sc}`];
+  const x = SS[fh ? 'home' : 'away']; if (x && x.win != null) facts.push(`${fav} score ${Math.round(x.win)} in the sims they win, ${Math.round(x.loss)} when they lose`);
+  if (g.p_over != null && g.total != null && Math.abs(g.p_over - .5) >= .04) facts.push(`${g.p_over >= .5 ? 'over' : 'under'} ${g.total} in ${pct(Math.max(g.p_over, 1 - g.p_over))} of sims`);
+  if (pl) facts.push(`${pl.P.name} ${lvName(pl)} in ${pct(pl.p)} of sims`);
+  if (w && w.temp != null) facts.push(`${w.temp}°F${w.sky ? ', ' + w.sky.toLowerCase() : ''} at kickoff`);
+  const f = facts[Math.floor(r() * facts.length)];
+  const lead = qPickU(r, 'rp', [`We ran this 10,000 times: ${fav} ${pct(fp)}.`, `Our sims: ${fav} win ${pct(fp)}.`, `${fav} ${pct(fp)} in 10,000 sims.`, `10,000 sims say ${fav}, ${pct(fp)}.`, fp < .58 ? `Coin flip in our sims: ${fav} ${pct(fp)}, ${dog} ${pct(1 - fp)}.` : `${dog} win ${pct(1 - fp)} of our sims. ${fav} the rest.`]);
+  const tail = qPickU(r, 'rpt', ['Full sim in bio 🐉', 'Every pick logged before tip, misses too.', '🐉', 'Whole breakdown on our page.', 'We post the losses too.']);
+  return `${lead} ${f[0].toUpperCase() + f.slice(1)}. ${tail}`;
+}
 // richer single-game posts: a different hook and a different mix of facts for every game
 function qGameText2(k, g, PL, key) {
   const r = qRng(key), fh = g.p_home >= .5, fav = fh ? g.home : g.away, dog = fh ? g.away : g.home, fp = Math.max(g.p_home, 1 - g.p_home), sc = `${g.away} ${ps(g.proj_away, k)}, ${g.home} ${ps(g.proj_home, k)}`;
@@ -2550,7 +2565,7 @@ async function renderQueue() {
       let d = null; if (!S.no_props) try { d = await props(k); d.sport = k; } catch (x) {}
       for (const [i, g] of G.sort((a, b) => Date.parse(a.date) - Date.parse(b.date)).entries()) { const tip = Date.parse(g.date), when = (h, f) => Math.max(floor(f), tip - h * 3600e3);
         const held = (S.props_held || []).includes(`${g.away} at ${g.home}`), PL = d && !held && k !== 'ncaaf' ? d.players.filter(P => P.gid === g.id) : [], opt = !keep.has(g.id), R = levelPicks(PL, 1).slice(0, 5);
-        add(isPro ? 2 : 3, when(8, 10.5) + i * 6e4, {label: `${opt ? 'Optional · ' : ''}Game: ${qmu(g)}`, opt, kind: 'game', slug: gslug(k, g), w: 1080, h: 1350, make: () => kitGameCard(A, k, g, false), text: qGameText2(k, g, PL, K('g-' + g.id)), key: `feed-${g.id}`, snap: snapOf(k, g)}, tip - 10 * 6e4);
+        add(isPro ? 2 : 3, when(8, 10.5) + i * 6e4, {label: `${opt ? 'Optional · ' : ''}Game: ${qmu(g)}`, opt, kind: 'game', slug: gslug(k, g), w: 1080, h: 1350, make: () => kitGameCard(A, k, g, false), text: qGameText2(k, g, PL, K('g-' + g.id)), reply: qReplyText(k, g, PL, K('g-' + g.id)), key: `feed-${g.id}`, snap: snapOf(k, g)}, tip - 10 * 6e4);
         PG[g.id] = {k, g};
         if (opt) continue;
         if (R.length >= 3) add(5, when(3, 11.5), {label: `Player levels: ${g.away} at ${g.home}`, kind: 'player-levels', slug: gslug(k, g), w: 1080, h: 1350, make: () => kitLevelsCard(A, k, g, R), text: qLevelsText(k, g, R, K('pc-' + g.id)), key: `props-${g.id}`}, tip - 10 * 6e4);
