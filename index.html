@@ -826,7 +826,10 @@ const kx = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').rep
 const kfit = (s, n) => { s = String(s ?? ''); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
 const KIT_HOME = 'pinkdragonai.co';
 const kitHost = () => { try { const x = new URL(siteBase()).host; return !x || /github\.io$|localhost|127\.0\.0\.1|claude/.test(x) ? KIT_HOME : x; } catch (e) { return KIT_HOME; } };
-const kitLink = (sp, g) => 'https://' + kitHost() + '/#' + gslug(sp, g);
+// posts link to the game's own page (indexed by Google, with a matchup image when shared); it opens the interactive sims in one tap
+const pySlug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const kitLink = (sp, g) => /TBD/i.test(String(g.home) + String(g.away)) || !g.date ? 'https://' + kitHost() + '/#' + gslug(sp, g)
+  : `https://${kitHost()}/${sp}/${pySlug(g.away)}-at-${pySlug(g.home)}-${etDay(g.date)}/`;
 const KC = {pink: '#ee1173', ink: '#22101a', quiet: '#6e5a66', soft: '#a68a99', accent: '#c8005f', rule: '#f3dde8', over: '#0a7a3d', under: '#6b2fa3', light: '#ff8cc4'};
 const kday = d => new Date(d).toLocaleDateString('en-US', {timeZone: TZ, weekday: 'short'}) + ' ' + fmtTime(d);
 function kitFrame(A, W, H, sp, g, body) {
@@ -2276,7 +2279,7 @@ function qNames(k, txt) {
 const SGV = {win: 'wins', score: 'scores', are: 'is', get: 'gets', have: 'has', pull: 'pulls', beat: 'beats', steal: 'steals', need: 'needs', go: 'goes', keep: 'keeps', cover: 'covers', lose: 'loses'};
 const HTK = {'#NBA': 'nba', '#NFL': 'nfl', '#NHL': 'nhl', '#CFB': 'ncaaf', '#CBB': 'ncaab', '#NFLDraft': 'nfl', '#NBADraft': 'nba'};
 function qPost(r, hook, body, link, tags) {
-  const nk = HTK[tags] || ((String(link || '').match(/#(nfl|nba|ncaab|ncaaf)\b/) || [])[1]); if (nk) { hook = qNames(nk, hook); body = body.map(x => x && qNames(nk, x)); }
+  const nk = HTK[tags] || ((String(link || '').match(/[#/](nfl|nba|ncaab|ncaaf)[/-]/) || [])[1]); if (nk) { hook = qNames(nk, hook); body = body.map(x => x && qNames(nk, x)); }
   const cta = qPickU(r, 'cta', ['All 10,000 sims:', 'Full breakdown:', 'Every number, free:', 'See it all:', 'Dig in:', 'Free on our site:', 'More here:', 'Tap in:', 'The whole board:', 'Run it back:', 'Numbers here:', 'Go deeper:', 'Free, no signup:', 'Check the sims:']);
   const tag = tags && r() < .6 ? ' ' + tags : '';
   let B = body.filter(Boolean);
