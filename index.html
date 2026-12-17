@@ -2268,7 +2268,7 @@ const TN = (k, c) => { const S = D.sports[k] || {}, t = (S.teams || {})[c], col 
 const QNM = {};
 function qNames(k, txt) {
   if (!txt || !k || !D.sports[k]) return txt;
-  if (!QNM[k]) { const S = D.sports[k], T = Object.fromEntries([...Object.keys(S.teams || {}), ...[...(S.games || []), ...(S.recent || [])].flatMap(g => [g.home, g.away])].filter(Boolean).map(c => [c, 1])), codes = Object.keys(T).filter(c => TN(k, c) !== c).sort((a, b) => b.length - a.length);
+  if (!QNM[k]) { const S = D.sports[k], T = Object.fromEntries([...Object.keys(S.teams || {}), ...[...(S.games || []), ...(S.recent || [])].flatMap(g => [g.home, g.away])].filter(Boolean).map(c => [c, 1])), codes = Object.keys(T).filter(c => c.length > 1 && /^[A-Z0-9&.' ]+$/.test(c)).sort((a, b) => b.length - a.length);
     QNM[k] = codes.length ? new RegExp(`(?<![#A-Za-z0-9&'])(${codes.map(c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![A-Za-z0-9&'])`, 'g') : null; }
   if (!QNM[k]) return txt;
   const used = new Set(); let out = txt.replace(QNM[k], c => { const n = TN(k, c); used.add(n); return n; });
@@ -2687,6 +2687,7 @@ async function renderQueue() {
     const done = out.filter(it => qDone(it.key)).length, nextI = Math.max(0, out.findIndex(it => it.t >= Date.now() - 30 * 6e4 && !qDone(it.key)));
     box.innerHTML = `<p class="meta">${out.length - OPT.length} scheduled posts${OPT.length ? ` + ${OPT.length} optional game posts at the bottom` : ''} · morning results first, then a post for every game · ⚠️ Update posts appear here if a game you marked posted changes before it starts · ${done} posted</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn ghost" type="button" id="q-next">Jump to next up</button><label class="note" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="q-hide"> Hide posted</label></div><div></div>`;
+    window.__QUEUE = out; window.__svgPng = svgPng;   // read by the Bluesky poster (a GitHub job that opens this page headless)
     kitGallery(box.lastElementChild, out);
     $('q-next').onclick = () => { const f = box.querySelectorAll('figure.kit')[nextI]; if (f) f.scrollIntoView({behavior: 'smooth', block: 'start'}); };
     $('q-hide').onchange = e => box.querySelectorAll('figure.kit').forEach((f, i) => { f.style.display = e.target.checked && qDone(out[i].key) ? 'none' : ''; });
