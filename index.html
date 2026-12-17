@@ -1047,8 +1047,10 @@ function kitClosestCard(A, sp, g) {
   s += `<rect x="${x}" y="${y0 + 790}" width="${w}" height="110" rx="22" fill="${KC.ink}"/><text x="${x + 32}" y="${y0 + 858}" font-size="27" fill="#fff">Win % = share of 10,000 sims, started from the betting line.</text>`;
   return kitFrame(A, W, H, sp, gg, s);
 }
-const upsetText = (sp, U) => `Upset watch: ${SNAME[sp]} tonight\n\n` + U.map(u => `• ${u.dn} over ${u.fn}: ${pct(u.dp)} of our sims${mlOf(u.g, u.dog) ? ' (' + mlOf(u.g, u.dog) + ')' : ''}`).join('\n') + `\n\nEvery game, 10,000 sims: Pink Dragon Sports. Research, not betting advice. 21+\nhttps://${kitHost()}/#games`;
-const closestText = (sp, g) => `Closest game on tonight's ${SNAME[sp]} board: ${g.away_name} at ${g.home_name}.\n\n${g.away} ${pct(1 - g.p_home)}, ${g.home} ${pct(g.p_home)} in 10,000 sims. Average score ${g.away} ${ps(g.proj_away, sp)}, ${g.home} ${ps(g.proj_home, sp)}.\n\nPink Dragon Sports. Research, not betting advice. 21+\n${kitLink(sp, g)}`;
+const upsetText = (sp, U) => qNames(sp, upsetText0(sp, U));
+const upsetText0 = (sp, U) => `Upset watch: ${SNAME[sp]} tonight\n\n` + U.map(u => `• ${u.dn} over ${u.fn}: ${pct(u.dp)} of our sims${mlOf(u.g, u.dog) ? ' (' + mlOf(u.g, u.dog) + ')' : ''}`).join('\n') + `\n\nEvery game, 10,000 sims: Pink Dragon Sports. Research, not betting advice. 21+\nhttps://${kitHost()}/#games`;
+const closestText = (sp, g) => qNames(sp, closestText0(sp, g));
+const closestText0 = (sp, g) => `Closest game on tonight's ${SNAME[sp]} board: ${g.away_name} at ${g.home_name}.\n\n${g.away} ${pct(1 - g.p_home)}, ${g.home} ${pct(g.p_home)} in 10,000 sims. Average score ${g.away} ${ps(g.proj_away, sp)}, ${g.home} ${ps(g.proj_home, sp)}.\n\nPink Dragon Sports. Research, not betting advice. 21+\n${kitLink(sp, g)}`;
 /* generic grid of drawn cards with Save image / Copy post text */
 function kitGallery(box, items) {
   box.innerHTML = `<div class="kitg">${items.map((it, i) => `<figure class="kit">${it.time ? `<div style="display:flex;align-items:baseline;gap:10px;margin-bottom:8px"><span style="font-size:26px;font-weight:800;color:#ee1173">${esc(it.time)}</span><span style="font-weight:700">${esc(it.label)}</span></div>` : ''}${it.video ? `<video controls playsinline preload="metadata" src="${esc(it.video)}" style="width:100%;border-radius:12px"></video>` : `<img alt="${esc(it.label)}" ${it.make && !it.svg ? `data-lazy="${i}" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${it.w} ${it.h}'><rect width='100%' height='100%' fill='%23f6e4ee'/></svg>`)}"` : `src="${it.file ? esc(it.file) : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(it.svg)}"`}>`}
@@ -1183,7 +1185,7 @@ async function renderKit(box, sp, g) {
   const LV = levelPicks(PL, 1).slice(0, 5), vk = 'share-' + g.id + '-' + Date.now();
   try { const d = await pz(sp), pg = d.games.find(x => x.gid === g.id); if (pg && new Date(g.date) > new Date()) { const C = layupCands([pg]); L = C.length >= 3 ? bestCombo(C, Math.min(4, C.length), joint) : null; } } catch (x) {}
   const T = kitTexts(sp, g, R, L);
-  items.push({kind: 'feed', label: 'Feed post (4:5)', w: 1080, h: 1350, svg: kitGameCard(A, sp, g, false), text: qGameText2(sp, g, PL, vk)});
+  items.push({kind: 'feed', label: 'Feed post (4:5)', w: 1080, h: 1350, svg: kitGameCard(A, sp, g, false), text: qGameText3(sp, g, PL, vk)});
   items.push({kind: 'story', label: 'Story (9:16)', w: 1080, h: 1920, svg: kitGameCard(A, sp, g, true), text: T.game});
   if (LV.length >= 3) items.push({kind: 'player-levels', label: 'Player levels', w: 1080, h: 1350, svg: kitLevelsCard(A, sp, g, LV), text: qLevelsText(sp, g, LV, vk)});
   if (L) items.push({kind: 'parlay', label: 'Parlay card', w: 1080, h: 1350, svg: kitParlayCard(A, sp, g, L), text: T.parlay});
@@ -2248,7 +2250,28 @@ let QUSE = {};
 const qPickU = (r, name, a) => { const c = QUSE[name] || (QUSE[name] = {}), m = Math.min(...a.map((_, i) => c[i] || 0)), ok = a.map((_, i) => i).filter(i => (c[i] || 0) === m), i = ok[Math.floor(r() * ok.length)]; c[i] = m + 1; return a[i]; };
 const xLen = s => [...s.replace(/https?:\/\/\S+/g, 'x'.repeat(23))].reduce((n, c) => n + (c.codePointAt(0) > 0x2fff ? 2 : 1), 0);
 // hook + body lines + call to action + link, trimmed to fit one X post (280)
+// team names, not codes, in post text: "Grambling", "76ers", "Texas A&M" instead of GRAM, PHI, TA&M
+const TNX = {};
+const TN = (k, c) => { const S = D.sports[k] || {}, t = (S.teams || {})[c], col = k === 'ncaab' || k === 'ncaaf';
+  if (t) return (col ? (t.loc || t.short) : (t.short || t.loc)) || t.name || c;
+  // teams not in the list (small schools): their full name from a game they play in
+  const X = TNX[k] || (TNX[k] = {}); if (!(c in X)) { const g = [...(S.games || []), ...(S.recent || [])].find(g => g.home === c || g.away === c); X[c] = g ? (g.home === c ? g.home_name : g.away_name) || c : c; }
+  return X[c]; };
+const QNM = {};
+function qNames(k, txt) {
+  if (!txt || !k || !D.sports[k]) return txt;
+  if (!QNM[k]) { const S = D.sports[k], T = Object.fromEntries([...Object.keys(S.teams || {}), ...[...(S.games || []), ...(S.recent || [])].flatMap(g => [g.home, g.away])].filter(Boolean).map(c => [c, 1])), codes = Object.keys(T).filter(c => TN(k, c) !== c).sort((a, b) => b.length - a.length);
+    QNM[k] = codes.length ? new RegExp(`(?<![#A-Za-z0-9&'])(${codes.map(c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![A-Za-z0-9&'])`, 'g') : null; }
+  if (!QNM[k]) return txt;
+  const used = new Set(); let out = txt.replace(QNM[k], c => { const n = TN(k, c); used.add(n); return n; });
+  if (k === 'ncaab' || k === 'ncaaf') for (const n of used)   // a school name takes a singular verb: "Duke wins", not "Duke win"
+    out = out.replace(new RegExp(n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' (win|score|are|get|have|pull|beat|steal|need|go|keep|cover|lose)\\b', 'g'), (m, v) => `${n} ${SGV[v]}`);
+  return out;
+}
+const SGV = {win: 'wins', score: 'scores', are: 'is', get: 'gets', have: 'has', pull: 'pulls', beat: 'beats', steal: 'steals', need: 'needs', go: 'goes', keep: 'keeps', cover: 'covers', lose: 'loses'};
+const HTK = {'#NBA': 'nba', '#NFL': 'nfl', '#NHL': 'nhl', '#CFB': 'ncaaf', '#CBB': 'ncaab', '#NFLDraft': 'nfl', '#NBADraft': 'nba'};
 function qPost(r, hook, body, link, tags) {
+  const nk = HTK[tags] || ((String(link || '').match(/#(nfl|nba|ncaab|ncaaf)\b/) || [])[1]); if (nk) { hook = qNames(nk, hook); body = body.map(x => x && qNames(nk, x)); }
   const cta = qPickU(r, 'cta', ['All 10,000 sims:', 'Full breakdown:', 'Every number, free:', 'See it all:', 'Dig in:', 'Free on our site:', 'More here:', 'Tap in:', 'The whole board:', 'Run it back:', 'Numbers here:', 'Go deeper:', 'Free, no signup:', 'Check the sims:']);
   const tag = tags && r() < .6 ? ' ' + tags : '';
   let B = body.filter(Boolean);
@@ -2390,9 +2413,9 @@ function kitHitMissCard(A, hit, miss) {
   const o = hit || miss; return kitFrame(A, W, H, o.k, {date: o.r.date, chip: 'Results · Best and worst'}, s);
 }
 function qHitMissText(hit, miss, key) {
-  const r = qRng(key), L = o => `${o.r.away} ${o.r.as_}, ${o.r.home} ${o.r.hs} (we had ${o.r.p_home >= .5 ? o.r.home : o.r.away} ${pct(Math.max(o.r.p_home, 1 - o.r.p_home))})`;
+  const r = qRng(key), L = o => `${TN(o.k, o.r.away)} ${o.r.as_}, ${TN(o.k, o.r.home)} ${o.r.hs} (we had ${TN(o.k, o.r.p_home >= .5 ? o.r.home : o.r.away)} ${pct(Math.max(o.r.p_home, 1 - o.r.p_home))})`;
   const hook = qPickU(r, 'hm', ['Yesterday: our best call and our worst miss.', 'The good, the bad, and the Dragon. 🐉', 'One we nailed, one we whiffed:', 'Full honesty from yesterday:', 'Best and worst from the sims last night:']);
-  return qPost(r, hook, [hit && `✅ ${L(hit)}`, hit && hit.why, miss && `❌ ${L(miss)}`], `https://${kitHost()}/#record`, '');
+  return qPost(r, hook, [hit && `✅ ${L(hit)}`, hit && qNames(hit.k, hit.why), miss && `❌ ${L(miss)}`], `https://${kitHost()}/#record`, '');
 }
 // player levels: for each top player, the highest level his sims reach at least 55% of the time, with how often he got there lately
 const LV_ORD = ['PYD', 'PTD', 'PTS', 'RYD', 'RECYD', 'TD', 'REB', 'AST', 'REC', 'TPM'], LV_MIN = {PTD: 1, PYD: 175, RYD: 40, RECYD: 40, PTS: 10, REC: 3, REB: 4, AST: 3, TPM: 2, TD: 1};
@@ -2437,7 +2460,47 @@ function qReplyText(k, g, PL, key) {
   const f = facts[Math.floor(r() * facts.length)];
   const lead = qPickU(r, 'rp', [`We ran this 10,000 times: ${fav} ${pct(fp)}.`, `Our sims: ${fav} win ${pct(fp)}.`, `${fav} ${pct(fp)} in 10,000 sims.`, `10,000 sims say ${fav}, ${pct(fp)}.`, fp < .58 ? `Coin flip in our sims: ${fav} ${pct(fp)}, ${dog} ${pct(1 - fp)}.` : `${dog} win ${pct(1 - fp)} of our sims. ${fav} the rest.`]);
   const tail = qPickU(r, 'rpt', ['Full sim in bio 🐉', 'Every pick logged before tip, misses too.', '🐉', 'Whole breakdown on our page.', 'We post the losses too.']);
-  return `${lead} ${f[0].toUpperCase() + f.slice(1)}. ${tail}`;
+  return qNames(k, `${lead} ${f[0].toUpperCase() + f.slice(1)}. ${tail}`);
+}
+// game posts, version 3: each game gets one "angle" (a different kind of post), rotated through the day so neighbors differ.
+// Fewer numbers per post (two or three), each angle with its own sentence shapes. Team codes become names in qPost.
+function qGameText3(k, g, PL, key) {
+  const r = qRng(key), fh = g.p_home >= .5, fav = fh ? g.home : g.away, dog = fh ? g.away : g.home, fp = Math.max(g.p_home, 1 - g.p_home), dp = 1 - fp;
+  const fs = fh ? 'home' : 'away', ds = fh ? 'away' : 'home', pa = g.proj_away, ph = g.proj_home, P = x => ps(x, k), bb = k === 'nba' || k === 'ncaab';
+  const SS = g.sim_split || {}, TS = (D.sports[k] || {}).team_stats || {}, w = g.wx, lv = levelPicks(PL), alt = (g.alt || {}).spread || [];
+  const favScore = fh ? ph : pa, dogScore = fh ? pa : ph, unit = bb ? 'points' : 'points';
+  // chance the favorite wins by N or more, from the alt-spread ladder (home line h: home covers -h means home wins by more than h)
+  const byN = n => { const want = fh ? -(n - .5) : (n - .5), e = alt.find(x => Math.abs(x.home - want) < .01); return e ? (fh ? e.p : 1 - e.p) : null; };
+  const big = bb ? 20 : 14, bigP = byN(big), T = t => TS[t] || {}, f1 = v => Math.round(v);
+  const A = [];
+  A.push(['score', () => [qPickU(r, 'a-score', [`Final score call: ${fav} ${P(favScore)}, ${dog} ${P(dogScore)}.`, `Our number for ${qmu(g)}: ${P(pa)}–${P(ph)}.`, `Write it down: ${fav} ${P(favScore)}, ${dog} ${P(dogScore)}.`, `Average of 10,000 sims: ${g.away} ${P(pa)}, ${g.home} ${P(ph)}.`]),
+    [qPickU(r, 'a-score2', [`${fav} win ${pct(fp)} of them.`, `That's a ${pct(fp)} ${fav} win in our sims.`, `${dog} steal it ${pct(dp)} of the time.`])]]]);
+  if (fp < .58) A.push(['flip', () => [qPickU(r, 'a-flip', [`Toss-up. ${fav} ${pct(fp)}, ${dog} ${pct(dp)}.`, `Flip a coin for ${qmu(g)}. Our sims barely lean ${fav}, ${pct(fp)}.`, `10,000 sims and still no clear winner: ${fav} ${pct(fp)}.`, `This one's a coin flip in our sims. ${fav} by a hair.`]),
+    [SS[fs] && SS[fs].win != null ? `When ${fav} win, they score about ${f1(SS[fs].win)}. When they lose, ${f1(SS[fs].loss)}.` : `Average score: ${g.away} ${P(pa)}, ${g.home} ${P(ph)}.`, qPickU(r, 'a-flip2', ['Who you got?', 'Pick a side.', 'Tell us your pick below.', ''])]]]);
+  if (fp >= .8 && bigP != null && bigP >= .2) A.push(['blowout', () => [qPickU(r, 'a-blow', [`Can ${dog} keep it close? Our sims say ${fav} win by ${big}+ ${pct(bigP)} of the time.`, `${fav} by ${big} or more in ${pct(bigP)} of our sims. ${dog} win just ${pct(dp)}.`, `Mismatch alert: ${fav} ${pct(fp)} to win, and by ${big}+ in ${pct(bigP)} of sims.`]),
+    [`Average score: ${fav} ${P(favScore)}, ${dog} ${P(dogScore)}.`]]]);
+  if (fp >= .58 && fp < .85 && SS[ds] && SS[ds].win != null && SS[fs] && SS[fs].loss != null) A.push(['upset', () => [qPickU(r, 'a-ups', [`How ${dog} pull the upset:`, `${dog} win ${pct(dp)} of our sims. Here's what those games look like:`, `The upset blueprint for ${dog}:`, `${pct(dp)} of the time, ${dog} beat ${fav}. How:`]),
+    [`${dog} score about ${f1(SS[ds].win)} in their wins.`, `${fav} get held to about ${f1(SS[fs].loss)} in those games.`]]]);
+  const L5 = t => T(t).last5 && T(t).last5.n >= 3 ? T(t).last5 : null, la = L5(g.away), lh = L5(g.home);
+  if (la && lh && Math.abs(la.w - lh.w) >= 2 && Math.max(la.w / la.n, lh.w / lh.n) >= .8 && Math.min(la.w / la.n, lh.w / lh.n) <= .4) { const hot = la.w > lh.w ? [g.away, la] : [g.home, lh], cold = la.w > lh.w ? [g.home, lh] : [g.away, la];
+    A.push(['form', () => [qPickU(r, 'a-form', [`Hot vs cold in ${qmu(g)}.`, `Form check, ${qmu(g)}:`, `One team is rolling. One isn't.`, `Trending in opposite directions:`]),
+      [`🔥 ${hot[0]}: ${hot[1].w}–${hot[1].n - hot[1].w} last ${hot[1].n}, ${hot[1].m >= 0 ? '+' : ''}${(+hot[1].m).toFixed(0)} a game.`, `🧊 ${cold[0]}: ${cold[1].w}–${cold[1].n - cold[1].w} last ${cold[1].n}.`, `Our sims: ${fav} ${pct(fp)}.`]]]); }
+  const hh = T(g.home).home, ar = T(g.away).away;
+  if (hh && ar && hh.n >= 3 && ar.n >= 3 && !g.neutral) A.push(['venue', () => [qPickU(r, 'a-ven', [`Home and road splits for ${qmu(g)}:`, `Where it's played matters.`, `${g.home} at home vs ${g.away} on the road:`]),
+    [`${g.home} at home: ${hh.w}–${hh.n - hh.w}, scoring ${f1(hh.pf)}.`, `${g.away} on the road: ${ar.w}–${ar.n - ar.w}, scoring ${f1(ar.pf)}.`, `Our sims: ${fav} ${pct(fp)}.`]]]);
+  if (g.p_over != null && g.total != null && Math.abs(g.p_over - .5) >= .06) { const ov = g.p_over >= .5;
+    A.push(['total', () => [qPickU(r, ov ? 'a-ov' : 'a-un', ov ? [`Points coming in ${qmu(g)}? Our sims go over ${g.total} ${pct(g.p_over)} of the time.`, `Shootout watch: ${P(pa + ph)} total points on average, over ${g.total} in ${pct(g.p_over)} of sims.`, `Bring snacks. ${qmu(g)} goes over ${g.total} in ${pct(g.p_over)} of our sims.`]
+      : [`Grind-it-out game? Under ${g.total} in ${pct(1 - g.p_over)} of our sims.`, `Defense wins this one in our sims: ${P(pa + ph)} total points on average, under ${g.total} ${pct(1 - g.p_over)} of the time.`, `Low-scoring call: ${qmu(g)} stays under ${g.total} in ${pct(1 - g.p_over)} of sims.`]), [`Winner: ${fav}, ${pct(fp)}.`]]]); }
+  if (lv.length) { const x = lv[0], y = lv[1];
+    A.push(['player', () => [qPickU(r, 'a-pl', [`${x.P.name} (${x.P.team}): ${lvName(x)} in ${pct(x.p)} of our sims.`, `Player to watch in ${qmu(g)}: ${x.P.name}, ${lvName(x)} in ${pct(x.p)} of sims.`, `${x.P.name} has reached ${lvName(x)} in ${x.hits} of his last ${x.n}. Our sims: ${pct(x.p)}.`]),
+      [y && `${y.P.name}: ${lvName(y)}, ${pct(y.p)}.`, `${fav} win ${pct(fp)}.`]]]); }
+  if (w && w.temp != null) A.push(['weather', () => [qPickU(r, 'a-wx', [`${w.temp}°F${w.sky ? ' and ' + w.sky.toLowerCase() : ''} for ${qmu(g)}.`, `Weather report: ${w.temp}°F, ${Math.round(w.wind)} mph wind at kickoff.`, `Bundle up: ${w.temp}°F at kickoff for ${qmu(g)}.`]),
+    [`Our sims don't use weather (it didn't help in testing), but the line does.`, `${fav} ${pct(fp)}, average score ${P(favScore)}–${P(dogScore)}.`]]]);
+  A.push(['ask', () => [qPickU(r, 'a-ask', [`${g.away} or ${g.home}? 👇`, `Who wins ${qmu(g)}? Drop your pick.`, `Quick poll: ${qmu(g)}. Who you taking?`]), [`Our 10,000 sims lean ${fav}, ${pct(fp)}.`, `Average score: ${g.away} ${P(pa)}, ${g.home} ${P(ph)}.`]]]);
+  // pick the least-used angle today among the ones this game supports
+  const names = A.map(a => a[0]), U = QUSE.angleN || (QUSE.angleN = {}), m = Math.min(...names.map(n => U[n] || 0)), ok = names.filter(n => (U[n] || 0) === m), ang = ok[Math.floor(r() * ok.length)];
+  U[ang] = m + 1; const [hook, body] = A[names.indexOf(ang)][1]();
+  return qPost(r, hook, body.filter(x => x !== ''), kitLink(k, g), HT[k]);
 }
 // richer single-game posts: a different hook and a different mix of facts for every game
 function qGameText2(k, g, PL, key) {
@@ -2508,7 +2571,7 @@ const qBeatText = (L, key) => { const r = qRng(key), n = L.length;
     [qPick(r, ['Free, no signup, no money. Just bragging rights.', 'Share your score when the games finish.', 'Streaks count. Don’t break yours.'])], `https://${kitHost()}/#beat`, '#BeatTheDragon'); };
 const qDisText = (T, key) => { const r = qRng(key), t = T[0], f = t.model >= .5 ? t.home : t.away;
   return qPost(r, qPickU(r, 'dis', ['Where our model and the sportsbook disagree most today:', 'Model vs sportsbook. Biggest gaps today:', 'Our model never sees the line. Here’s where it disagrees:', 'Somebody’s wrong. Today’s biggest model vs book gaps:']),
-    [...T.map(t => { const f = t.model >= .5 ? t.home : t.away; return `${t.away} at ${t.home}: book ${pct(t.model >= .5 ? t.market : 1 - t.market)} ${f}, model ${pct(t.model >= .5 ? t.model : 1 - t.model)}`; }), 'Not a pick. Graded after the games.'], `https://${kitHost()}/#today`, ''); };
+    [...T.map(t => { const f = t.model >= .5 ? t.home : t.away; return qNames(t.sport, `${t.away} at ${t.home}: book ${pct(t.model >= .5 ? t.market : 1 - t.market)} ${f}, model ${pct(t.model >= .5 ? t.model : 1 - t.model)}`); }), 'Not a pick. Graded after the games.'], `https://${kitHost()}/#today`, ''); };
 const qWrongText = (Wr, key) => { const r = qRng(key), g = (Wr.worst || [])[0];
   return qPost(r, qPickU(r, 'wrong', ['Why we were wrong this week. Every miss, in public.', 'Our worst calls of the week. We post these too.', 'The Dragon got burned this week. Here’s where. 🔥']),
     [`${Wr.right} of ${Wr.n} favorites won.`, g && `Biggest miss: ${g.away} ${g.as_}, ${g.home} ${g.hs}. We had ${g.p >= .5 ? g.home : g.away} ${pct(Math.max(g.p, 1 - g.p))}.`], `https://${kitHost()}/${Wr.path}`, ''); };
@@ -2565,7 +2628,7 @@ async function renderQueue() {
       let d = null; if (!S.no_props) try { d = await props(k); d.sport = k; } catch (x) {}
       for (const [i, g] of G.sort((a, b) => Date.parse(a.date) - Date.parse(b.date)).entries()) { const tip = Date.parse(g.date), when = (h, f) => Math.max(floor(f), tip - h * 3600e3);
         const held = (S.props_held || []).includes(`${g.away} at ${g.home}`), PL = d && !held && k !== 'ncaaf' ? d.players.filter(P => P.gid === g.id) : [], opt = !keep.has(g.id), R = levelPicks(PL, 1).slice(0, 5);
-        add(isPro ? 2 : 3, when(8, 10.5) + i * 6e4, {label: `${opt ? 'Optional · ' : ''}Game: ${qmu(g)}`, opt, kind: 'game', slug: gslug(k, g), w: 1080, h: 1350, make: () => kitGameCard(A, k, g, false), text: qGameText2(k, g, PL, K('g-' + g.id)), reply: qReplyText(k, g, PL, K('g-' + g.id)), key: `feed-${g.id}`, snap: snapOf(k, g)}, tip - 10 * 6e4);
+        add(isPro ? 2 : 3, when(8, 10.5) + i * 6e4, {label: `${opt ? 'Optional · ' : ''}Game: ${qmu(g)}`, opt, kind: 'game', slug: gslug(k, g), w: 1080, h: 1350, make: () => kitGameCard(A, k, g, false), text: qGameText3(k, g, PL, K('g-' + g.id)), reply: qReplyText(k, g, PL, K('g-' + g.id)), key: `feed-${g.id}`, snap: snapOf(k, g)}, tip - 10 * 6e4);
         PG[g.id] = {k, g};
         if (opt) continue;
         if (R.length >= 3) add(5, when(3, 11.5), {label: `Player levels: ${g.away} at ${g.home}`, kind: 'player-levels', slug: gslug(k, g), w: 1080, h: 1350, make: () => kitLevelsCard(A, k, g, R), text: qLevelsText(k, g, R, K('pc-' + g.id)), key: `props-${g.id}`}, tip - 10 * 6e4);
