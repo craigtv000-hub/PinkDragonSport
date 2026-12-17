@@ -665,6 +665,10 @@ const LIKE = sp => (D.sports[sp] && D.sports[sp].like) || sp;
 const noProps = el => { $(el).innerHTML = `<p class="note">${sport === 'nba' ? 'NBA player props and fantasy are paused while we switch to a licensed player-data feed. NBA game sims, team parlays and the track record are all here.' : 'Player props and fantasy are NFL only for now. ' + esc(SNAME[sport]) + ' has game sims, parlays and the track record.'}</p>`; };
 /* email signup: paste the Google Form link here; the box stays hidden until it's set */
 const SIGNUP_URL = '';
+// key events for Google Analytics: newsletter signup clicks and support clicks (shop, tips), counted from visitors only
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (!a) return; const h = a.href;
+  try { if (a.matches('[data-signup-link]') || /beehiiv|substack|newsletter/i.test(h)) gtag('event', 'sign_up', {method: 'newsletter'});
+    else if (/fourthwall|ko-fi\.com|buymeacoffee|patreon/i.test(h)) gtag('event', 'support_click', {link_url: h}); } catch (x) {} }, true);
 document.addEventListener('DOMContentLoaded', () => { if (!SIGNUP_URL) return; document.querySelectorAll('[data-signup]').forEach(b => { b.hidden = false; b.querySelector('[data-signup-link]').href = SIGNUP_URL; }); });
 let D = null, sport = 'nfl', view = 'today', sel = null, PR = {}, pickSel = null, plSel = null, plStat = null, shareM = [];
 
@@ -947,7 +951,7 @@ async function saveSlipImage(L, t1, t2, sub, odds, btn) {
   try { const A = await kitAssets(), H = 1350; const svg = kitSlipCard(A, sport, L, t1, t2, sub, odds), m = svg.match(/height="(\d+)"/);
     await kitSave({svg, w: 1080, h: +m[1], slug: sport, kind: `${L.length}-leg-parlay`}, btn); } catch (x) { btn.textContent = 'Could not save'; }
 }
-async function copySlipText(text, btn) { try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; } catch (x) { btn.textContent = 'Could not copy'; } }
+async function copySlipText(text, btn) { try { gtag('event', 'share', {method: 'copy_text'}); } catch (e) {} try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; } catch (x) { btn.textContent = 'Could not copy'; } }
 /* results cards: how the sims did, game by game, for Record and the post queue */
 const resDay = r => new Date(r.date).toLocaleDateString('en-CA', {timeZone: TZ});
 const pickRight = r => (r.p_home >= .5) === (r.hs > r.as_);
@@ -1158,6 +1162,7 @@ async function svgPng(svg, w, h) {
 }
 /* save an image: phones and tablets get the share sheet ("Save Image" puts it in Photos); computers get a normal .png download */
 async function saveBlob(blob, name, btn) {
+  try { gtag('event', 'share', {method: 'image', content_type: name.replace(/[-_]?\d.*$/, '')}); } catch (e) {}
   try {
     if (dl) { await dl.save({filename: name, data: blob}); btn.textContent = 'Saved'; return; }
     const file = new File([blob], name, {type: 'image/png'}), touch = matchMedia('(pointer: coarse)').matches;
