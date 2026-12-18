@@ -960,7 +960,8 @@ const resDay = r => new Date(r.date).toLocaleDateString('en-CA', {timeZone: TZ})
 const pickRight = r => (r.p_home >= .5) === (r.hs > r.as_);
 const predScore = (r, sp) => r.em != null && r.et != null ? {h: (r.et + r.em) / 2, a: (r.et - r.em) / 2} : null;
 function lastResultsDay(sp) { const R = (D.sports[sp] || {}).recent || []; return R.length ? R.map(resDay).sort().at(-1) : null; }
-function dayResults(sp, day, big) { let R = ((D.sports[sp] || {}).recent || []).filter(r => resDay(r) === day); if (big) R = R.filter(r => sp === 'ncaab' ? (r.home_rank || r.away_rank || (P4.has(r.home_name) && P4.has(r.away_name))) : (r.home_rank || r.away_rank || P4.has(r.home_name) || P4.has(r.away_name)));
+function dayResults(sp, day, big) { let R = ((D.sports[sp] || {}).recent || []).filter(r => resDay(r) === day);
+  if (R.some(r => r.logged)) R = R.filter(r => r.logged);   // grade only calls we logged before the game (matches the Record page) if (big) R = R.filter(r => sp === 'ncaab' ? (r.home_rank || r.away_rank || (P4.has(r.home_name) && P4.has(r.away_name))) : (r.home_rank || r.away_rank || P4.has(r.home_name) || P4.has(r.away_name)));
   const w = R.filter(pickRight).length; const show = R.length <= 10 ? R : R.slice().sort((a, b) => Math.abs(a.p_home - .5) - Math.abs(b.p_home - .5)).slice(0, 10);
   return {all: R, w, l: R.length - w, big: !!big, show: show.sort((a, b) => a.date < b.date ? -1 : 1)}; }
 function kitResultsCard(A, sp, day, X) {
