@@ -143,5 +143,20 @@ def main():
     return 0
 
 
+def loop(minutes):
+    """Stay awake and check every 20 minutes (GitHub's own timer is too unreliable for this), pulling fresh site data each time."""
+    import subprocess
+    end = time.time() + minutes * 60
+    while True:
+        subprocess.run(["git", "-C", ROOT, "pull", "-q", "--ff-only"], check=False)
+        try:
+            main()
+        except Exception as x:   # one bad check never stops the loop
+            print("bluesky: check failed:", x)
+        if time.time() + 20 * 60 > end:
+            return 0
+        time.sleep(20 * 60)
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(loop(float(os.environ["BSKY_LOOP_MIN"])) if os.environ.get("BSKY_LOOP_MIN") else main())

@@ -1,15 +1,16 @@
 name: bluesky
-# Posts the Queue's due posts to Bluesky every 20 minutes (8 AM to midnight ET). Free: public repo, free Bluesky API.
+# Posts the Queue's due posts to Bluesky. Each run stays awake ~5.5 hours checking every 20 minutes;
+# a new run starts every 3 hours and waits its turn, so there is always one on duty. Free: public repo, free Bluesky API.
 on:
   schedule:
-    - cron: "7,27,47 12-23,0-5 * * *"
+    - cron: "10 */3 * * *"
   workflow_dispatch:
 concurrency: { group: bluesky, cancel-in-progress: false }
 permissions: { contents: read }
 jobs:
   post:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -21,10 +22,11 @@ jobs:
         run: |
           pip install --quiet playwright==1.49.1
           python -m playwright install --with-deps chromium > /dev/null
-      - name: Post
+      - name: Post (checks every 20 minutes)
         env:
           BSKY_HANDLE: pinkdragonsports.bsky.social
           BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
+          BSKY_LOOP_MIN: "330"
         run: python tools/bsky_post.py
       - name: Save posted list
         if: always()
