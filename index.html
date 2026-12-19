@@ -874,19 +874,65 @@ function kitLinePanel(g, x, y, w) {
     R.map(([a, b], i) => `<line x1="${x + 40}" x2="${x + w - 40}" y1="${y + 72 + i * 86}" y2="${y + 72 + i * 86}" stroke="${KC.rule}" stroke-width="2"/><text class="o" x="${x + 40}" y="${y + 128 + i * 86}" font-size="38" font-weight="700" fill="${KC.ink}">${kx(a)}</text><text class="o" x="${x + w - 40}" y="${y + 128 + i * 86}" text-anchor="end" font-size="44" font-weight="700" fill="${KC.accent}">${kx(b)}</text>`).join(''), h];
 }
 function kitTitle(x, y, a, b, size) { return `<text class="o" x="${x}" y="${y}" font-size="${size}" font-weight="800" fill="#fff" letter-spacing="-2">${kx(a)} <tspan fill="${KC.ink}">${kx(b)}</tspan></text>`; }
+// one-line story for the game image: the most interesting true thing our data says about this game
+function gameStory(sp, g) {
+  const fh = g.p_home >= .5, fav = fh ? g.home : g.away, dog = fh ? g.away : g.home, fp = Math.max(g.p_home, 1 - g.p_home), N = c => TN(sp, c).toUpperCase();
+  const TS = (D.sports[sp] || {}).team_stats || {}, col = sp === 'ncaab' || sp === 'ncaaf';
+  if (g.open_spread != null && g.spread != null && Math.abs(g.spread - g.open_spread) >= 3) {
+    const to = g.spread - g.open_spread > 0 ? g.away : g.home, flip = g.open_spread * g.spread < 0;
+    return flip ? `LINE FLIPPED TO ${N(to)}` : `LINE MOVED ${Math.abs(g.spread - g.open_spread)} PTS TO ${N(to)}`; }
+  if (g.mkt_p_home != null && g.model_p_home != null && Math.abs(g.mkt_p_home - g.model_p_home) >= .08) {
+    const f = v => Math.round((fh ? v : 1 - v) * 100); return `BOOK ${f(g.mkt_p_home)}% · OUR MODEL ${f(g.model_p_home)}%`; }
+  if (g.home_rank && g.away_rank) return `#${g.away_rank} VS #${g.home_rank}${/playoff/i.test(g.note || '') ? ' · PLAYOFF' : ''}`;
+  if (g.bowl && g.note) return String(g.note).toUpperCase().replace(/ GAME$/, '');
+  if (fp < .56) return `COIN FLIP: ${Math.round(fp * 100)}–${100 - Math.round(fp * 100)}`;
+  for (const t of [fav, dog]) { const st = (TS[t] || {}).streak; if (st && +st.slice(1) >= 4) return `${N(t)} ${st[0] === 'W' ? 'WON' : 'LOST'} ${st.slice(1)} STRAIGHT`; }
+  const SS = g.sim_split || {}, a = SS[fh ? 'home' : 'away'], b = SS[fh ? 'away' : 'home'];
+  if (a && b && b.loss != null) return `HOLDS ${N(dog)} TO ${Math.round(b.loss)} IN ITS WINS`.replace(' ITS ', col ? ' ITS ' : ' THEIR ');
+  return `${N(fav)} IN ${Math.round(fp * 10)} OF 10 SIMS`; }
+// rough text width, so long names shrink to fit instead of running off the card
+const kw = (t, size, k) => String(t).length * size * k;
+const kfitSize = (t, size, maxw, k, min) => { let z = size; while (z > (min || 20) && kw(t, z, k) > maxw) z -= 2; return z; };
 function kitGameCard(A, sp, g, tall) {
-  const W = 1080, H = tall ? 1920 : 1350, x = 56, w = W - 112;
-  let y = tall ? 330 : 230, s = tall
-    ? `<text class="o" x="${x}" y="${y}" font-size="120" font-weight="800" fill="#fff" letter-spacing="-3">10,000 sims</text><text class="o" x="${x}" y="${y + 120}" font-size="120" font-weight="800" fill="${KC.ink}" letter-spacing="-3">of this game</text>`
-    : kitTitle(x, y, '10,000 sims', 'of this game', 84);
-  if (tall) y += 120;
-  s += `<text x="${x}" y="${y + (tall ? 76 : 56)}" font-size="${tall ? 36 : 30}" fill="#fff">${kx(kfit(`${g.away_name} at ${g.home_name}`, tall ? 52 : 60))}</text>`;
-  y += tall ? 140 : 100; s += kitWin(sp, g, x, y, w);
-  y += tall ? 290 : 256; s += kitTiles(g, x, y, w, sp);
-  y += tall ? 180 : 146; const [lp, lh] = kitLinePanel(g, x, y, w); s += lp;
-  if (tall) { y = Math.max(y + lh + 80, 1560); s += `<rect x="${x}" y="${y}" width="${w}" height="170" rx="26" fill="${KC.ink}"/><text x="${W / 2}" y="${y + 70}" text-anchor="middle" font-size="32" fill="#fff">Full sims, props and parlays</text><text class="o" x="${W / 2}" y="${y + 130}" text-anchor="middle" font-size="52" font-weight="700" fill="${KC.light}">${kx(kitHost())}</text>`; }
-  else s += `<rect x="${x}" y="${H - 150}" width="${w}" height="80" rx="20" fill="${KC.ink}"/><text x="${x + 32}" y="${H - 100}" font-size="24" fill="#fff">Every player pick logged and graded in public. Started from the betting line.</text>`;
-  return kitFrame(A, W, H, sp, g, s);
+  const W = 1080, H = tall ? 1920 : 1350, dy = tall ? 250 : 0, PK = '#EE1173', PL = '#2A1520', fh = g.p_home >= .5;
+  const fp = Math.max(g.p_home, 1 - g.p_home), pv = fp > .995 ? '>99%' : Math.round(fp * 100) + '%', fav = TN(sp, fh ? g.home : g.away).toUpperCase();
+  const away = TN(sp, g.away).toUpperCase(), home = TN(sp, g.home).toUpperCase(), sa = ps(g.proj_away, sp), sh = ps(g.proj_home, sp);
+  const tv = g.tv || (sp === 'nfl' ? nflTV(g) : null), d0 = new Date(g.date);
+  const when = d0.toLocaleDateString('en-US', {timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric'}).replace(',', '') + '  ·  ' + d0.toLocaleTimeString('en-US', {timeZone: TZ, hour: 'numeric', minute: '2-digit'}) + ' ET' + (tv ? '   |   ' + tv[0].replace(/ \(.*\)$/, '') : '');
+  const story = gameStory(sp, g), win = `${fav} WIN${sp === 'ncaab' || sp === 'ncaaf' ? 'S' : ''}`;
+  const T = (x, y, txt, size, opt = '') => `<text x="${x}" y="${y}" font-size="${size}" ${opt}>${kx(txt)}</text>`;
+  const fs1 = kfitSize(win, 104, 860, .62, 48), big = Math.max(sa.length, sh.length) >= 3, fs2 = Math.min(kfitSize(away, 60, big ? 200 : 230, .6, 26), kfitSize(home, 60, big ? 200 : 230, .6, 26)), fs3 = kfitSize(story, 56, 820, .6, 30);
+  const full = `${g.away_name}`.toUpperCase(), full2 = `${g.home_name}`.toUpperCase(), fs4 = kfitSize(full + ' AT ' + full2, 36, 960, .66, 20);
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+<defs><style>@font-face{font-family:KI;src:url(${A.inter}) format('woff2');font-weight:100 900}@font-face{font-family:KO;src:url(${A.outfit}) format('woff2');font-weight:100 900}
+text{font-family:KI,Inter,Arial,sans-serif;font-weight:700}.o{font-family:KO,Outfit,Arial,sans-serif;font-weight:800}<\/style>
+<pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.6" fill="#fff" opacity=".05"/></pattern></defs>
+<rect width="${W}" height="${H}" fill="${PL}"/><rect width="${W}" height="${H}" fill="url(#dots)"/>
+<path d="M0 ${380 + dy} L180 ${200 + dy} L240 ${200 + dy} L0 ${440 + dy}Z M${W} ${900 + dy} L${W - 260} ${1160 + dy} L${W - 200} ${1160 + dy} L${W} ${960 + dy}Z M0 ${1000 + dy} L120 ${880 + dy} L150 ${880 + dy} L0 ${1030 + dy}Z" fill="${PK}" opacity=".18"/>
+<image href="${A.mark}" xlink:href="${A.mark}" x="${W / 2 - 290}" y="${40 + dy}" width="96" height="110"/>
+<text class="o" x="${W / 2 - 180}" y="${92 + dy}" font-size="54" fill="#fff">PINK DRAGON</text><text class="o" x="${W / 2 - 180}" y="${146 + dy}" font-size="54" fill="${PK}">SPORTS</text>
+<rect x="56" y="${180 + dy}" width="968" height="580" rx="36" fill="${PK}" stroke="#fff" stroke-width="5"/>
+<text class="o" x="${W / 2}" y="${520 + dy}" text-anchor="middle" font-size="${pv.length > 3 ? 280 : 330}" fill="#fff" letter-spacing="-8">${kx(pv)}</text>
+<path d="M110 ${570 + dy} L990 ${570 + dy} L970 ${680 + dy} L90 ${680 + dy}Z" fill="${PL}"/>
+<text class="o" x="${W / 2}" y="${625 + dy + fs1 * .36}" text-anchor="middle" font-size="${fs1}" fill="#fff">${kx(win)}</text>
+<line x1="150" y1="${728 + dy}" x2="340" y2="${728 + dy}" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><line x1="740" y1="${728 + dy}" x2="930" y2="${728 + dy}" stroke="#fff" stroke-opacity=".5" stroke-width="3"/>
+${T(W / 2, 740 + dy, 'IN 10,000 SIMS', 34, `text-anchor="middle" fill="#fff" letter-spacing="4"`)}
+<text x="${W / 2}" y="${835 + dy}" text-anchor="middle" font-size="${fs4}" fill="#fff">${kx(full)} <tspan fill="${PK}">at</tspan> ${kx(full2)}</text>
+<path d="M380 ${905 + dy} L400 ${870 + dy} L680 ${870 + dy} L700 ${905 + dy}Z" fill="${PL}" stroke="${PK}" stroke-opacity=".5" stroke-width="2"/>
+${T(W / 2, 897 + dy, 'PROJECTED SCORE', 24, `text-anchor="middle" fill="${PK}" letter-spacing="2"`)}`;
+  const plate = (x, name, sc, left) => `<path d="M${x} ${915 + dy} L${x + 400} ${915 + dy} L${x + 430} ${960 + dy} L${x + 400} ${1035 + dy} L${x} ${1035 + dy} L${x - 30} ${975 + dy}Z" fill="#3a1d2b" stroke="${PK}" stroke-width="3" transform="${left ? '' : ''}"/>
+<line x1="${x + (big ? 260 : 285)}" y1="${930 + dy}" x2="${x + (big ? 260 : 285)}" y2="${1020 + dy}" stroke="${PK}" stroke-opacity=".6" stroke-width="2"/>
+<text class="o" x="${x + (big ? 125 : 140)}" y="${997 + dy}" text-anchor="middle" font-size="${fs2}" fill="#fff">${kx(name)}</text>
+<text class="o" x="${x + (big ? 335 : 345)}" y="${1000 + dy}" text-anchor="middle" font-size="${big ? 60 : 68}" fill="#fff">${kx(sc)}</text>`;
+  s += plate(70, away, sa, 1) + plate(580, home, sh, 0);
+  s += `<path d="M500 ${950 + dy} L590 ${950 + dy} L580 ${1000 + dy} L490 ${1000 + dy}Z" fill="${PL}" stroke="${PK}" stroke-width="2"/>${T(540, 986 + dy, 'AT', 30, `class="o" text-anchor="middle" fill="#fff"`)}
+<path d="M90 ${1160 + dy} L130 ${1070 + dy} L1010 ${1070 + dy} L970 ${1160 + dy}Z" fill="${PK}"/><path d="M40 ${1160 + dy} L80 ${1070 + dy} L100 ${1070 + dy} L60 ${1160 + dy}Z M1020 ${1160 + dy} L1060 ${1070 + dy} L1080 ${1070 + dy} L1040 ${1160 + dy}Z" fill="${PK}"/>
+<text class="o" x="${W / 2}" y="${1115 + dy + fs3 * .35}" text-anchor="middle" font-size="${fs3}" fill="#fff" transform="skewX(-8)" transform-origin="${W / 2} ${1115 + dy}">${kx(story)}</text>
+${T(W / 2, 1222 + dy, when, kfitSize(when, 36, 960, .5, 22), `text-anchor="middle" fill="#fff"`)}`;
+  if (tall) s += `<rect x="56" y="${1300 + dy}" width="968" height="150" rx="26" fill="#3a1d2b" stroke="${PK}" stroke-width="2"/>${T(W / 2, 1365 + dy, 'Every pick posted before the game.', 34, `text-anchor="middle" fill="#fff"`)}${T(W / 2, 1415 + dy, 'Every loss shown.', 34, `text-anchor="middle" fill="${PK}"`)}`;
+  s += `<rect x="0" y="${H - 105}" width="${W}" height="4" fill="${PK}"/>${T(56, H - 38, kitHost(), 36, `fill="#fff"`)}
+<rect x="${W - 150}" y="${H - 85}" width="94" height="58" rx="12" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>${T(W - 103, H - 44, '21+', 30, `text-anchor="middle" fill="#fff"`)}</svg>`;
+  return s;
 }
 function kitPropRows(d, g) {
   const PL = d.players.filter(P => P.gid === g.id), rows = [];
@@ -2689,7 +2735,7 @@ async function renderQueue() {
     const done = out.filter(it => qDone(it.key)).length, nextI = Math.max(0, out.findIndex(it => it.t >= Date.now() - 30 * 6e4 && !qDone(it.key)));
     box.innerHTML = `<p class="meta">${out.length - OPT.length} scheduled posts${OPT.length ? ` + ${OPT.length} optional game posts at the bottom` : ''} · morning results first, then a post for every game · ⚠️ Update posts appear here if a game you marked posted changes before it starts · ${done} posted</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn ghost" type="button" id="q-next">Jump to next up</button><label class="note" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="q-hide"> Hide posted</label></div><div></div>`;
-    window.__QUEUE = out; window.__svgPng = svgPng;   // read by the Bluesky poster (a GitHub job that opens this page headless)
+    window.__QUEUE = out; window.__svgPng = svgPng; window.__card = async (sp, a, h, tall) => { const g = D.sports[sp].games.find(x => x.away === a && x.home === h); return g ? svgPng(kitGameCard(await kitAssets(), sp, g, tall), 1080, tall ? 1920 : 1350) : null; };   // read by the Bluesky poster (a GitHub job that opens this page headless)
     kitGallery(box.lastElementChild, out);
     $('q-next').onclick = () => { const f = box.querySelectorAll('figure.kit')[nextI]; if (f) f.scrollIntoView({behavior: 'smooth', block: 'start'}); };
     $('q-hide').onchange = e => box.querySelectorAll('figure.kit').forEach((f, i) => { f.style.display = e.target.checked && qDone(out[i].key) ? 'none' : ''; });
