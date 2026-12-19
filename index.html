@@ -3097,11 +3097,12 @@ function verdictBit(g) {
   const bk = f(g.mkt_p_home), md = f(g.model_p_home), sm = f(g.p_home), cell = (lab, v, hi) => `<div style="flex:1;min-width:0;text-align:center;padding:8px 4px;border-radius:12px;${hi ? 'background:var(--pink-soft,#fde7f1)' : ''}"><div class="meta">${lab}</div><b style="font-size:20px">${v == null ? '—' : pct(v)}</b></div>`;
   let say;
   if (bk == null) say = `No sportsbook line yet, so this is our sims alone: <b>${esc(team)} ${pct(sm)}</b>.`;
-  else { const gap = md == null ? 0 : md - bk;
-    if (Math.abs(gap) < .04) say = `All three agree: <b>${esc(team)}</b>. Book ${pct(bk)}, our model ${pct(md)}, sims ${pct(sm)}.`;
+  else { const gap = md == null ? 0 : md - bk, mv = g.open_spread != null && g.spread != null ? Math.abs(g.spread - g.open_spread) : 0, news = Math.abs(gap) >= .04 && mv >= 3;
+    if (news) say = `The sportsbook line has moved ${mv} points since ${g.open_src === 'first seen' ? 'we first saw it' : 'it opened'}. That usually means injury or lineup news, which our team-ratings model can't fully see, so its ${pct(md)} is behind. Trust the book here; our sims lean on it: <b>${esc(team)} ${pct(sm)}</b>.`;
+    else if (Math.abs(gap) < .04) say = `All three agree: <b>${esc(team)}</b>. Book ${pct(bk)}, our model ${pct(md)}, sims ${pct(sm)}.`;
     else { const mt = gap > 0 ? team : (fh ? gN(g, 'away') : gN(g, 'home'));
       say = `<b>They disagree.</b> Our model is ${Math.round(Math.abs(gap) * 100)} points higher on <b>${esc(mt)}</b> than the sportsbook. What we publish (the sims) blends both: ${esc(team)} ${pct(sm)}. When they've disagreed, the book has usually been closer, so treat this as a lean, not a lock.`; } }
-  return `<div class="panel" style="padding:12px 14px;margin:0 0 10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>The verdict: ${esc(team)}</b>${bk != null && md != null && Math.abs(md - bk) >= .04 ? '<span class="pill" style="background:#b3261e;color:#fff;font-size:12px">Disagreement</span>' : ''}</div>
+  return `<div class="panel" style="padding:12px 14px;margin:0 0 10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>The verdict: ${esc(team)}</b>${bk != null && md != null && Math.abs(md - bk) >= .04 ? (g.open_spread != null && g.spread != null && Math.abs(g.spread - g.open_spread) >= 3 ? '<span class="pill" style="background:#6e5a66;color:#fff;font-size:12px">News moved the line</span>' : '<span class="pill" style="background:#b3261e;color:#fff;font-size:12px">Disagreement</span>') : ''}</div>
     <div style="display:flex;gap:6px;margin:8px 0">${cell('Sportsbook', bk)}${cell('Our model', md)}${cell('Sims (what we post)', sm, 1)}</div><p class="note" style="margin:0">${say} <a href="#record">How each has done</a></p></div>`; }
 function whyLine(g) { const SS = g.sim_split || {}, fh = g.p_home >= .5, fs = fh ? 'home' : 'away', ds = fh ? 'away' : 'home', fp = Math.max(g.p_home, 1 - g.p_home);
   const a = SS[fs], b = SS[ds]; if (!a || a.win == null || !b || b.loss == null) return '';
@@ -3117,8 +3118,12 @@ function formBit(g) { const TS = (D.sports[sport] || {}).team_stats || {}, L = [
   const h = g.h2h; if (h) L.push(`<div><b>Last meeting</b><span>${esc(TN(sport, h.away))} ${h.as_}, ${esc(TN(sport, h.home))} ${h.hs} (${esc(new Date(h.date + 'T12:00:00Z').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}))})</span></div>`);
   return L.join(''); }
 function moveBit(g) { if (g.open_spread == null || g.spread == null) return ''; const d = g.spread - g.open_spread, out = [];
-  if (Math.abs(d) >= 1) { const to = d > 0 ? gN(g, 'away') : gN(g, 'home'), ft = x => `${esc(gN(g, x <= 0 ? 'home' : 'away'))} ${x === 0 ? 'PK' : '−' + Math.abs(x)}`;
-    out.push(`${g.open_src === 'first seen' ? 'First line we saw' : 'Opened'}: ${ft(g.open_spread)}. Now: ${ft(g.spread)}. The line moved ${Math.abs(d)} point${Math.abs(d) === 1 ? '' : 's'} toward <b>${esc(to)}</b>, which usually means money or news on ${esc(to)}.`); }
+  if (Math.abs(d) >= 1.5) { const to = esc(d > 0 ? gN(g, 'away') : gN(g, 'home')), ft = x => `${esc(gN(g, x <= 0 ? 'home' : 'away'))} ${x === 0 ? 'PK' : '−' + Math.abs(x)}`, n = Math.abs(d), o = g.open_src === 'first seen' ? 'the first line we saw' : 'the open';
+    const W = [`${ft(g.open_spread)} at ${o}, ${ft(g.spread)} now: ${n} points toward <b>${to}</b>. Somebody likes ${to}, or knows something.`,
+      `The market has moved ${n} points toward <b>${to}</b> (from ${ft(g.open_spread)} to ${ft(g.spread)}). Big moves like that usually follow injury news or heavy betting.`,
+      `Line watch: ${ft(g.open_spread)} → ${ft(g.spread)}. That's ${n} points of movement toward <b>${to}</b>.`,
+      `Money or news on <b>${to}</b>: the spread went from ${ft(g.open_spread)} to ${ft(g.spread)}.`];
+    let hs = 0; for (const c of String(g.id)) hs = (hs * 31 + c.charCodeAt(0)) | 0; out.push(W[Math.abs(hs) % W.length]); }
   if (g.open_total != null && g.total != null && Math.abs(g.total - g.open_total) >= 2) out.push(`Total ${g.total > g.open_total ? 'up' : 'down'} from ${g.open_total} to ${g.total}.`);
   return out.length ? `<div><b>📈 Line movement</b><span>${out.join(' ')}</span></div>` : ''; }
 function outBit(g) {
@@ -3141,8 +3146,10 @@ function keyPlayersBit(g, P) {
       return `${p.name}${/quest/i.test(p.status || '') ? ' (Q)' : ''}${v != null ? ` ${Math.round(v)} ${LBL[k]} in our sims` : ''}`; };
     if (pick.length) L.push(`<div><b>⭐ ${esc(gN(g, side))}</b><span>${esc(pick.map(desc).join(' · '))}</span></div>`); }
   return L.join(''); }
-function storyBit(g) { const info = [tvBit(g), moveBit(g), formBit(g)].join('');
-  return `${verdictBit(g)}${whyLine(g)}${info ? `<div class="lineup">${info}</div>` : ''}<div class="lineup" id="gkp">${keyPlayersBit(g, null)}</div><div class="lineup">${outBit(g)}</div>`; }
+function storyBit(g) { const info = [tvBit(g), moveBit(g), formBit(g)].join(''), tv = g.tv || (sport === 'nfl' ? nflTV(g) : null), mv = moveBit(g);
+  const pv = [tv && '📺 ' + tv[0].replace(/ \(.*\)$/, ''), mv && '📈 Line moved', 'Form', sport !== 'nba' && 'Key players', "Who's out"].filter(Boolean).join(' · ');
+  return `${verdictBit(g)}${whyLine(g)}<details class="panel" style="padding:10px 14px;margin:0 0 10px"><summary style="cursor:pointer"><b>Before the game</b> <span class="meta">${esc(pv)}</span></summary>
+    ${info ? `<div class="lineup">${info}</div>` : ''}<div class="lineup" id="gkp">${keyPlayersBit(g, null)}</div><div class="lineup">${outBit(g)}</div></details>`; }
 function bowlBit(g) { if (!g.bowl) return ''; const where = [g.venue, g.city].filter(Boolean).join(', ');
   return `<p class="note" style="margin:8px 0 0">🏟️ <b>${esc(g.note || 'Bowl game')}</b>${where ? ` · ${esc(where)}${g.dome ? ' (indoors)' : ''}` : ''}. In bowl and playoff games, players sitting out for the draft or transferring, and interim coaches, can matter a lot. There's no data feed for that we can use, so our sims follow the sportsbook line, which moves when that news breaks. That's why bowls have no player markets.</p>`; }
 function wxBit(g) { const w = g.wx; if (!w || w.wind == null) return '';
