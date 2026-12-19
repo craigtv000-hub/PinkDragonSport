@@ -808,6 +808,7 @@ function side() {
     <div class="kv2" id="bk-r" style="margin-top:8px"></div></div>` : '';
   $('side2').innerHTML = `${storyBit(g)}${r ? `<div class="kv2" style="margin-top:12px">${r}</div>` : ''}<div class="kout" id="glive" hidden></div><div class="kout" id="kout" hidden></div>${book}<div class="kout" id="gwif" hidden></div>${g.anchored ? own : ''}
     ${bowlBit(g)}${wxBit(g)}${lineBit}<details style="margin-top:14px"><summary class="meta">How the sportsbook, our model and the sims have each done</summary><div id="three">${threeBit(g)}</div></details>`;
+  imgBuilder(g);
   if (sport !== 'ncaaf' && sport !== 'nba') props(sport).then(d => { if ($('gkp') && sel === g) $('gkp').innerHTML = keyPlayersBit(g, d.players); }).catch(() => {});
   keyOut(g); whatIf(g); props(sport).catch(() => {}).then(() => liveGame(g));
   if (book) { const go = () => { $('bk-r').innerHTML = bookLine(g, $('bk-t') && $('bk-t').value, $('bk-s') && $('bk-s').value); }; ['bk-t', 'bk-s'].forEach(id => $(id) && $(id).addEventListener('input', go)); go(); }
@@ -890,19 +891,40 @@ function gameStory(sp, g) {
   const SS = g.sim_split || {}, a = SS[fh ? 'home' : 'away'], b = SS[fh ? 'away' : 'home'];
   if (a && b && b.loss != null) return `HOLDS ${N(dog)} TO ${Math.round(b.loss)} IN ITS WINS`.replace(' ITS ', col ? ' ITS ' : ' THEIR ');
   return `${N(fav)} IN ${Math.round(fp * 10)} OF 10 SIMS`; }
+function gameStories(sp, g) {
+  const fh = g.p_home >= .5, fav = fh ? g.home : g.away, dog = fh ? g.away : g.home, fp = Math.max(g.p_home, 1 - g.p_home), N = c => TN(sp, c).toUpperCase(), out = [];
+  const TS = (D.sports[sp] || {}).team_stats || {}, col = sp === 'ncaab' || sp === 'ncaaf', add = x => { if (x && !out.includes(x)) out.push(x); };
+  add(gameStory(sp, g));
+  if (g.open_spread != null && g.spread != null && Math.abs(g.spread - g.open_spread) >= 1.5) { const to = g.spread - g.open_spread > 0 ? g.away : g.home; add(`LINE MOVED ${Math.abs(g.spread - g.open_spread)} PTS TO ${N(to)}`); }
+  if (g.mkt_p_home != null && g.model_p_home != null) { const f = v => Math.round((fh ? v : 1 - v) * 100); add(`BOOK ${f(g.mkt_p_home)}% · OUR MODEL ${f(g.model_p_home)}%`); }
+  if (g.home_rank || g.away_rank) add(g.home_rank && g.away_rank ? `#${g.away_rank} VS #${g.home_rank}` : `#${g.home_rank || g.away_rank} ${N(g.home_rank ? g.home : g.away)}`);
+  for (const t of [fav, dog]) { const T = TS[t] || {}, st = T.streak, l5 = T.last5;
+    if (st && +st.slice(1) >= 2) add(`${N(t)} ${st[0] === 'W' ? 'WON' : 'LOST'} ${st.slice(1)} STRAIGHT`);
+    if (l5 && l5.n >= 5) add(`${N(t)} ${l5.w}–${l5.n - l5.w} IN LAST ${l5.n}`); }
+  const SS = g.sim_split || {}, a = SS[fh ? 'home' : 'away'], b = SS[fh ? 'away' : 'home'];
+  if (a && b && b.loss != null) add(`HOLDS ${N(dog)} TO ${Math.round(b.loss)} IN ${col ? 'ITS' : 'THEIR'} WINS`);
+  add(`UPSET WATCH: ${N(dog)} ${Math.round((1 - fp) * 100)}%`);
+  if (g.p_over != null && g.total != null && Math.abs(g.p_over - .5) >= .04) add(`${g.p_over >= .5 ? 'OVER' : 'UNDER'} ${g.total} IN ${Math.round(Math.max(g.p_over, 1 - g.p_over) * 100)}% OF SIMS`);
+  if (g.h2h) add(`LAST MEETING: ${N(g.h2h.away)} ${g.h2h.as_}, ${N(g.h2h.home)} ${g.h2h.hs}`);
+  if (g.bowl && g.note) add(String(g.note).toUpperCase().replace(/ GAME$/, ''));
+  return out; }
 // rough text width, so long names shrink to fit instead of running off the card
 const kw = (t, size, k) => String(t).length * size * k;
 const kfitSize = (t, size, maxw, k, min) => { let z = size; while (z > (min || 20) && kw(t, z, k) > maxw) z -= 2; return z; };
-function kitGameCard(A, sp, g, tall) {
-  const W = 1080, H = tall ? 1920 : 1350, dy = tall ? 250 : 0, PK = '#EE1173', PL = '#2A1520', fh = g.p_home >= .5;
-  const fp = Math.max(g.p_home, 1 - g.p_home), pv = fp > .995 ? '>99%' : Math.round(fp * 100) + '%', fav = TN(sp, fh ? g.home : g.away).toUpperCase();
+function kitGameCard(A, sp, g, tall, o) {
+  o = o || {}; const W = 1080, H = tall ? 1920 : 1350, dy = tall ? 250 : 0, PK = '#EE1173', PL = '#2A1520', fh0 = g.p_home >= .5, fh = o.side ? o.side === 'home' : fh0;
+  const fp = fh ? g.p_home : 1 - g.p_home, pv = fp > .995 ? '>99%' : fp < .005 ? '<1%' : Math.round(fp * 100) + '%', fav = TN(sp, fh ? g.home : g.away).toUpperCase();
   const away = TN(sp, g.away).toUpperCase(), home = TN(sp, g.home).toUpperCase(), sa = ps(g.proj_away, sp), sh = ps(g.proj_home, sp);
   const tv = g.tv || (sp === 'nfl' ? nflTV(g) : null), d0 = new Date(g.date);
   const when = d0.toLocaleDateString('en-US', {timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric'}).replace(',', '') + '  ·  ' + d0.toLocaleTimeString('en-US', {timeZone: TZ, hour: 'numeric', minute: '2-digit'}) + ' ET' + (tv ? '   |   ' + tv[0].replace(/ \(.*\)$/, '') : '');
-  const story = gameStory(sp, g), win = `${fav} WIN${sp === 'ncaab' || sp === 'ncaaf' ? 'S' : ''}`;
+  const story = (o.story != null ? o.story : gameStory(sp, g)).toUpperCase(), win = `${fav} WIN${sp === 'ncaab' || sp === 'ncaaf' ? 'S' : ''}`;
   const T = (x, y, txt, size, opt = '') => `<text x="${x}" y="${y}" font-size="${size}" ${opt}>${kx(txt)}</text>`;
   const fs1 = kfitSize(win, 104, 860, .62, 48), big = Math.max(sa.length, sh.length) >= 3, fs2 = Math.min(kfitSize(away, 60, big ? 200 : 230, .6, 26), kfitSize(home, 60, big ? 200 : 230, .6, 26)), fs3 = kfitSize(story, 56, 820, .6, 30);
   const full = `${g.away_name}`.toUpperCase(), full2 = `${g.home_name}`.toUpperCase(), fs4 = kfitSize(full + ' AT ' + full2, 36, 960, .66, 20);
+  const B = [['m', 790, 75, o.matchup !== false], ['sc', 865, 190, o.score !== false], ['st', 1060, 120, o.showStory !== false && !!story], ['w', 1185, 60, o.when !== false]].filter(b => b[3]);
+  const used = B.reduce((a, b) => a + b[2], 0); let yy = 775 + Math.max(0, (470 - used) / 2); const OFF = {};
+  for (const b of B) { OFF[b[0]] = yy - b[1]; yy += b[2]; }
+  const G = (k, svg) => k in OFF ? `<g transform="translate(0,${OFF[k]})">${svg}</g>` : '';
   let s = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
 <defs><style>@font-face{font-family:KI;src:url(${A.inter}) format('woff2');font-weight:100 900}@font-face{font-family:KO;src:url(${A.outfit}) format('woff2');font-weight:100 900}
 text{font-family:KI,Inter,Arial,sans-serif;font-weight:700}.o{font-family:KO,Outfit,Arial,sans-serif;font-weight:800}<\/style>
@@ -917,18 +939,17 @@ text{font-family:KI,Inter,Arial,sans-serif;font-weight:700}.o{font-family:KO,Out
 <text class="o" x="${W / 2}" y="${625 + dy + fs1 * .36}" text-anchor="middle" font-size="${fs1}" fill="#fff">${kx(win)}</text>
 <line x1="150" y1="${728 + dy}" x2="340" y2="${728 + dy}" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><line x1="740" y1="${728 + dy}" x2="930" y2="${728 + dy}" stroke="#fff" stroke-opacity=".5" stroke-width="3"/>
 ${T(W / 2, 740 + dy, 'IN 10,000 SIMS', 34, `text-anchor="middle" fill="#fff" letter-spacing="4"`)}
-<text x="${W / 2}" y="${835 + dy}" text-anchor="middle" font-size="${fs4}" fill="#fff">${kx(full)} <tspan fill="${PK}">at</tspan> ${kx(full2)}</text>
-<path d="M380 ${905 + dy} L400 ${870 + dy} L680 ${870 + dy} L700 ${905 + dy}Z" fill="${PL}" stroke="${PK}" stroke-opacity=".5" stroke-width="2"/>
-${T(W / 2, 897 + dy, 'PROJECTED SCORE', 24, `text-anchor="middle" fill="${PK}" letter-spacing="2"`)}`;
+${G('m', `<text x="${W / 2}" y="${835 + dy}" text-anchor="middle" font-size="${fs4}" fill="#fff">${kx(full)} <tspan fill="${PK}">at</tspan> ${kx(full2)}</text>`)}
+${G('sc', `<path d="M380 ${905 + dy} L400 ${870 + dy} L680 ${870 + dy} L700 ${905 + dy}Z" fill="${PL}" stroke="${PK}" stroke-opacity=".5" stroke-width="2"/>
+${T(W / 2, 897 + dy, 'PROJECTED SCORE', 24, `text-anchor="middle" fill="${PK}" letter-spacing="2"`)}`)}`;
   const plate = (x, name, sc, left) => `<path d="M${x} ${915 + dy} L${x + 400} ${915 + dy} L${x + 430} ${960 + dy} L${x + 400} ${1035 + dy} L${x} ${1035 + dy} L${x - 30} ${975 + dy}Z" fill="#3a1d2b" stroke="${PK}" stroke-width="3" transform="${left ? '' : ''}"/>
 <line x1="${x + (big ? 260 : 285)}" y1="${930 + dy}" x2="${x + (big ? 260 : 285)}" y2="${1020 + dy}" stroke="${PK}" stroke-opacity=".6" stroke-width="2"/>
 <text class="o" x="${x + (big ? 125 : 140)}" y="${997 + dy}" text-anchor="middle" font-size="${fs2}" fill="#fff">${kx(name)}</text>
 <text class="o" x="${x + (big ? 335 : 345)}" y="${1000 + dy}" text-anchor="middle" font-size="${big ? 60 : 68}" fill="#fff">${kx(sc)}</text>`;
-  s += plate(70, away, sa, 1) + plate(580, home, sh, 0);
-  s += `<path d="M500 ${950 + dy} L590 ${950 + dy} L580 ${1000 + dy} L490 ${1000 + dy}Z" fill="${PL}" stroke="${PK}" stroke-width="2"/>${T(540, 986 + dy, 'AT', 30, `class="o" text-anchor="middle" fill="#fff"`)}
-<path d="M90 ${1160 + dy} L130 ${1070 + dy} L1010 ${1070 + dy} L970 ${1160 + dy}Z" fill="${PK}"/><path d="M40 ${1160 + dy} L80 ${1070 + dy} L100 ${1070 + dy} L60 ${1160 + dy}Z M1020 ${1160 + dy} L1060 ${1070 + dy} L1080 ${1070 + dy} L1040 ${1160 + dy}Z" fill="${PK}"/>
-<text class="o" x="${W / 2}" y="${1115 + dy + fs3 * .35}" text-anchor="middle" font-size="${fs3}" fill="#fff" transform="skewX(-8)" transform-origin="${W / 2} ${1115 + dy}">${kx(story)}</text>
-${T(W / 2, 1222 + dy, when, kfitSize(when, 36, 960, .5, 22), `text-anchor="middle" fill="#fff"`)}`;
+  let sc2 = plate(70, away, sa, 1) + plate(580, home, sh, 0);
+  sc2 += `<path d="M500 ${950 + dy} L590 ${950 + dy} L580 ${1000 + dy} L490 ${1000 + dy}Z" fill="${PL}" stroke="${PK}" stroke-width="2"/>${T(540, 986 + dy, 'AT', 30, `class="o" text-anchor="middle" fill="#fff"`)}`;
+  s += G('sc', sc2) + G('st', `<path d="M90 ${1160 + dy} L130 ${1070 + dy} L1010 ${1070 + dy} L970 ${1160 + dy}Z" fill="${PK}"/><path d="M40 ${1160 + dy} L80 ${1070 + dy} L100 ${1070 + dy} L60 ${1160 + dy}Z M1020 ${1160 + dy} L1060 ${1070 + dy} L1080 ${1070 + dy} L1040 ${1160 + dy}Z" fill="${PK}"/>
+<text class="o" x="${W / 2}" y="${1115 + dy + fs3 * .35}" text-anchor="middle" font-size="${fs3}" fill="#fff" transform="skewX(-8)" transform-origin="${W / 2} ${1115 + dy}">${kx(story)}</text>`) + G('w', T(W / 2, 1222 + dy, when, kfitSize(when, 36, 960, .5, 22), `text-anchor="middle" fill="#fff"`));
   if (tall) s += `<rect x="56" y="${1300 + dy}" width="968" height="150" rx="26" fill="#3a1d2b" stroke="${PK}" stroke-width="2"/>${T(W / 2, 1365 + dy, 'Every pick posted before the game.', 34, `text-anchor="middle" fill="#fff"`)}${T(W / 2, 1415 + dy, 'Every loss shown.', 34, `text-anchor="middle" fill="${PK}"`)}`;
   s += `<rect x="0" y="${H - 105}" width="${W}" height="4" fill="${PK}"/>${T(56, H - 38, kitHost(), 36, `fill="#fff"`)}
 <rect x="${W - 150}" y="${H - 85}" width="94" height="58" rx="12" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>${T(W - 103, H - 44, '21+', 30, `text-anchor="middle" fill="#fff"`)}</svg>`;
@@ -3192,9 +3213,38 @@ function keyPlayersBit(g, P) {
       return `${p.name}${/quest/i.test(p.status || '') ? ' (Q)' : ''}${v != null ? ` ${Math.round(v)} ${LBL[k]} in our sims` : ''}`; };
     if (pick.length) L.push(`<div><b>⭐ ${esc(gN(g, side))}</b><span>${esc(pick.map(desc).join(' · '))}</span></div>`); }
   return L.join(''); }
+// image builder on each game: pick what goes in the post image, see it, save it, copy the words
+function imgBuilder(g) {
+  const box = $('imgb'); if (!box || g.p_home == null) return;
+  const st = gameStories(sport, g), fh = g.p_home >= .5, me = {tall: false, side: fh ? 'home' : 'away', story: st[0] || '', matchup: true, score: true, when: true, showStory: true};
+  const opt = (v, l, on) => `<option value="${esc(v)}" ${on ? 'selected' : ''}>${esc(l)}</option>`, sel_ = 'font:500 15px Inter,sans-serif;min-height:40px;padding:0 10px;border:1px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink);max-width:100%';
+  box.innerHTML = `<details class="panel" style="padding:10px 14px;margin:0 0 10px"><summary style="cursor:pointer"><b>🎨 Make a post image</b> <span class="meta">pick what's in it, then save</span></summary>
+    <div style="display:grid;gap:8px;margin-top:10px">
+      <label class="note">Size <select id="ib-size" style="${sel_}">${opt('post', 'Feed post (4:5)', 1)}${opt('tall', 'Story (9:16)')}</select></label>
+      <label class="note">Big number for <select id="ib-side" style="${sel_}">${opt(fh ? 'home' : 'away', TN(sport, fh ? g.home : g.away) + ' (our pick)', 1)}${opt(fh ? 'away' : 'home', TN(sport, fh ? g.away : g.home) + ' (upset angle)')}</select></label>
+      <label class="note">Story strip <select id="ib-story" style="${sel_}">${st.map((x, i) => opt(x, x, i === 0)).join('')}${opt('__custom', 'Write my own…')}${opt('__none', 'No strip')}</select></label>
+      <input id="ib-custom" type="text" maxlength="40" placeholder="Your strip text (max 40 letters)" hidden style="${sel_}">
+      <div class="note" style="display:flex;gap:14px;flex-wrap:wrap"><label><input type="checkbox" id="ib-m" checked> Team names</label><label><input type="checkbox" id="ib-sc" checked> Projected score</label><label><input type="checkbox" id="ib-w" checked> Day, time, TV</label></div>
+      <img id="ib-img" alt="Post image preview" style="width:100%;max-width:420px;border-radius:12px;border:1px solid var(--rule)">
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="ib-save">Save image</button><button class="btn ghost" type="button" id="ib-copy">Copy post text</button><button class="btn ghost" type="button" id="ib-reply">Copy reply</button></div>
+    </div></details>`;
+  let blob = null, t = 0, url = null;
+  const draw = async () => { const A = await kitAssets(), svg = kitGameCard(A, sport, g, me.tall, me);
+    blob = await svgPng(svg, 1080, me.tall ? 1920 : 1350); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); $('ib-img').src = url; };
+  const go = () => { clearTimeout(t); t = setTimeout(() => draw().catch(e => console.error(e)), 120); };
+  const read = () => { const v = $('ib-story').value; $('ib-custom').hidden = v !== '__custom';
+    Object.assign(me, {tall: $('ib-size').value === 'tall', side: $('ib-side').value, matchup: $('ib-m').checked, score: $('ib-sc').checked, when: $('ib-w').checked,
+      showStory: v !== '__none', story: v === '__custom' ? $('ib-custom').value : v === '__none' ? '' : v}); go(); };
+  box.querySelectorAll('select,input').forEach(el => el.addEventListener(el.type === 'text' ? 'input' : 'change', read));
+  box.querySelector('details').addEventListener('toggle', e => { if (e.target.open && !blob) go(); });
+  const key = 'gi-' + g.id + '-' + Date.now();
+  $('ib-save').onclick = () => blob && saveBlob(blob, `${gslug(sport, g)}${me.tall ? '-story' : ''}.png`, $('ib-save'));
+  $('ib-copy').onclick = () => copySlipText(qGameText3(sport, g, null, key), $('ib-copy'));
+  $('ib-reply').onclick = () => copySlipText(qReplyText(sport, g, null, key), $('ib-reply'));
+}
 function storyBit(g) { const info = [tvBit(g), moveBit(g), formBit(g)].join(''), tv = g.tv || (sport === 'nfl' ? nflTV(g) : null), mv = moveBit(g);
   const pv = [tv && '📺 ' + tv[0].replace(/ \(.*\)$/, ''), mv && '📈 Line moved', 'Form', sport !== 'nba' && 'Key players', "Who's out"].filter(Boolean).join(' · ');
-  return `${verdictBit(g)}${whyLine(g)}<details class="panel" style="padding:10px 14px;margin:0 0 10px"><summary style="cursor:pointer"><b>Before the game</b> <span class="meta">${esc(pv)}</span></summary>
+  return `${verdictBit(g)}${whyLine(g)}<div id="imgb"></div><details class="panel" style="padding:10px 14px;margin:0 0 10px"><summary style="cursor:pointer"><b>Before the game</b> <span class="meta">${esc(pv)}</span></summary>
     ${info ? `<div class="lineup">${info}</div>` : ''}<div class="lineup" id="gkp">${keyPlayersBit(g, null)}</div><div class="lineup">${outBit(g)}</div></details>`; }
 function bowlBit(g) { if (!g.bowl) return ''; const where = [g.venue, g.city].filter(Boolean).join(', ');
   return `<p class="note" style="margin:8px 0 0">🏟️ <b>${esc(g.note || 'Bowl game')}</b>${where ? ` · ${esc(where)}${g.dome ? ' (indoors)' : ''}` : ''}. In bowl and playoff games, players sitting out for the draft or transferring, and interim coaches, can matter a lot. There's no data feed for that we can use, so our sims follow the sportsbook line, which moves when that news breaks. That's why bowls have no player markets.</p>`; }
