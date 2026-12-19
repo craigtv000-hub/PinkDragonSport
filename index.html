@@ -3112,7 +3112,7 @@ function whyLine(g) { const SS = g.sim_split || {}, fh = g.p_home >= .5, fs = fh
   return `<p style="margin:0 0 10px;font-size:16px;line-height:1.45">💡 ${esc(qNames(sport, txt))}</p>`; }
 function formBit(g) { const TS = (D.sports[sport] || {}).team_stats || {}, L = [];
   for (const side of ['away', 'home']) { const T = TS[g[side]]; if (!T) continue; const l5 = T.last5, st = T.streak;
-    const bits = []; if (st) bits.push((st[0] === 'W' ? 'Won ' : 'Lost ') + st.slice(1) + ' straight'); if (l5 && l5.n >= 3) bits.push(`${l5.w}–${l5.n - l5.w} last ${l5.n} (${l5.m >= 0 ? '+' : ''}${l5.m.toFixed(1)} a game)`);
+    const bits = []; if (st) bits.push(st.slice(1) === '1' ? (st[0] === 'W' ? 'Won last game' : 'Lost last game') : (st[0] === 'W' ? 'Won ' : 'Lost ') + st.slice(1) + ' straight'); if (l5 && l5.n >= 3) bits.push(`${l5.w}–${l5.n - l5.w} last ${l5.n} (${l5.m >= 0 ? '+' : ''}${l5.m.toFixed(1)} a game)`);
     if (bits.length) L.push(`<div><b>${esc(gN(g, side))}</b><span>${esc(bits.join(' · '))}</span></div>`); }
   const h = g.h2h; if (h) L.push(`<div><b>Last meeting</b><span>${esc(TN(sport, h.away))} ${h.as_}, ${esc(TN(sport, h.home))} ${h.hs} (${esc(new Date(h.date + 'T12:00:00Z').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}))})</span></div>`);
   return L.join(''); }
