@@ -325,7 +325,6 @@ html.web .needs-claude{display:none!important}
 <section class="view band" id="v-terms">
   <div class="wrap" style="max-width:860px">
     <h2>Terms, in plain language</h2>
-    <p class="note owner-only">Draft for review. Have a lawyer check these before charging anyone or launching publicly. (Only you see this note.)</p>
     <h3 class="th">What this is</h3>
     <p>Pink Dragon Sports is a sports research tool. It publishes computer simulations, projections and comparisons with market prices. It is not a sportsbook, does not accept or place bets, and nothing on it is betting, financial or legal advice.</p>
     <h3 class="th">No guarantees</h3>
@@ -375,16 +374,14 @@ html.web .needs-claude{display:none!important}
 
 <section class="view band" id="v-today">
   <div class="wrap">
-    <div class="hero" id="thero"><h1 style="margin:6px 0 6px;font:800 34px/1.1 Outfit,Inter,sans-serif">Every game. 10,000 simulations.</h1>
-      <p style="margin:0 0 10px;font-size:17px;line-height:1.45">See who's projected to win, the likely score and why. Every pick is published before the game and graded after, losses included. Always free.</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" onclick="document.getElementById('tfeat').scrollIntoView({behavior:'smooth'})">Today's best games</button><a class="btn ghost" href="#record">Our public record</a></div></div>
-    <div id="audit"></div>
-    <h2 id="tfeat" style="margin:22px 0 4px">Today's best games</h2>
-    <p class="note" style="margin:0 0 10px">The games with the best stories in our sims today.</p>
+    <div class="hero" id="thero"><h1 style="margin:4px 0 4px;font:800 26px/1.15 Outfit,Inter,sans-serif">Every game. 10,000 simulations.</h1>
+      <p class="note" style="margin:0 0 8px">Every pick is posted before the game and graded after, losses included. Free. 21+, research, not betting advice. <a href="/record/">Our record</a> · <a href="/upset-watch/">Upset Watch</a> · <a href="/methodology/">How it works</a></p></div>
+    <h2 id="tfeat" style="margin:10px 0 4px">Today's best games</h2>
     <div class="feat" id="tfeatl"></div>
+    <div id="audit"></div>
     <div class="signup" data-signup hidden><div><b>Get the free weekly email</b><span>Our graded results, fantasy playoff starts and the week’s best games. No spam, unsubscribe any time.</span></div><a target="_blank" rel="noopener" data-signup-link>Sign up free</a></div>
-    <div id="tupset"></div>
     <div class="panel dis" id="disagree" hidden></div>
+    <div id="tupset"></div>
     <h2 id="thead" style="margin:22px 0 4px"></h2>
     <p class="note" id="tnote" style="margin:0 0 12px"></p>
     <div class="tchips" id="tchips" role="group" aria-label="Filter by sport"></div>
@@ -1470,7 +1467,7 @@ function renderFeatured() {
   const now = new Date(), t = etDay(now), all = [];
   for (const sp of TORDER) for (const g of ((D.sports[sp] || {}).games || [])) if (etDay(g.date) === t && new Date(g.date) > now && g.p_home != null) all.push([sp, g]);
   const F = all.sort((a, b) => storyScore(...b) - storyScore(...a)).slice(0, 6);
-  $('tfeat').hidden = $('tfeatl').hidden = !F.length; if ($('tfeat').nextElementSibling) $('tfeat').nextElementSibling.hidden = !F.length;
+  $('tfeat').hidden = $('tfeatl').hidden = !F.length;
   $('tfeatl').innerHTML = F.map(([sp, g]) => { const fh = g.p_home >= .5, fav = TN(sp, fh ? g.home : g.away), fp = Math.max(g.p_home, 1 - g.p_home), tv = g.tv || (sp === 'nfl' ? nflTV(g) : null);
     return `<button class="fc" data-tsp="${sp}" data-tid="${esc(g.id)}"><div><span class="fs">${SHORTN[sp]}</span><span class="meta">${esc(fmtTime(g.date))}${tv ? ' · ' + esc(tv[0].replace(/ \(.*\)$/, '')) : ''}</span></div>
       <div style="margin-top:6px;font-weight:700">${g.away_rank ? '#' + esc(g.away_rank) + ' ' : ''}${esc(TN(sp, g.away))} <span class="meta">at</span> ${g.home_rank ? '#' + esc(g.home_rank) + ' ' : ''}${esc(TN(sp, g.home))}</div>
