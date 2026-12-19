@@ -129,7 +129,9 @@ def main():
     tok, did = sess["accessJwt"], sess["did"]
     try:   # never post the same thing twice, even if the posted list was lost on a restart
         feed = xrpc(f"app.bsky.feed.getAuthorFeed?actor={did}&limit=50", token=tok)
-        seen = {(x["post"]["record"].get("text") or "").split("\n")[0] for x in feed.get("feed", [])}
+        cut = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=12)).isoformat()
+        seen = {(x["post"]["record"].get("text") or "").split("\n")[0] for x in feed.get("feed", [])
+                if (x["post"]["record"].get("createdAt") or "") >= cut[:19]}   # only today's posts; daily posts can repeat their opening line
     except Exception:
         seen = set()
     for i in due[:MAX_PER_RUN]:
