@@ -5,8 +5,8 @@
 <script>
 (function(){try{var h=location.hash;if(h==='#me'||h==='#me-off'){h==='#me'?localStorage.setItem('pd_me','1'):localStorage.removeItem('pd_me');history.replaceState(null,'',location.pathname+(h==='#me'?'#queue':''));
 addEventListener('DOMContentLoaded',function(){var d=document.createElement('div');d.textContent=h==='#me'?'Done. This device no longer counts in Google Analytics. Here is your post queue.':'This device counts in Google Analytics again.';d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f1220;color:#fff;padding:12px 18px;border-radius:12px;font:600 15px system-ui;z-index:9999';document.body.appendChild(d);setTimeout(function(){d.remove()},5000);});}
-if(/[?&]review/.test(location.search))localStorage.setItem('pd_me','1');   // reviewer links (?review) never count in analytics
-if(localStorage.getItem('pd_me'))window['ga-disable-G-8SPYW7LWRC']=true;}catch(e){}})();
+if(/[?&]review(&|=|$)/.test(location.search))localStorage.setItem('pd_rev','1');   // reviewer links (?review) never count in analytics
+if(localStorage.getItem('pd_me')||localStorage.getItem('pd_rev'))window['ga-disable-G-8SPYW7LWRC']=true;}catch(e){}})();
 window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
 gtag('js',new Date());gtag('config','G-8SPYW7LWRC',{send_page_view:false});
 (function(){var last='';function pv(){var h=(location.hash||'').replace(/^#/,'').split('?')[0];var path=!h?'/home':h.indexOf('-')>0?'/games/'+h:'/'+h;if(path===last)return;last=path;
@@ -266,8 +266,10 @@ a.brand{display:flex;text-decoration:none}
 .bk span{display:block;font-size:11.5px;color:var(--quiet);white-space:nowrap}.bk b{display:block;font:800 16px Outfit,Inter,sans-serif;font-variant-numeric:tabular-nums}
 .bk i{display:block;font-style:normal;font-size:11px;color:var(--quiet);font-variant-numeric:tabular-nums}.bk.hi{background:#e8f5ec;border-color:#9fd3b0}
 .tblw{overflow-x:auto;max-width:100%}
+.owner-only{display:none!important}html.owner .owner-only{display:revert!important}
 html.web .needs-claude{display:none!important}
 </style>
+<script>try{if(localStorage.getItem("pd_me"))document.documentElement.classList.add("owner")}catch(e){}</script>
 </head>
 <body>
 <section class="band top">
@@ -318,7 +320,7 @@ html.web .needs-claude{display:none!important}
 <section class="view band" id="v-terms">
   <div class="wrap" style="max-width:860px">
     <h2>Terms, in plain language</h2>
-    <p class="note">Draft for review. Have a lawyer check these before charging anyone or launching publicly.</p>
+    <p class="note owner-only">Draft for review. Have a lawyer check these before charging anyone or launching publicly. (Only you see this note.)</p>
     <h3 class="th">What this is</h3>
     <p>Pink Dragon Sports is a sports research tool. It publishes computer simulations, projections and comparisons with market prices. It is not a sportsbook, does not accept or place bets, and nothing on it is betting, financial or legal advice.</p>
     <h3 class="th">No guarantees</h3>
@@ -411,8 +413,8 @@ html.web .needs-claude{display:none!important}
       <a href="#fantasy"><b>Fantasy</b><span>Start/sit, waiver pickups and projections for your league.</span></a>
       <a href="#draft"><b>Draft</b><span>The race for the top pick and the most-simmed mock draft.</span></a>
       <a href="#mine"><b>My stuff</b><span>Teams and players you follow, your bets and record, and your Sleeper team.</span></a>
-      <a href="#queue" class="needs-claude"><b>Post queue</b><span>Today's posts in order, ready to save and copy.</span></a>
-      <a href="#share"><b>Share images</b><span>Today's graphics, videos and post text, ready for social.</span></a>
+      <a href="#queue" class="needs-claude owner-only"><b>Post queue</b><span>Today's posts in order, ready to save and copy.</span></a>
+      <a href="#share" class="owner-only"><b>Share images</b><span>Today's graphics, videos and post text, ready for social.</span></a>
       <a href="#ask" class="needs-claude"><b>Ask</b><span>Ask a question about any game, player or prop.</span></a>
       <a href="#" id="a2hs"><b>Put it on your home screen</b><span>Open Pink Dragon like an app, one tap from your home screen.</span></a>
       <a href="#welcome"><b>How it works</b><span>What Pink Dragon Sports is, how the sims work, and where the data comes from.</span></a>
