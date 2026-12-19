@@ -127,8 +127,17 @@ def main():
         return 0
     sess = xrpc("com.atproto.server.createSession", {"identifier": handle, "password": pw})
     tok, did = sess["accessJwt"], sess["did"]
+    try:   # never post the same thing twice, even if the posted list was lost on a restart
+        feed = xrpc(f"app.bsky.feed.getAuthorFeed?actor={did}&limit=50", token=tok)
+        seen = {(x["post"]["record"].get("text") or "").split("\n")[0] for x in feed.get("feed", [])}
+    except Exception:
+        seen = set()
     for i in due[:MAX_PER_RUN]:
         text = fit(i["text"])
+        if text.split("\n")[0] in seen:
+            st[f"{today}:{i['key']}"] = today
+            print("bluesky: already posted, skipping", i["label"])
+            continue
         rec = {"$type": "app.bsky.feed.post", "text": text, "createdAt": dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z"),
                "langs": ["en"], "facets": facets(text)}
         if i.get("img"):
