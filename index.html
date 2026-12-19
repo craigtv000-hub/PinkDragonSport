@@ -267,6 +267,11 @@ a.brand{display:flex;text-decoration:none}
 .bk i{display:block;font-style:normal;font-size:11px;color:var(--quiet);font-variant-numeric:tabular-nums}.bk.hi{background:#e8f5ec;border-color:#9fd3b0}
 .tblw{overflow-x:auto;max-width:100%}
 .owner-only{display:none!important}html.owner .owner-only{display:revert!important}
+.feat{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.fc{display:block;text-align:left;width:100%;border:1px solid var(--rule);border-radius:16px;padding:12px 14px;background:var(--card);color:var(--ink);cursor:pointer;font:inherit}
+.fc .fs{display:inline-block;background:#EE1173;color:#fff;border-radius:8px;padding:1px 8px;font:700 12px Inter,sans-serif;margin-right:6px}
+.fc .fp{font:800 30px/1.1 Outfit,Inter,sans-serif;color:#EE1173;margin:6px 0 2px}.fc .fst{margin-top:8px;padding:6px 10px;border-radius:10px;background:#2A1520;color:#fff;font:700 14px Inter,sans-serif}
+.uw{display:grid;gap:6px}.uw button{display:flex;justify-content:space-between;gap:10px;text-align:left;border:1px solid var(--rule);border-radius:12px;padding:10px 12px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
 html.web .needs-claude{display:none!important}
 </style>
 <script>try{if(localStorage.getItem("pd_me"))document.documentElement.classList.add("owner")}catch(e){}</script>
@@ -370,15 +375,22 @@ html.web .needs-claude{display:none!important}
 
 <section class="view band" id="v-today">
   <div class="wrap">
+    <div class="hero" id="thero"><h1 style="margin:6px 0 6px;font:800 34px/1.1 Outfit,Inter,sans-serif">Every game. 10,000 simulations.</h1>
+      <p style="margin:0 0 10px;font-size:17px;line-height:1.45">See who's projected to win, the likely score and why. Every pick is published before the game and graded after, losses included. Always free.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" onclick="document.getElementById('tfeat').scrollIntoView({behavior:'smooth'})">Today's best games</button><a class="btn ghost" href="#record">Our public record</a></div></div>
     <div id="audit"></div>
-    <h2 id="thead" style="margin:18px 0 4px"></h2>
+    <h2 id="tfeat" style="margin:22px 0 4px">Today's best games</h2>
+    <p class="note" style="margin:0 0 10px">The games with the best stories in our sims today.</p>
+    <div class="feat" id="tfeatl"></div>
+    <div class="signup" data-signup hidden><div><b>Get the free weekly email</b><span>Our graded results, fantasy playoff starts and the week’s best games. No spam, unsubscribe any time.</span></div><a target="_blank" rel="noopener" data-signup-link>Sign up free</a></div>
+    <div id="tupset"></div>
+    <div class="panel dis" id="disagree" hidden></div>
+    <h2 id="thead" style="margin:22px 0 4px"></h2>
     <p class="note" id="tnote" style="margin:0 0 12px"></p>
     <div class="tchips" id="tchips" role="group" aria-label="Filter by sport"></div>
     <div id="tlist"></div>
     <div id="tnext"></div>
     <a class="beatcta" href="#beat" style="margin-top:18px"><span>🐉</span><div><b>Beat the Dragon</b><small id="beatctas">Pick today's winners against our 10,000 sims. Free, just for fun.</small></div><i>Play</i></a>
-    <div class="panel dis" id="disagree" hidden></div>
-    <div class="signup" data-signup hidden><div><b>Get the free weekly email</b><span>Our graded results, fantasy playoff starts and the week’s best games. No spam, unsubscribe any time.</span></div><a target="_blank" rel="noopener" data-signup-link>Sign up free</a></div>
   </div>
 </section>
 
@@ -801,15 +813,17 @@ function side() {
   $('glink').onclick = async () => { const L = gameLink(sport, g) || location.href.split('#')[0] + '#' + gslug(sport, g);
     try { await navigator.clipboard.writeText(L); $('glink').textContent = 'Link copied'; } catch (x) { $('glink').textContent = L; } };
   let r = '';
-  if (g.p_home_cover != null) r += `<div>${esc(g.home)} covers ${esc(line)}</div><b>${pct(g.p_home_cover)}</b>`;
-  if (g.p_over != null) r += `<div>Over ${esc(tot)} ${sport === 'nhl' ? 'goals' : 'points'}</div><b>${pct(g.p_over)}</b>`;
+  const n50 = v => Math.abs(v - .5) < .03;
+  if (g.p_home_cover != null) r += `<div>${esc(g.home)} covers ${esc(line)}</div><b>${n50(g.p_home_cover) && g.anchored ? 'Coin flip' : pct(g.p_home_cover)}</b>`;
+  if (g.p_over != null) r += `<div>Over ${esc(tot)} ${sport === 'nhl' ? 'goals' : 'points'}</div><b>${n50(g.p_over) && g.anchored ? 'Coin flip' : pct(g.p_over)}</b>`;
+  const n50note = g.anchored && ((g.p_home_cover != null && n50(g.p_home_cover)) || (g.p_over != null && n50(g.p_over))) ? '<p class="note" style="margin:6px 0 0">Coin flip: our sims start from the betting line, so the spread and total land near 50% by design. The edge, if any, is in the win chance and the player numbers.</p>' : '';
   if (g.p_ot) r += `<div>Goes to overtime</div><b>${pct(g.p_ot)}</b>`;
   const own = g.model_p_home != null ? `<p class="note" style="margin:12px 0 0">Our own ratings, without the line: ${esc(g.model_p_home >= .5 ? g.home : g.away)} ${pct(Math.max(g.model_p_home, 1 - g.model_p_home))}. When they disagree with the line, the line has usually been right.</p>` : '';
   const book = g.anchored && (g.total != null || g.spread != null) && new Date(g.date) > new Date() ? `<div class="panel" style="margin-top:12px;padding:12px 14px"><b>Different line at your book?</b>
     <p class="note" style="margin:4px 0 8px">Our line comes from ${esc(bookName(g))}. Other books can be a half point or more off. Type their number and we'll re-price it from the same sims.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${g.total != null ? `<label class="note">Total <input id="bk-t" type="text" inputmode="decimal" value="${esc(g.total)}" style="width:90px"></label>` : ''}${g.spread != null ? `<label class="note">${esc(g.home)} spread <input id="bk-s" type="text" inputmode="decimal" value="${esc(g.spread)}" style="width:90px"></label>` : ''}</div>
     <div class="kv2" id="bk-r" style="margin-top:8px"></div></div>` : '';
-  $('side2').innerHTML = `${storyBit(g)}${r ? `<div class="kv2" style="margin-top:12px">${r}</div>` : ''}<div class="kout" id="glive" hidden></div><div class="kout" id="kout" hidden></div>${book}<div class="kout" id="gwif" hidden></div>${g.anchored ? own : ''}
+  $('side2').innerHTML = `${storyBit(g)}${r ? `<div class="kv2" style="margin-top:12px">${r}</div>${n50note}` : ''}<div class="kout" id="glive" hidden></div><div class="kout" id="kout" hidden></div>${book}<div class="kout" id="gwif" hidden></div>${g.anchored ? own : ''}
     ${bowlBit(g)}${wxBit(g)}${lineBit}<details style="margin-top:14px"><summary class="meta">How the sportsbook, our model and the sims have each done</summary><div id="three">${threeBit(g)}</div></details>`;
   imgBuilder(g);
   if (sport !== 'ncaaf' && sport !== 'nba') props(sport).then(d => { if ($('gkp') && sel === g) $('gkp').innerHTML = keyPlayersBit(g, d.players); }).catch(() => {});
@@ -1439,10 +1453,38 @@ function todayGames(sp) {
 const mlTxt = g => g.home_ml == null || g.away_ml == null ? null : g.home_ml <= g.away_ml ? `${g.home} ${g.home_ml > 0 ? '+' : ''}${g.home_ml}` : `${g.away} ${g.away_ml > 0 ? '+' : ''}${g.away_ml}`;
 const tRow = (sp, g) => { const fav = g.p_home >= .5 ? g.home : g.away, p = Math.max(g.p_home, 1 - g.p_home), started = new Date(g.date) <= new Date();
   return `<button class="tr" data-tsp="${sp}" data-tid="${esc(g.id)}"><span class="tt">${started ? 'Started' : esc(fmtTime(g.date).replace(' ET', ''))}</span>
-    <span class="tn"><span class="tsg">${SHORTN[sp]}</span>${isTeamFol(sp, g.home) || isTeamFol(sp, g.away) ? '★ ' : ''}${g.away_rank ? '<small>#' + esc(g.away_rank) + '</small> ' : ''}${esc(g.away)} <small>at</small> ${g.home_rank ? '<small>#' + esc(g.home_rank) + '</small> ' : ''}${esc(g.home)}<br><small>${esc(g.anchored ? (lineTxt(g) || mlTxt(g) || 'Line set') + (g.total != null ? ' · o/u ' + g.total : '') : 'No line yet')}</small></span>
-    <span class="tq"><b>${esc(fav)} ${pct(p)}</b>${ps(g.proj_away, sp)}–${ps(g.proj_home, sp)}</span></button>`; };
+    <span class="tn"><span class="tsg">${SHORTN[sp]}</span>${isTeamFol(sp, g.home) || isTeamFol(sp, g.away) ? '★ ' : ''}${g.away_rank ? '<small>#' + esc(g.away_rank) + '</small> ' : ''}${esc(TN(sp, g.away))} <small>at</small> ${g.home_rank ? '<small>#' + esc(g.home_rank) + '</small> ' : ''}${esc(TN(sp, g.home))}<br><small>${esc(g.anchored ? (lineTxt(g) || mlTxt(g) || 'Line set') + (g.total != null ? ' · o/u ' + g.total : '') : 'No line yet')}</small></span>
+    <span class="tq"><b>${esc(TN(sp, fav))} ${pct(p)}</b>${ps(g.proj_away, sp)}–${ps(g.proj_home, sp)}</span></button>`; };
 let tFilter = 'all', tAllCbb = false;
-function renderToday() { setTimeout(liveToday, 50); renderAudit(); renderDisagree(); beatCta();
+// a story line in normal case for cards ("Line flipped to Texans"), from the same facts as the game image
+function storyText(sp, g) { let t = gameStory(sp, g).toLowerCase(); for (const c of [g.home, g.away]) { const n = TN(sp, c); t = t.split(n.toLowerCase()).join(n); }
+  t = t.replace(/^./, m => m.toUpperCase());
+  const m = /^Book (\d+)% · our model (\d+)%$/.exec(t); if (m) { const f = TN(sp, g.p_home >= .5 ? g.home : g.away); return `${f}: sportsbook ${m[1]}%, our model ${m[2]}%`; }
+  return t; }
+function storyScore(sp, g) { const fp = Math.max(g.p_home, 1 - g.p_home); let v = 0;
+  if (g.open_spread != null && g.spread != null) v += Math.min(Math.abs(g.spread - g.open_spread), 8) * 2;
+  if (g.mkt_p_home != null && g.model_p_home != null) v += Math.abs(g.mkt_p_home - g.model_p_home) * 60;
+  if (g.home_rank) v += 6; if (g.away_rank) v += 6; if (g.bowl) v += 8; if (sp === 'nfl') v += 10; if (sp === 'nba') v += 5;
+  v += (1 - Math.abs(fp - .55) * 2) * 6; return v; }
+function renderFeatured() {
+  const now = new Date(), t = etDay(now), all = [];
+  for (const sp of TORDER) for (const g of ((D.sports[sp] || {}).games || [])) if (etDay(g.date) === t && new Date(g.date) > now && g.p_home != null) all.push([sp, g]);
+  const F = all.sort((a, b) => storyScore(...b) - storyScore(...a)).slice(0, 6);
+  $('tfeat').hidden = $('tfeatl').hidden = !F.length; if ($('tfeat').nextElementSibling) $('tfeat').nextElementSibling.hidden = !F.length;
+  $('tfeatl').innerHTML = F.map(([sp, g]) => { const fh = g.p_home >= .5, fav = TN(sp, fh ? g.home : g.away), fp = Math.max(g.p_home, 1 - g.p_home), tv = g.tv || (sp === 'nfl' ? nflTV(g) : null);
+    return `<button class="fc" data-tsp="${sp}" data-tid="${esc(g.id)}"><div><span class="fs">${SHORTN[sp]}</span><span class="meta">${esc(fmtTime(g.date))}${tv ? ' · ' + esc(tv[0].replace(/ \(.*\)$/, '')) : ''}</span></div>
+      <div style="margin-top:6px;font-weight:700">${g.away_rank ? '#' + esc(g.away_rank) + ' ' : ''}${esc(TN(sp, g.away))} <span class="meta">at</span> ${g.home_rank ? '#' + esc(g.home_rank) + ' ' : ''}${esc(TN(sp, g.home))}</div>
+      <div class="fp">${esc(fav)} ${pct(fp)}</div><div class="meta">Projected ${esc(TN(sp, g.away))} ${ps(g.proj_away, sp)}, ${esc(TN(sp, g.home))} ${ps(g.proj_home, sp)}</div>
+      <div class="fst">${esc(storyText(sp, g))}</div></button>`; }).join('');
+  // Upset Watch: underdogs our sims give a real chance (30-45%)
+  const U = all.filter(([sp, g]) => { const d = 1 - Math.max(g.p_home, 1 - g.p_home); return d >= .3 && d <= .45 && (sp !== 'ncaab' || g.home_rank || g.away_rank || d >= .4); })
+    .map(o => [o, (o[0] === 'nfl' ? 3 : o[0] === 'nba' || o[0] === 'ncaaf' ? 2 : o[1].home_rank || o[1].away_rank ? 1 : 0) + (1 - Math.max(o[1].p_home, 1 - o[1].p_home))]).sort((a, b) => b[1] - a[1]).map(o => o[0])
+    .filter(((n) => o => o[0] !== 'ncaab' || o[1].home_rank || o[1].away_rank || n++ < 2)(0)).slice(0, 5);
+  $('tupset').innerHTML = U.length ? `<h2 style="margin:22px 0 4px">Upset Watch</h2><p class="note" style="margin:0 0 10px">Underdogs that win often in our sims. Not predictions that they'll win, just games worth watching.</p>
+    <div class="uw">${U.map(([sp, g]) => { const fh = g.p_home >= .5, dog = TN(sp, fh ? g.away : g.home), fav = TN(sp, fh ? g.home : g.away), d = 1 - Math.max(g.p_home, 1 - g.p_home);
+      return `<button data-tsp="${sp}" data-tid="${esc(g.id)}"><span><span class="fs" style="display:inline-block;background:#2A1520;color:#fff;border-radius:8px;padding:1px 8px;font:700 12px Inter,sans-serif;margin-right:6px">${SHORTN[sp]}</span><b>${esc(dog)}</b> over ${esc(fav)}<br><small class="meta">${esc(fmtTime(g.date))}</small></span><b style="color:#EE1173;font-size:20px">${pct(d)}</b></button>`; }).join('')}</div>` : '';
+}
+function renderToday() { setTimeout(liveToday, 50); renderAudit(); renderDisagree(); beatCta(); renderFeatured();
   const t = etDay(new Date()), now = new Date();
   const per = TORDER.filter(sp => D.sports[sp]).map(sp => ({sp, games: (D.sports[sp].games || []).filter(g => etDay(g.date) === t)})).filter(b => b.games.length);
   const total = per.reduce((a, b) => a + b.games.length, 0), R = D.picks_record || {};
@@ -3173,7 +3215,11 @@ function verdictBit(g) {
     else { const mt = gap > 0 ? team : (fh ? gN(g, 'away') : gN(g, 'home'));
       say = `<b>They disagree.</b> Our model is ${Math.round(Math.abs(gap) * 100)} points higher on <b>${esc(mt)}</b> than the sportsbook. What we publish (the sims) blends both: ${esc(team)} ${pct(sm)}. When they've disagreed, the book has usually been closer, so treat this as a lean, not a lock.`; } }
   return `<div class="panel" style="padding:12px 14px;margin:0 0 10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>The verdict: ${esc(team)}</b>${bk != null && md != null && Math.abs(md - bk) >= .04 ? (g.open_spread != null && g.spread != null && Math.abs(g.spread - g.open_spread) >= 3 ? '<span class="pill" style="background:#6e5a66;color:#fff;font-size:12px">News moved the line</span>' : '<span class="pill" style="background:#b3261e;color:#fff;font-size:12px">Disagreement</span>') : ''}</div>
-    <div style="display:flex;gap:6px;margin:8px 0">${cell('Sportsbook', bk)}${cell('Our model', md)}${cell('Sims (what we post)', sm, 1)}</div><p class="note" style="margin:0">${say} <a href="#record">How each has done</a></p></div>`; }
+    <div style="display:flex;gap:6px;margin:8px 0">${cell('Sportsbook', bk)}${cell('Our model', md)}${cell('Sims (what we post)', sm, 1)}</div><p class="note" style="margin:0">${say}${outside(bk, md, sm) ? ` Why is ${pct(sm)} outside both? The sportsbook % comes from the moneyline, but our sims start from the point spread, and the two don't always match.` : ''}${firstCall(g, f)} <a href="#record">How each has done</a></p></div>`; }
+const outside = (bk, md, sm) => { if (bk == null || md == null || sm == null) return false; const R = v => Math.round(v * 100); return R(sm) < Math.min(R(bk), R(md)) || R(sm) > Math.max(R(bk), R(md)); };
+function firstCall(g, f) { const fc = g.first_call; if (!fc || fc.p == null) return ''; const a = f(fc.p), b = f(g.p_home);
+  if (Math.abs(a - b) < .02) return ` Our first call (${esc(fmtDay(fc.at).split(',')[0])}) was the same: ${pct(a)}.`;
+  return ` Our first call (${esc(fmtDay(fc.at).split(',')[0])}) was ${pct(a)}; it's ${pct(b)} now. Both are logged, and the record grades the last call before the game.`; }
 function whyLine(g) { const SS = g.sim_split || {}, fh = g.p_home >= .5, fs = fh ? 'home' : 'away', ds = fh ? 'away' : 'home', fp = Math.max(g.p_home, 1 - g.p_home);
   const a = SS[fs], b = SS[ds]; if (!a || a.win == null || !b || b.loss == null) return '';
   const n = Math.round(fp * 10), r = v => Math.round(v), F = gN(g, fs), U = gN(g, ds);
@@ -3181,6 +3227,20 @@ function whyLine(g) { const SS = g.sim_split || {}, fh = g.p_home >= .5, fs = fh
   const txt = fp >= .95 ? `${F} ${V('win', 'wins')} almost every sim, averaging ${r(a.win)} and holding ${U} to ${r(b.loss)}.`
     : `${F} ${V('win', 'wins')} in ${n} of 10 sims. In those, ${F} ${V('average', 'averages')} ${r(a.win)} and ${V('hold', 'holds')} ${U} to ${r(b.loss)}. When ${U} ${V('pull', 'pulls')} it off, ${one ? 'it scores' : 'they score'} about ${r(b.win)}.`;
   return `<p style="margin:0 0 10px;font-size:16px;line-height:1.45">💡 ${esc(qNames(sport, txt))}</p>`; }
+function whyFacts(g) { const TS = (D.sports[sport] || {}).team_stats || {}, fh = g.p_home >= .5, fs = fh ? 'home' : 'away', ds = fh ? 'away' : 'home';
+  const A = TS[g[fs]], B = TS[g[ds]]; if (!A || !B || !A.all || !B.all || A.all.n < 3 || B.all.n < 3) return '';
+  const F = gN(g, fs), U = gN(g, ds), one = sport === 'ncaab' || sport === 'ncaaf', f1 = v => (+v).toFixed(1).replace(/\.0$/, ''), sg = v => (v >= 0 ? '+' : '−') + f1(Math.abs(v)), L = [];
+  L.push(`<b>Season:</b> ${esc(F)} ${A.all.w}–${A.all.n - A.all.w}, scoring ${f1(A.all.pf)} and allowing ${f1(A.all.pa)} a game (${sg(A.all.m)}). ${esc(U)} ${B.all.w}–${B.all.n - B.all.w} (${sg(B.all.m)}).`);
+  if (!g.neutral) { const fv = A[fs], dv = B[ds]; if (fv && dv && fv.n >= 2 && dv.n >= 2) L.push(`<b>${fh ? 'Home and road' : 'Road and home'}:</b> ${esc(F)} ${fv.w}–${fv.n - fv.w} ${fh ? 'at home' : 'on the road'} (${sg(fv.m)}), ${esc(U)} ${dv.w}–${dv.n - dv.w} ${fh ? 'on the road' : 'at home'} (${sg(dv.m)}).`); }
+  if (A.last5 && B.last5 && A.last5.n >= 3 && B.last5.n >= 3) L.push(`<b>Lately:</b> ${esc(F)} ${sg(A.last5.m)} a game over the last ${A.last5.n}, ${esc(U)} ${sg(B.last5.m)}.`);
+  if (sport === 'nfl' && A.all.pyd != null && B.all.opyd != null) L.push(`<b>Yards:</b> ${esc(F)} gain ${f1(A.all.pyd + A.all.ryd)} a game; ${esc(U)} allow ${f1(B.all.opyd + B.all.oryd)}.`);
+  // one honest point for the other side, when there is one
+  const fv2 = A[fs], dv2 = B[ds]; let con = '';
+  if (B.all.m > A.all.m + 2) con = `${esc(U)} ${one ? 'has' : 'have'} the better season scoring margin`;
+  else if (B.last5 && A.last5 && B.last5.n >= 3 && B.last5.m > A.last5.m + 3) con = `${esc(U)} ${one ? 'has' : 'have'} played better lately`;
+  else if (!g.neutral && dv2 && fv2 && dv2.n >= 3 && fv2.n >= 3 && dv2.m > fv2.m + 3) con = `${esc(U)} ${one ? 'is' : 'are'} better ${fh ? 'on the road' : 'at home'} than ${esc(F)} ${fh ? 'at home' : 'on the road'}`;
+  if (con) L.push(`<b>For ${esc(U)}:</b> ${con}.`);
+  return `<div class="panel" style="padding:10px 14px;margin:0 0 10px"><b>Why ${esc(F)}</b><ul style="margin:6px 0 4px;padding-left:18px;line-height:1.45">${L.map(x => `<li>${x}</li>`).join('')}</ul><p class="meta" style="margin:0">Real results this season. Our ratings come from these numbers; the sims also start from the betting line when there is one.</p></div>`; }
 function formBit(g) { const TS = (D.sports[sport] || {}).team_stats || {}, L = [];
   for (const side of ['away', 'home']) { const T = TS[g[side]]; if (!T) continue; const l5 = T.last5, st = T.streak;
     const bits = []; if (st) bits.push(st.slice(1) === '1' ? (st[0] === 'W' ? 'Won last game' : 'Lost last game') : (st[0] === 'W' ? 'Won ' : 'Lost ') + st.slice(1) + ' straight'); if (l5 && l5.n >= 3) bits.push(`${l5.w}–${l5.n - l5.w} last ${l5.n} (${l5.m >= 0 ? '+' : ''}${l5.m.toFixed(1)} a game)`);
@@ -3247,7 +3307,7 @@ function imgBuilder(g) {
 }
 function storyBit(g) { const info = [tvBit(g), moveBit(g), formBit(g)].join(''), tv = g.tv || (sport === 'nfl' ? nflTV(g) : null), mv = moveBit(g);
   const pv = [tv && '📺 ' + tv[0].replace(/ \(.*\)$/, ''), mv && '📈 Line moved', 'Form', sport !== 'nba' && 'Key players', "Who's out"].filter(Boolean).join(' · ');
-  return `${verdictBit(g)}${whyLine(g)}<div id="imgb"></div><details class="panel" style="padding:10px 14px;margin:0 0 10px"><summary style="cursor:pointer"><b>Before the game</b> <span class="meta">${esc(pv)}</span></summary>
+  return `${verdictBit(g)}${whyLine(g)}${whyFacts(g)}<div id="imgb"></div><details class="panel" style="padding:10px 14px;margin:0 0 10px"><summary style="cursor:pointer"><b>Before the game</b> <span class="meta">${esc(pv)}</span></summary>
     ${info ? `<div class="lineup">${info}</div>` : ''}<div class="lineup" id="gkp">${keyPlayersBit(g, null)}</div><div class="lineup">${outBit(g)}</div></details>`; }
 function bowlBit(g) { if (!g.bowl) return ''; const where = [g.venue, g.city].filter(Boolean).join(', ');
   return `<p class="note" style="margin:8px 0 0">🏟️ <b>${esc(g.note || 'Bowl game')}</b>${where ? ` · ${esc(where)}${g.dome ? ' (indoors)' : ''}` : ''}. In bowl and playoff games, players sitting out for the draft or transferring, and interim coaches, can matter a lot. There's no data feed for that we can use, so our sims follow the sportsbook line, which moves when that news breaks. That's why bowls have no player markets.</p>`; }
@@ -3300,10 +3360,10 @@ async function renderDisagree() {
   const side = (p, t) => `${esc(t)} ${pct(p)}`;
   const rec = d && d.record && d.record.n ? `So far: our model was closer to the result ${d.record.model_closer} times, the sportsbook ${d.record.sportsbook_closer} times.` : 'Each one is graded after the game: whichever was closer to the result gets the point.';
   box.hidden = false;
-  box.innerHTML = (L.length ? `<h3>Where our model disagrees with the sportsbook</h3>
-    <p class="note">Our model never sees the betting line. These are today's games where the two are furthest apart. The sportsbook has been more accurate overall, so this isn't a pick. ${rec}</p>
-    <div class="dlist">${L.map(({x, g}) => { const f = x.model >= .5 ? x.home : x.away, fm = x.model >= .5 ? x.model : 1 - x.model, fs = x.model >= .5 ? x.market : 1 - x.market;
-      return `<a href="#${gslug(x.sport, g)}"><span class="lg">${esc(SNAME[x.sport] || x.sport.toUpperCase())}</span><b>${esc(x.away)} at ${esc(x.home)}</b>
+  box.innerHTML = (L.length ? `<h3>Model Divide: where our model and the sportsbook disagree</h3>
+    <p class="note">Our model never sees the betting line. These are today's games where the two are furthest apart. The sportsbook has been more accurate overall, so this isn't a pick. ${rec} “We publish” can sit outside both numbers: our sims start from the point spread, while the sportsbook % comes from the moneyline.</p>
+    <div class="dlist">${L.map(({x, g}) => { const f = TN(x.sport, x.model >= .5 ? x.home : x.away), fm = x.model >= .5 ? x.model : 1 - x.model, fs = x.model >= .5 ? x.market : 1 - x.market;
+      return `<a href="#${gslug(x.sport, g)}"><span class="lg">${esc(SNAME[x.sport] || x.sport.toUpperCase())}</span><b>${esc(TN(x.sport, x.away))} at ${esc(TN(x.sport, x.home))}</b>
       <span>Sportsbook: ${side(fs, f)}<br>Our model: ${side(fm, f)}<br>We publish: ${side(x.model >= .5 ? x.published : 1 - x.published, f)}</span></a>`; }).join('')}</div>` : '') +
     (W ? `<p class="wl"><a href="/${esc(W.path)}">Why we were wrong, ${esc(W.span)}</a>: our most confident misses of the week, in public.</p>` : '');
 }
@@ -3626,7 +3686,7 @@ pickBase().then(b => { DBASE = b; return Promise.all([fetch(DBASE + 'data.json',
   if (DBASE) m.forEach(x => { if (x.file && !/^https?:/.test(x.file)) x.file = DBASE + x.file; });   // MLB paused (owner decision, lockout)
   D = d; shareM = m;
   let seen = null; try { seen = localStorage.getItem('pd-seen'); } catch (x) {}
-  if (!seen && !location.hash) { view = 'welcome'; try { localStorage.setItem('pd-seen', '1'); } catch (x) {} }
+  if (!seen && !location.hash) { try { localStorage.setItem('pd-seen', '1'); } catch (x) {} }   // first visit lands on the daily front page too
   let saved = null; try { saved = localStorage.getItem('sb-sport'); } catch (x) {}
   if (D.sports[saved]) sport = saved;
   $('stamp').textContent = `Updated ${new Date(D.generated).toLocaleString('en-US', {timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})} ET. NFL data from nflverse; NBA scores and game lines from The Odds API; college from CollegeFootballData.com; prop lines are our own.`;
