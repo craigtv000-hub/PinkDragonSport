@@ -3156,18 +3156,19 @@ function mkBuild(pool) {
   else { const n = Math.max(1, Math.floor(8 / stats.length)); for (const st of stats) for (const P of top(PL, st, n)) R.push(mkRow(P, st, MK.lv[st])); }
   return R;
 }
-function kitMakerCard(A, sp, title, sub, R, proj) {
-  const W = 1080, H = 1350, x = 56, w = W - 112, rh = 108, h = 80 + R.length * rh, y0 = 330 + Math.max(0, (8 - R.length) * rh / 2);
+function kitMakerCard(A, sp, title, sub, R, proj, when) {
+  const W = 1080, H = 1350, x = 56, w = W - 112, rh = 108, h = 80 + R.length * rh, y0 = 330 + Math.max(0, (H - 200 - 330 - h) / 2);
   let s = kitTitle(x, 230, title, '', title.length > 26 ? 60 : title.length > 14 ? 76 : 96) + `<text x="${x}" y="286" font-size="30" fill="#fff">${kx(kfit(sub, 62))}</text>` + kpanel(x, y0, w, h);
   s += `<text x="${x + 40}" y="${y0 + 52}" font-size="20" font-weight="600" fill="${KC.quiet}">Player</text><text x="${x + w - 220}" y="${y0 + 52}" text-anchor="end" font-size="20" font-weight="600" fill="${KC.quiet}">In our sims</text><text x="${x + w - 40}" y="${y0 + 52}" text-anchor="end" font-size="20" font-weight="600" fill="${KC.quiet}">Season avg</text>`;
   R.forEach((r, i) => { const yy = y0 + 72 + i * rh;
     s += `<line x1="${x + 40}" x2="${x + w - 40}" y1="${yy}" y2="${yy}" stroke="${KC.rule}" stroke-width="2"/>
 <text class="o" x="${x + 40}" y="${yy + 48}" font-size="34" font-weight="700" fill="${KC.ink}">${kx(kfit(r.P.name, 22))}${/quest/i.test(r.P.status || '') ? ' (Q)' : ''}</text>
-<text x="${x + 40}" y="${yy + 84}" font-size="21" font-weight="700" fill="${KC.accent}">${kx(kfit(r.sub.toUpperCase(), 40))}</text>
+<text x="${x + 40}" y="${yy + 84}" font-size="21" font-weight="700" fill="${KC.accent}">${kx(kfit((TN(sp, r.P.team) + ' · ' + r.sub).toUpperCase(), 44))}</text>
 <text class="o" x="${x + w - 220}" y="${yy + 68}" text-anchor="end" font-size="46" font-weight="700" fill="${KC.accent}">${kx(r.big)}</text>
 <text class="o" x="${x + w - 40}" y="${yy + 68}" text-anchor="end" font-size="34" font-weight="700" fill="${KC.ink}">${kx(r.avg)}</text>`; });
-  s += `<rect x="${x}" y="${H - 168}" width="${w}" height="56" rx="16" fill="#22101a"/><text x="${x + 24}" y="${H - 131}" font-size="21" fill="#fff">${proj ? 'Percent: how often it happened in 10,000 sims. Numbers: the sim average. ' : 'How often each happened in 10,000 sims. '}Not a guarantee.</text>`;
-  return kitFrame(A, W, H, sp, {date: new Date().toISOString(), chip: `${SNAME[sp].toUpperCase()} · ${kday(new Date().toISOString())}`}, s);
+  s += `<rect x="${x}" y="${H - 168}" width="${w}" height="56" rx="16" fill="#22101a"/><text x="${x + 24}" y="${H - 131}" font-size="21" fill="#fff">${proj === 'all' ? 'Numbers: the average across 10,000 sims. ' : proj ? 'Percent: how often it happened in 10,000 sims. Numbers: the sim average. ' : 'How often each happened in 10,000 sims. '}Not a guarantee.</text>`;
+  const dd = when || new Date().toISOString();
+  return kitFrame(A, W, H, sp, {date: dd, chip: `${SNAME[sp].toUpperCase()} · ${kday(dd)}`}, s);
 }
 function qMakerText(sp, title, sub, R, link, key) {
   const r = qRng(key), hook = qPickU(r, 'mk', [`${title}: what our 10,000 sims say.`, `${title}, ${sub}:`, `${title}. Here's how our sims see it.`, `Ran it 10,000 times. ${title}:`, `${title} 👀`, `If you're looking at ${sub}, start here:`]);
@@ -3176,6 +3177,7 @@ function qMakerText(sp, title, sub, R, link, key) {
 async function renderMaker(box) {
   if (!box) return; const sports = [];
   for (const k of TORDER) { const pool = await mkPool(k); if (pool) sports.push([k, pool]); }
+  if (box.dataset.embed === '1') { const sp0 = sports.find(([k]) => k === MK.sp); if (!sp0 || !sp0[1].G.some(g => g.id === MK.gid)) { box.innerHTML = '<p class="note">Player numbers for this game aren\u2019t ready yet. They usually show up the day of the game.</p>'; return; } }
   if (!sports.length) { box.innerHTML = ''; return; }
   if (!sports.some(([k]) => k === MK.sp)) { MK.sp = sports.some(([k]) => k === sport) ? sport : sports[0][0]; MK.stats = null; }
   const pool = sports.find(([k]) => k === MK.sp)[1];
@@ -3193,8 +3195,9 @@ async function renderMaker(box) {
   const chip = (on, attr, label) => `<label style="display:inline-flex;align-items:center;gap:6px;border:1px solid ${on ? '#EE1173' : 'var(--rule)'};background:${on ? '#fde7f1' : 'var(--card)'};border-radius:999px;padding:6px 12px;font-size:15px;cursor:pointer"><input type="checkbox" ${attr} ${on ? 'checked' : ''}>${esc(label)}</label>`;
   const byTeam = {}; for (const P of inG) (byTeam[P.team] = byTeam[P.team] || []).push(P);
   const rel = P => (P.fp && P.fp.ppr ? P.fp.ppr.mean : 0) + (((P.proj || {}).PRA || (P.proj || {}).PTS || {}).mean || 0);
-  box.innerHTML = `<h2 style="margin-top:20px">Make your own image</h2><p class="note">Pick a game, any stats (as many as you want), and the players. Up to 8 rows fit on one image.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+  const emb = box.dataset.embed === '1';
+  box.innerHTML = `${emb ? '' : '<h2 style="margin-top:20px">Make your own image</h2><p class="note">Pick a game, any stats (as many as you want), and the players. Up to 8 rows fit on one image.</p>'}
+    <div style="display:${emb ? 'none' : 'flex'};gap:8px;flex-wrap:wrap;margin:8px 0">
       <select id="mk-sp" aria-label="Sport" style="${MK_SEL}">${sports.map(([k]) => opt(k, SNAME[k], k === MK.sp)).join('')}</select>
       <select id="mk-g" aria-label="Game" style="${MK_SEL}">${opt('all', 'All upcoming games', MK.gid === 'all')}${pool.G.map(x => opt(x.id, `${TN(MK.sp, x.away)} at ${TN(MK.sp, x.home)}`, x.id === MK.gid)).join('')}</select>
     </div>
@@ -3206,18 +3209,18 @@ async function renderMaker(box) {
     <p class="meta" style="margin:10px 0 4px;font-weight:700">3. Title (optional)</p><input id="mk-t" maxlength="40" placeholder="${esc(autoTitle)}" value="${esc(MK.title || '')}" style="${MK_SEL};width:340px">
     <div id="mk-out" style="margin-top:12px"></div>`;
   const re = () => renderMaker(box);
-  $('mk-sp').onchange = e => { MK.sp = e.target.value; MK.stats = null; MK.gid = 'all'; MK.picked.clear(); re(); };
-  $('mk-g').onchange = e => { MK.gid = e.target.value; MK.picked.clear(); re(); };
+  box.querySelector('#mk-sp').onchange = e => { MK.sp = e.target.value; MK.stats = null; MK.gid = 'all'; MK.picked.clear(); re(); };
+  box.querySelector('#mk-g').onchange = e => { MK.gid = e.target.value; MK.picked.clear(); re(); };
   box.querySelectorAll('[data-mst]').forEach(c => c.onchange = () => { const st = c.dataset.mst; MK.stats = c.checked ? [...MK.stats, st] : MK.stats.filter(x => x !== st); if (!MK.stats.length) MK.stats = [st]; re(); });
   box.querySelectorAll('[data-mlv]').forEach(c => c.onchange = () => { MK.lv[c.dataset.mlv] = c.value === 'proj' ? 'proj' : +c.value; re(); });
   box.querySelectorAll('[name=mkmode]').forEach(c => c.onchange = () => { MK.mode = c.value; re(); });
   box.querySelectorAll('[data-mpl]').forEach(c => c.onchange = () => { c.checked ? MK.picked.add(c.dataset.mpl) : MK.picked.delete(c.dataset.mpl); re(); });
-  $('mk-t').onchange = e => { MK.title = e.target.value.slice(0, 40); re(); };
+  box.querySelector('#mk-t').onchange = e => { MK.title = e.target.value.slice(0, 40); re(); };
   let R = mkBuild(pool); const more = R.length > 8; R = R.slice(0, 8);
-  if (!R.length) { $('mk-out').innerHTML = `<p class="note">${MK.mode === 'pick' ? 'Check some players above.' : 'No players for that pick.'}</p>`; return; }
+  if (!R.length) { box.querySelector('#mk-out').innerHTML = `<p class="note">${MK.mode === 'pick' ? 'Check some players above.' : 'No players for that pick.'}</p>`; return; }
   const A = await kitAssets(), link = g ? kitLink(MK.sp, g) : `https://${kitHost()}/#props`;
-  if (more) $('mk-out').insertAdjacentHTML('beforebegin', '');
-  kitGallery($('mk-out'), [{label: title + (more ? ' (first 8 rows; pick fewer to fit)' : ''), kind: 'custom', w: 1080, h: 1350, svg: kitMakerCard(A, MK.sp, title, sub, R, R.some(r => r.p == null)), text: qMakerText(MK.sp, title, g ? `${TN(MK.sp, g.away)} at ${TN(MK.sp, g.home)}` : 'today', R, link, 'mk-' + MK.sp + MK.stats.join() + MK.gid + Date.now()), key: 'mk'}]);
+  if (more) box.querySelector('#mk-out').insertAdjacentHTML('beforebegin', '');
+  kitGallery(box.querySelector('#mk-out'), [{label: title + (more ? ' (first 8 rows; pick fewer to fit)' : ''), kind: 'custom', w: 1080, h: 1350, svg: kitMakerCard(A, MK.sp, title, sub, R, R.every(r => r.p == null) ? 'all' : R.some(r => r.p == null), g ? g.date : null), text: qMakerText(MK.sp, title, g ? `${TN(MK.sp, g.away)} at ${TN(MK.sp, g.home)}` : 'today', R, link, 'mk-' + MK.sp + MK.stats.join() + MK.gid + Date.now()), key: 'mk'}]);
 }
 
 /* ---------- auditable: three numbers on every game, the live ledger, the Performance Center ---------- */
@@ -3315,7 +3318,9 @@ function imgBuilder(g) {
   const box = $('imgb'); if (!box || g.p_home == null) return;
   const st = gameStories(sport, g), fh = g.p_home >= .5, me = {tall: false, side: fh ? 'home' : 'away', story: st[0] || '', matchup: true, score: true, when: true, showStory: true};
   const opt = (v, l, on) => `<option value="${esc(v)}" ${on ? 'selected' : ''}>${esc(l)}</option>`, sel_ = 'font:500 15px Inter,sans-serif;min-height:40px;padding:0 10px;border:1px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink);max-width:100%';
-  box.innerHTML = `<details class="panel" style="padding:10px 14px;margin:0 0 10px"><summary style="cursor:pointer"><b>🎨 Make a post image</b> <span class="meta">pick what's in it, then save</span></summary><p class="meta" style="margin:8px 0 0">Want players instead? <a href="#share" data-mkgo="1">Make a player image</a>: pick any stats (yards, TDs, fantasy and more) and any players from this game.</p>
+  box.innerHTML = `<details class="panel" style="padding:10px 14px;margin:0 0 10px"><summary style="cursor:pointer"><b>🎨 Make a post image</b> <span class="meta">pick what's in it, then save</span></summary>
+    <div role="group" aria-label="Kind of image" style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0"><button type="button" class="btn" data-ibk="game" style="min-height:38px">Game prediction</button><button type="button" class="btn ghost" data-ibk="pl" style="min-height:38px">Players: ${sport === 'nfl' || sport === 'ncaaf' ? 'yards, TDs, fantasy' : 'points, rebounds, assists'}</button></div>
+    <div id="ib-pl" data-embed="1" hidden style="margin-top:6px"></div><div id="ib-game">
     <div style="display:grid;gap:8px;margin-top:10px">
       <label class="note">Size <select id="ib-size" style="${sel_}">${opt('post', 'Feed post (4:5)', 1)}${opt('tall', 'Story (9:16)')}</select></label>
       <label class="note">Big number for <select id="ib-side" style="${sel_}">${opt(fh ? 'home' : 'away', TN(sport, fh ? g.home : g.away) + ' (our pick)', 1)}${opt(fh ? 'away' : 'home', TN(sport, fh ? g.away : g.home) + ' (upset angle)')}</select></label>
@@ -3324,8 +3329,11 @@ function imgBuilder(g) {
       <div class="note" style="display:flex;gap:14px;flex-wrap:wrap"><label><input type="checkbox" id="ib-m" checked> Team names</label><label><input type="checkbox" id="ib-sc" checked> Projected score</label><label><input type="checkbox" id="ib-w" checked> Day, time, TV</label></div>
       <img id="ib-img" alt="Post image preview" style="width:100%;max-width:420px;border-radius:12px;border:1px solid var(--rule)">
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="ib-save">Save image</button><button class="btn ghost" type="button" id="ib-copy">Copy post text</button><button class="btn ghost" type="button" id="ib-reply">Copy reply</button></div>
-    </div></details>`;
-  { const go = box.querySelector('[data-mkgo]'); if (go) go.onclick = () => { MK.sp = sport; MK.gid = g.id; MK.mode = 'pick'; MK.picked.clear(); MK.stats = null; }; }
+    </div></div></details>`;
+  box.querySelectorAll('[data-ibk]').forEach(bt => bt.onclick = () => { const pl = bt.dataset.ibk === 'pl';
+    box.querySelectorAll('[data-ibk]').forEach(x => x.className = 'btn' + (x === bt ? '' : ' ghost')); box.querySelector('#ib-game').hidden = pl; const P = box.querySelector('#ib-pl'); P.hidden = !pl;
+    if (pl) { if (MK.sp !== sport || MK.gid !== g.id) { MK.sp = sport; MK.gid = g.id; MK.stats = null; MK.picked.clear(); MK.title = ''; MK.mode = 'team'; }
+      P.innerHTML = '<p class="note">Loading players…</p>'; renderMaker(P).then(() => { if (!P.querySelector('#mk-out')) P.innerHTML = '<p class="note">Player numbers for this game aren\u2019t ready yet. They usually show up the day of the game.</p>'; }); } });
   let blob = null, t = 0, url = null;
   const draw = async () => { const A = await kitAssets(), svg = kitGameCard(A, sport, g, me.tall, me);
     blob = await svgPng(svg, 1080, me.tall ? 1920 : 1350); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); $('ib-img').src = url; };
