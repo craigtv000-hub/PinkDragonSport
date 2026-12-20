@@ -3144,16 +3144,34 @@ function mkRow(P, st, lv) {
   const what = proj ? `projected ${st === 'FANT' ? 'fantasy points' : LBL[st] || st}` : mkLbl(st, lv);
   return {P, st, lv, big, what, sub: `${what}${!proj && lg.length ? ` · ${lg.filter(z => z[st] >= lv).length}/${lg.length} lately` : ''}`, avg: szn == null ? '—' : (+szn).toFixed(1), p: proj ? null : mkScore(P, st, lv)};
 }
-function mkBuild(pool) {
+const mkShort = st => st === 'FANT' ? 'fantasy pts' : (LBL[st] || st);
+function mkCell(P, st, lv) { if (!mkHas(P, st)) return {big: '—', lab: mkShort(st).toUpperCase(), p: null, what: mkShort(st)};
+  const r = mkRow(P, st, lv), proj = r.p == null; return {big: r.big, lab: (proj ? mkShort(st) : mkLbl(st, lv)).toUpperCase(), p: r.p, what: proj ? mkShort(st) : mkLbl(st, lv), avg: r.avg, st}; }
+function mkBuild(pool, cap) {
   const PL = pool.PL.filter(P => MK.gid === 'all' || P.gid === MK.gid), stats = MK.stats.filter(st => PL.some(P => mkHas(P, st)));
   if (!stats.length) return [];
-  const top = (L, st, n) => L.filter(P => mkHas(P, st)).sort((a, b) => mkScore(b, st, MK.lv[st]) - mkScore(a, st, MK.lv[st])).slice(0, n);
-  let R = [];
-  if (MK.mode === 'pick') { for (const P of PL.filter(P => MK.picked.has(P.pid))) for (const st of stats) if (mkHas(P, st)) R.push(mkRow(P, st, MK.lv[st])); }
-  else if (MK.mode === 'team') { const teams = [...new Set(PL.map(P => P.team))];
-    for (const st of stats) for (const t of teams) for (const P of top(PL.filter(P => P.team === t), st, 1)) R.push(mkRow(P, st, MK.lv[st])); }
-  else { const n = Math.max(1, Math.floor(8 / stats.length)); for (const st of stats) for (const P of top(PL, st, n)) R.push(mkRow(P, st, MK.lv[st])); }
-  return R;
+  const rank = (L, st) => L.filter(P => mkHas(P, st)).sort((a, b) => mkScore(b, st, MK.lv[st]) - mkScore(a, st, MK.lv[st]));
+  let players = [];
+  if (MK.mode === 'pick') players = PL.filter(P => MK.picked.has(P.pid));
+  else if (MK.mode === 'team') { const teams = [...new Set(PL.map(P => P.team))], per = Math.max(1, Math.floor(cap / Math.max(1, teams.length)));
+    // best players on each team, taking turns through the chosen stats so each stat's leader shows up
+    for (const t of teams) { const TL = PL.filter(P => P.team === t), got = [];
+      for (let k = 0; got.length < per && k < 30; k++) for (const st of stats) { const c = rank(TL, st)[k]; if (c && !got.includes(c) && got.length < per) got.push(c); }
+      players.push(...got); } }
+  else { for (let k = 0; players.length < cap && k < 30; k++) for (const st of stats) { const c = rank(PL, st)[k]; if (c && !players.includes(c) && players.length < cap) players.push(c); } }
+  return players.map(P => ({P, cells: stats.map(st => mkCell(P, st, MK.lv[st]))}));
+}
+// one player bar: name and team on the left, a pink block with one number per stat on the right
+function mkPlate(sp, r, y, rh, big) {
+  const PK = '#EE1173', PL = '#2A1520', n = r.cells.length, cw = Math.min(big ? 230 : 190, (big ? 640 : 600) / n), bw = cw * n + 30, x1 = 1024, xs = x1 - bw;
+  const T = (x, yy, t, z, a = '') => `<text x="${x}" y="${yy}" font-size="${z}" ${a}>${kx(t)}</text>`, nm = r.P.name.toUpperCase();
+  const avgs = r.cells.filter(c => c.avg && c.avg !== '—').map(c => `${c.avg} ${mkShort(c.st)}`).join(' · '), lab = (TN(sp, r.P.team) + (avgs && n === 1 ? ' · season ' + avgs : '') + (r.P.pos && n > 1 ? ' · ' + r.P.pos : '')).toUpperCase(), nw = xs - 84 - 20;
+  let o = `<rect x="56" y="${y}" width="968" height="${rh}" rx="18" fill="#fff"/><path d="M${xs + 22} ${y} L${x1 - 18} ${y} Q${x1} ${y} ${x1} ${y + 18} L${x1} ${y + rh - 18} Q${x1} ${y + rh} ${x1 - 18} ${y + rh} L${xs} ${y + rh}Z" fill="${PK}"/>`;
+  o += T(84, y + rh * .47, nm, kfitSize(nm, Math.min(big ? 38 : 32, rh * .36), nw, .62, 14), `class="o" fill="${PL}"`) + T(84, y + rh * .8, kfit(lab, Math.floor(nw / 9)), Math.min(16, rh * .19), `font-weight="800" fill="${PK}"`);
+  r.cells.forEach((c, i) => { const cx = xs + 30 + cw * i + cw / 2 - 6, vz = Math.min(big ? 52 : 44, rh * .44, cw * .38);
+    if (i) o += `<line x1="${xs + 30 + cw * i - 6}" x2="${xs + 30 + cw * i - 6}" y1="${y + 14}" y2="${y + rh - 14}" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>`;
+    o += T(cx, y + rh * .52, c.big, vz, `class="o" text-anchor="middle" fill="#fff"`) + T(cx, y + rh * .82, c.lab, kfitSize(c.lab, Math.min(15, rh * .17), cw - 14, .62, 9), `text-anchor="middle" font-weight="800" fill="#fff"`); });
+  return o;
 }
 function kitMakerCard(A, sp, title, sub, R, proj, when) {
   // same look as the game image: plum, centered logo, pink slanted title band, white player plates with a pink number block
@@ -3164,11 +3182,7 @@ function kitMakerCard(A, sp, title, sub, R, proj, when) {
   let b = `<path d="M96 196 L1024 196 L1004 316 L56 316Z" fill="${PK}"/>` + T(W / 2, 256 + kfitSize(ttl, 80, 900, .62, 36) * .36, ttl, kfitSize(ttl, 80, 900, .62, 36), `class="o" text-anchor="middle" fill="#fff"`);
   b += T(W / 2, 372, sub2, kfitSize(sub2, 34, 960, .66, 18), `text-anchor="middle" font-weight="800" fill="#fff"`);
   const y1 = top + Math.max(0, (bot - top - n * rh - gap * (n - 1)) / 2);
-  R.forEach((r, i) => { const y = y1 + i * (rh + gap), nb = 250, nm = r.P.name.toUpperCase(), lab = (TN(sp, r.P.team) + ' · ' + r.sub + (r.avg !== '—' ? ` · season ${r.avg}` : '')).toUpperCase();
-    b += `<rect x="56" y="${y}" width="968" height="${rh}" rx="22" fill="#fff"/><path d="M${1024 - nb} ${y} L${1024 - 22} ${y} Q1024 ${y} 1024 ${y + 22} L1024 ${y + rh - 22} Q1024 ${y + rh} ${1024 - 22} ${y + rh} L${1024 - nb - 24} ${y + rh}Z" fill="${PK}"/>`;
-    b += T(86, y + rh * .46, kfit(nm, 24), kfitSize(nm, Math.min(40, rh * .36), 600, .62, 22), `class="o" fill="${PL}"`);
-    b += T(86, y + rh * .78, kfit(lab, 52), Math.min(20, rh * .19), `font-weight="800" fill="${PK}"`);
-    b += T(1024 - nb / 2 + 8, y + rh * .5 + Math.min(64, rh * .54) * .36, r.big, Math.min(64, rh * .54), `class="o" text-anchor="middle" fill="#fff"`); });
+  R.forEach((r, i) => { b += mkPlate(sp, r, y1 + i * (rh + gap), rh, true); });
   const note = proj === 'all' ? 'NUMBERS: THE AVERAGE OF 10,000 SIMS' : proj ? '% = HOW OFTEN IN 10,000 SIMS · NUMBERS = SIM AVERAGE' : '% = HOW OFTEN IT HAPPENED IN 10,000 SIMS';
   b += T(W / 2, H - 120, `${day.toUpperCase()}   |   ${note}`, kfitSize(`${day}   |   ${note}`, 22, 968, .62, 14), `text-anchor="middle" font-weight="700" fill="#fff" opacity=".85"`);
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
@@ -3201,10 +3215,7 @@ function kitComboCard(A, sp, g, R, o) {
   // players, smaller
   const bot = H - 150, n = R.length, gap = 12, rh = n ? Math.min(100, (bot - 700 - 40 - gap * (n - 1)) / n) : 0, top = 700 + Math.max(0, (bot - 700 - (40 + n * rh + gap * (n - 1))) / 2);
   if (n) { b += T(56, top + 22, (o.title || 'PLAYERS TO WATCH').toUpperCase(), 26, `class="o" fill="#fff"`) + `<line x1="${56 + Math.min(500, kw((o.title || 'PLAYERS TO WATCH').toUpperCase(), 26, .62)) + 20}" x2="1024" y1="${top + 13}" y2="${top + 13}" stroke="${PK}" stroke-width="3"/>`;
-    R.forEach((r, i) => { const y = top + 40 + i * (rh + gap), nb = 190, nm = r.P.name.toUpperCase(), lab = (TN(sp, r.P.team) + ' · ' + r.sub + (r.avg !== '—' ? ` · season ${r.avg}` : '')).toUpperCase();
-      b += `<rect x="56" y="${y}" width="968" height="${rh}" rx="18" fill="#fff"/><path d="M${1024 - nb} ${y} L${1006} ${y} Q1024 ${y} 1024 ${y + 18} L1024 ${y + rh - 18} Q1024 ${y + rh} 1006 ${y + rh} L${1024 - nb - 20} ${y + rh}Z" fill="${PK}"/>`;
-      b += T(84, y + rh * .46, kfit(nm, 26), kfitSize(nm, Math.min(32, rh * .36), 560, .62, 18), `class="o" fill="${PL}"`) + T(84, y + rh * .8, kfit(lab, 56), Math.min(17, rh * .2), `font-weight="800" fill="${PK}"`);
-      b += T(1024 - nb / 2 + 6, y + rh * .5 + Math.min(48, rh * .5) * .36, r.big, Math.min(48, rh * .5), `class="o" text-anchor="middle" fill="#fff"`); }); }
+    R.forEach((r, i) => { b += mkPlate(sp, r, top + 40 + i * (rh + gap), rh, false); }); }
   b += T(W / 2, H - 108, day.toUpperCase(), kfitSize(day, 24, 968, .62, 14), `text-anchor="middle" font-weight="700" fill="#fff" opacity=".9"`);
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
 <defs><style>@font-face{font-family:KI;src:url(${A.inter}) format('woff2');font-weight:100 900}@font-face{font-family:KO;src:url(${A.outfit}) format('woff2');font-weight:100 900}
@@ -3219,7 +3230,7 @@ ${b}
 }
 function qMakerText(sp, title, sub, R, link, key) {
   const r = qRng(key), hook = qPickU(r, 'mk', [`${title}: what our 10,000 sims say.`, `${title}, ${sub}:`, `${title}. Here's how our sims see it.`, `Ran it 10,000 times. ${title}:`, `${title} 👀`, `If you're looking at ${sub}, start here:`]);
-  return qPost(r, hook, R.slice(0, 8).map(x => `${x.P.name}: ${x.big}${x.p == null ? ' ' + x.what.replace(/^projected /, '') : ' ' + x.what}`), link, HT[sp]);
+  return qPost(r, hook, R.slice(0, 8).map(x => `${x.P.name}: ${x.cells.filter(c => c.big !== '—').map(c => `${c.big} ${c.what}`).join(', ')}`), link, HT[sp]);
 }
 async function renderMaker(box) {
   if (!box) return; const sports = [];
@@ -3243,7 +3254,7 @@ async function renderMaker(box) {
   const byTeam = {}; for (const P of inG) (byTeam[P.team] = byTeam[P.team] || []).push(P);
   const rel = P => (P.fp && P.fp.ppr ? P.fp.ppr.mean : 0) + (((P.proj || {}).PRA || (P.proj || {}).PTS || {}).mean || 0);
   const emb = box.dataset.embed === '1';
-  box.innerHTML = `${emb ? '' : '<h2 style="margin-top:20px">Make your own image</h2><p class="note">Pick a game, any stats (as many as you want), and the players. Up to 8 rows fit on one image.</p>'}
+  box.innerHTML = `${emb ? '' : '<h2 style="margin-top:20px">Make your own image</h2><p class="note">Pick a game, any stats (as many as you want), and the players. Each player gets one bar with a number for every stat you pick. Up to 8 players fit.</p>'}
     <div style="display:${emb ? 'none' : 'flex'};gap:8px;flex-wrap:wrap;margin:8px 0">
       <select id="mk-sp" aria-label="Sport" style="${MK_SEL}">${sports.map(([k]) => opt(k, SNAME[k], k === MK.sp)).join('')}</select>
       <select id="mk-g" aria-label="Game" style="${MK_SEL}">${opt('all', 'All upcoming games', MK.gid === 'all')}${pool.G.map(x => opt(x.id, `${TN(MK.sp, x.away)} at ${TN(MK.sp, x.home)}`, x.id === MK.gid)).join('')}</select>
@@ -3264,11 +3275,11 @@ async function renderMaker(box) {
   box.querySelectorAll('[data-mpl]').forEach(c => c.onchange = () => { c.checked ? MK.picked.add(c.dataset.mpl) : MK.picked.delete(c.dataset.mpl); re(); });
   box.querySelector('#mk-t').onchange = e => { MK.title = e.target.value.slice(0, 40); re(); };
   const combo = box.dataset.combo === '1', cap = combo ? 4 : 8;
-  let R = mkBuild(pool); const more = R.length > cap; R = R.slice(0, cap);
+  let R = mkBuild(pool, cap); const more = R.length > cap; R = R.slice(0, cap); const cells = R.flatMap(r => r.cells);
   if (!R.length) { box.querySelector('#mk-out').innerHTML = `<p class="note">${MK.mode === 'pick' ? 'Check some players above.' : 'No players for that pick.'}</p>`; return; }
   const A = await kitAssets(), link = g ? kitLink(MK.sp, g) : `https://${kitHost()}/#props`;
   if (more) box.querySelector('#mk-out').insertAdjacentHTML('beforebegin', '');
-  kitGallery(box.querySelector('#mk-out'), [{label: title + (more ? ` (first ${cap} rows; pick fewer to fit)` : ''), kind: 'custom', w: 1080, h: 1350, svg: combo && g ? kitComboCard(A, MK.sp, g, R, {title: (MK.title || '').trim()}) : kitMakerCard(A, MK.sp, title, sub, R, R.every(r => r.p == null) ? 'all' : R.some(r => r.p == null), g ? g.date : null), text: qMakerText(MK.sp, title, g ? `${TN(MK.sp, g.away)} at ${TN(MK.sp, g.home)}` : 'today', R, link, 'mk-' + MK.sp + MK.stats.join() + MK.gid + Date.now()), key: 'mk'}]);
+  kitGallery(box.querySelector('#mk-out'), [{label: title + (more ? ` (only the first ${cap} players you checked fit)` : ''), kind: 'custom', w: 1080, h: 1350, svg: combo && g ? kitComboCard(A, MK.sp, g, R, {title: (MK.title || '').trim()}) : kitMakerCard(A, MK.sp, title, sub, R, cells.every(c => c.p == null) ? 'all' : cells.some(c => c.p == null), g ? g.date : null), text: qMakerText(MK.sp, title, g ? `${TN(MK.sp, g.away)} at ${TN(MK.sp, g.home)}` : 'today', R, link, 'mk-' + MK.sp + MK.stats.join() + MK.gid + Date.now()), key: 'mk'}]);
 }
 
 /* ---------- auditable: three numbers on every game, the live ledger, the Performance Center ---------- */
