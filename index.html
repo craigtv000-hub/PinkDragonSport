@@ -3157,18 +3157,31 @@ function mkBuild(pool) {
   return R;
 }
 function kitMakerCard(A, sp, title, sub, R, proj, when) {
-  const W = 1080, H = 1350, x = 56, w = W - 112, rh = 108, h = 80 + R.length * rh, y0 = 330 + Math.max(0, (H - 200 - 330 - h) / 2);
-  let s = kitTitle(x, 230, title, '', title.length > 26 ? 60 : title.length > 14 ? 76 : 96) + `<text x="${x}" y="286" font-size="30" fill="#fff">${kx(kfit(sub, 62))}</text>` + kpanel(x, y0, w, h);
-  s += `<text x="${x + 40}" y="${y0 + 52}" font-size="20" font-weight="600" fill="${KC.quiet}">Player</text><text x="${x + w - 220}" y="${y0 + 52}" text-anchor="end" font-size="20" font-weight="600" fill="${KC.quiet}">In our sims</text><text x="${x + w - 40}" y="${y0 + 52}" text-anchor="end" font-size="20" font-weight="600" fill="${KC.quiet}">Season avg</text>`;
-  R.forEach((r, i) => { const yy = y0 + 72 + i * rh;
-    s += `<line x1="${x + 40}" x2="${x + w - 40}" y1="${yy}" y2="${yy}" stroke="${KC.rule}" stroke-width="2"/>
-<text class="o" x="${x + 40}" y="${yy + 48}" font-size="34" font-weight="700" fill="${KC.ink}">${kx(kfit(r.P.name, 22))}${/quest/i.test(r.P.status || '') ? ' (Q)' : ''}</text>
-<text x="${x + 40}" y="${yy + 84}" font-size="21" font-weight="700" fill="${KC.accent}">${kx(kfit((TN(sp, r.P.team) + ' · ' + r.sub).toUpperCase(), 44))}</text>
-<text class="o" x="${x + w - 220}" y="${yy + 68}" text-anchor="end" font-size="46" font-weight="700" fill="${KC.accent}">${kx(r.big)}</text>
-<text class="o" x="${x + w - 40}" y="${yy + 68}" text-anchor="end" font-size="34" font-weight="700" fill="${KC.ink}">${kx(r.avg)}</text>`; });
-  s += `<rect x="${x}" y="${H - 168}" width="${w}" height="56" rx="16" fill="#22101a"/><text x="${x + 24}" y="${H - 131}" font-size="21" fill="#fff">${proj === 'all' ? 'Numbers: the average across 10,000 sims. ' : proj ? 'Percent: how often it happened in 10,000 sims. Numbers: the sim average. ' : 'How often each happened in 10,000 sims. '}Not a guarantee.</text>`;
-  const dd = when || new Date().toISOString();
-  return kitFrame(A, W, H, sp, {date: dd, chip: `${SNAME[sp].toUpperCase()} · ${kday(dd)}`}, s);
+  // same look as the game image: plum, centered logo, pink slanted title band, white player plates with a pink number block
+  const W = 1080, H = 1350, PK = '#EE1173', PL = '#2A1520', dd = when || new Date().toISOString(), d0 = new Date(dd);
+  const T = (x, y, t, z, a = '') => `<text x="${x}" y="${y}" font-size="${z}" ${a}>${kx(t)}</text>`;
+  const ttl = title.toUpperCase(), sub2 = sub.toUpperCase(), n = R.length, top = 430, bot = H - 170, gap = 14, rh = Math.min(118, (bot - top - gap * (n - 1)) / n);
+  const day = d0.toLocaleDateString('en-US', {timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric'}).replace(',', '') + '  ·  ' + d0.toLocaleTimeString('en-US', {timeZone: TZ, hour: 'numeric', minute: '2-digit'}) + ' ET';
+  let b = `<path d="M96 196 L1024 196 L1004 316 L56 316Z" fill="${PK}"/>` + T(W / 2, 256 + kfitSize(ttl, 80, 900, .62, 36) * .36, ttl, kfitSize(ttl, 80, 900, .62, 36), `class="o" text-anchor="middle" fill="#fff"`);
+  b += T(W / 2, 372, sub2, kfitSize(sub2, 34, 960, .66, 18), `text-anchor="middle" font-weight="800" fill="#fff"`);
+  const y1 = top + Math.max(0, (bot - top - n * rh - gap * (n - 1)) / 2);
+  R.forEach((r, i) => { const y = y1 + i * (rh + gap), nb = 250, nm = r.P.name.toUpperCase(), lab = (TN(sp, r.P.team) + ' · ' + r.sub + (r.avg !== '—' ? ` · season ${r.avg}` : '')).toUpperCase();
+    b += `<rect x="56" y="${y}" width="968" height="${rh}" rx="22" fill="#fff"/><path d="M${1024 - nb} ${y} L${1024 - 22} ${y} Q1024 ${y} 1024 ${y + 22} L1024 ${y + rh - 22} Q1024 ${y + rh} ${1024 - 22} ${y + rh} L${1024 - nb - 24} ${y + rh}Z" fill="${PK}"/>`;
+    b += T(86, y + rh * .46, kfit(nm, 24), kfitSize(nm, Math.min(40, rh * .36), 600, .62, 22), `class="o" fill="${PL}"`);
+    b += T(86, y + rh * .78, kfit(lab, 52), Math.min(20, rh * .19), `font-weight="800" fill="${PK}"`);
+    b += T(1024 - nb / 2 + 8, y + rh * .5 + Math.min(64, rh * .54) * .36, r.big, Math.min(64, rh * .54), `class="o" text-anchor="middle" fill="#fff"`); });
+  const note = proj === 'all' ? 'NUMBERS: THE AVERAGE OF 10,000 SIMS' : proj ? '% = HOW OFTEN IN 10,000 SIMS · NUMBERS = SIM AVERAGE' : '% = HOW OFTEN IT HAPPENED IN 10,000 SIMS';
+  b += T(W / 2, H - 120, `${day.toUpperCase()}   |   ${note}`, kfitSize(`${day}   |   ${note}`, 22, 968, .62, 14), `text-anchor="middle" font-weight="700" fill="#fff" opacity=".85"`);
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+<defs><style>@font-face{font-family:KI;src:url(${A.inter}) format('woff2');font-weight:100 900}@font-face{font-family:KO;src:url(${A.outfit}) format('woff2');font-weight:100 900}
+text{font-family:KI,Inter,Arial,sans-serif}.o{font-family:KO,Outfit,Arial,sans-serif;font-weight:800}<\/style>
+<pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.6" fill="#fff" opacity=".05"/></pattern></defs>
+<rect width="${W}" height="${H}" fill="${PL}"/><rect width="${W}" height="${H}" fill="url(#dots)"/>
+<path d="M0 520 L160 360 L210 360 L0 570Z M${W} 980 L${W - 240} 1220 L${W - 190} 1220 L${W} 1030Z" fill="${PK}" opacity=".18"/>
+<image href="${A.mark}" xlink:href="${A.mark}" x="${W / 2 - 250}" y="36" width="84" height="96"/>
+<text class="o" x="${W / 2 - 150}" y="80" font-size="46" fill="#fff">PINK DRAGON</text><text class="o" x="${W / 2 - 150}" y="126" font-size="46" fill="${PK}">SPORTS</text>
+${b}
+<text x="56" y="${H - 50}" font-size="24" font-weight="700" fill="#fff">${kx(kitHost())}</text><text x="${W - 56}" y="${H - 50}" text-anchor="end" font-size="20" fill="#fff" opacity=".7">Research, not betting advice. 21+</text></svg>`;
 }
 function qMakerText(sp, title, sub, R, link, key) {
   const r = qRng(key), hook = qPickU(r, 'mk', [`${title}: what our 10,000 sims say.`, `${title}, ${sub}:`, `${title}. Here's how our sims see it.`, `Ran it 10,000 times. ${title}:`, `${title} 👀`, `If you're looking at ${sub}, start here:`]);
