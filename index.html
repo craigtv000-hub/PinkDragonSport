@@ -3552,6 +3552,82 @@ function renderRecord() {
 
 
 
+/* recap image for a finished game: what we predicted vs what happened, pick what goes on it */
+function recapPlayers(sp, r, d) {
+  const out = [];
+  for (const P of (d && d.players) || []) {
+    const pv = (P.prev_sims || []).find(x => String(x.gid) === String(r.id)), lg = (P.log || []).find(x => String(x.gid) === String(r.id));
+    if (!pv || !lg) continue;
+    for (const st of Object.keys(pv.avg || {})) if (lg[st] != null && LBL[st] && pv.avg[st] >= (st === 'TD' || st === 'REC' || st === 'PTD' ? .5 : 10)) out.push({id: P.pid + st, name: P.name, team: P.team, st, pred: pv.avg[st], act: lg[st]});
+  }
+  return out.sort((a, b) => b.pred - a.pred);
+}
+function kitRecapCard(A, sp, r, o) {
+  const W = 1080, H = o.tall ? 1920 : 1350, dy = o.tall ? 220 : 0, PK = '#EE1173', PL = '#2A1520', ok = pickRight(r), fh = r.p_home >= .5, ps2 = predScore(r, sp);
+  const away = TN(sp, r.away).toUpperCase(), home = TN(sp, r.home).toUpperCase(), fav = TN(sp, fh ? r.home : r.away).toUpperCase(), fp = Math.max(r.p_home, 1 - r.p_home);
+  const head = (o.head || (ok ? 'CALLED IT' : 'WE MISSED')).toUpperCase(), T = (x, y, t, z, a = '') => `<text x="${x}" y="${y}" font-size="${z}" ${a}>${kx(t)}</text>`;
+  const day = new Date(r.date).toLocaleDateString('en-US', {timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric'}).replace(',', '');
+  let y = 190 + dy, b = '';
+  // headline band
+  b += `<path d="M76 ${y} L1024 ${y} L1004 ${y + 130} L56 ${y + 130}Z" fill="${o.head ? PK : ok ? '#0a7a3d' : '#b3243a'}"/>` + T(W / 2, y + 92, head, kfitSize(head, 96, 900, .62, 40), `class="o" text-anchor="middle" fill="#fff"`);
+  y += 160;
+  b += T(W / 2, y + 30, `${away} AT ${home}  ·  ${day.toUpperCase()}`, kfitSize(`${away} AT ${home}  ·  ${day}`, 34, 960, .66, 20), `text-anchor="middle" font-weight="700" fill="#fff"`);
+  y += 60;
+  // we said / final
+  const bw = 470, bh = 300;
+  b += `<rect x="56" y="${y}" width="${bw}" height="${bh}" rx="28" fill="${PK}"/><rect x="${W - 56 - bw}" y="${y}" width="${bw}" height="${bh}" rx="28" fill="#fff"/>`;
+  b += T(56 + bw / 2, y + 56, 'WE SAID', 30, `text-anchor="middle" font-weight="800" fill="#fff" letter-spacing="4"`) + T(W - 56 - bw / 2, y + 56, 'FINAL', 30, `text-anchor="middle" font-weight="800" fill="${PK}" letter-spacing="4"`);
+  b += T(56 + bw / 2, y + 160, pct(fp), 110, `class="o" text-anchor="middle" fill="#fff"`) + T(56 + bw / 2, y + 212, `${fav} WIN${sp === 'ncaab' || sp === 'ncaaf' ? 'S' : ''}`, kfitSize(fav + ' WINS', 34, bw - 40, .62, 18), `text-anchor="middle" font-weight="800" fill="#fff"`);
+  if (o.score && ps2) b += T(56 + bw / 2, y + 266, `Projected ${ps(ps2.a, sp)}–${ps(ps2.h, sp)}`, 30, `text-anchor="middle" font-weight="700" fill="#fff"`);
+  b += T(W - 56 - bw / 2, y + 170, `${r.as_}–${r.hs}`, 120, `class="o" text-anchor="middle" fill="${PL}"`) + T(W - 56 - bw / 2, y + 236, `${(r.hs > r.as_ ? home : away)} WIN${sp === 'ncaab' || sp === 'ncaaf' ? 'S' : ''}`, kfitSize(home + ' WINS', 34, bw - 40, .62, 18), `text-anchor="middle" font-weight="800" fill="${PL}"`);
+  y += bh + 30;
+  // optional rows
+  const rows = [];
+  if (o.book && r.mkt_p != null) rows.push(['Sportsbook before the game', `${TN(sp, r.mkt_p >= .5 ? r.home : r.away)} ${pct(Math.max(r.mkt_p, 1 - r.mkt_p))}`, '']);
+  if (o.total && r.et != null) rows.push(['Total points', `We said ${Math.round(r.et)}`, `Actual ${r.hs + r.as_}`]);
+  for (const x of o.players || []) rows.push([`${x.name} · ${(LBL[x.st] || x.st)}`, `We said ${x.pred >= 10 ? Math.round(x.pred) : (+x.pred).toFixed(1)}`, `Actual ${x.act}`]);
+  if (rows.length) { const rh = 82, h = 30 + rows.length * rh; b += `<rect x="56" y="${y}" width="968" height="${h}" rx="26" fill="#fff"/>`;
+    rows.forEach((rw, i) => { const yy = y + 15 + i * rh; if (i) b += `<line x1="90" x2="990" y1="${yy}" y2="${yy}" stroke="${KC.rule}" stroke-width="2"/>`;
+      b += T(90, yy + 52, kfit(rw[0], 34), 28, `font-weight="700" fill="${PL}"`) + T(rw[2] ? 790 : 990, yy + 52, rw[1], 28, `text-anchor="end" font-weight="700" fill="${KC.quiet}"`) + (rw[2] ? T(990, yy + 52, rw[2], 30, `text-anchor="end" font-weight="800" fill="${PK}"`) : ''); });
+    y += h + 30; }
+  if (o.note !== false) b += `<rect x="56" y="${Math.max(y, H - 190 - dy * .3)}" width="968" height="60" rx="16" fill="${PK}"/>` + T(W / 2, Math.max(y, H - 190 - dy * .3) + 40, 'Posted before the game. Wins and losses, all public.', 26, `text-anchor="middle" font-weight="700" fill="#fff"`);
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+<defs><style>@font-face{font-family:KI;src:url(${A.inter}) format('woff2');font-weight:100 900}@font-face{font-family:KO;src:url(${A.outfit}) format('woff2');font-weight:100 900}
+text{font-family:KI,Inter,Arial,sans-serif}.o{font-family:KO,Outfit,Arial,sans-serif;font-weight:800}<\/style>
+<pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.6" fill="#fff" opacity=".05"/></pattern></defs>
+<rect width="${W}" height="${H}" fill="${PL}"/><rect width="${W}" height="${H}" fill="url(#dots)"/>
+<image href="${A.mark}" xlink:href="${A.mark}" x="${W / 2 - 250}" y="${36 + dy}" width="84" height="96"/>
+<text class="o" x="${W / 2 - 150}" y="${80 + dy}" font-size="46" fill="#fff">PINK DRAGON</text><text class="o" x="${W / 2 - 150}" y="${126 + dy}" font-size="46" fill="${PK}">SPORTS</text>
+${b}
+<text x="56" y="${H - 50}" font-size="24" font-weight="700" fill="#fff">${kx(kitHost())}</text><text x="${W - 56}" y="${H - 50}" text-anchor="end" font-size="20" fill="#fff" opacity=".7">Research, not betting advice. 21+</text></svg>`;
+}
+function recapText(sp, r, o) {
+  const ok = pickRight(r), fav = TN(sp, r.p_home >= .5 ? r.home : r.away), L = [`${o.head || (ok ? 'Called it ✅' : 'Missed this one ❌')}: ${TN(sp, r.away)} ${r.as_}, ${TN(sp, r.home)} ${r.hs}.`, '', `Before the game our sims had ${fav} at ${pct(Math.max(r.p_home, 1 - r.p_home))}.`];
+  for (const x of o.players || []) L.push(`${x.name}: we said ${x.pred >= 10 ? Math.round(x.pred) : (+x.pred).toFixed(1)} ${LBL[x.st] || x.st}, got ${x.act}.`);
+  L.push('', `Every pick, wins and losses: https://${kitHost()}/record/`); return L.join('\n');
+}
+async function recapBuilder(box, sp, r) {
+  const d = await props(sp).catch(() => null), PLs = recapPlayers(sp, r, d), o = {tall: false, score: true, book: true, total: false, note: true, head: '', players: []}, A = await kitAssets();
+  const ck = (k, l, on) => `<label style="display:inline-flex;gap:6px;align-items:center;font-size:15px"><input type="checkbox" data-rc="${k}" ${on ? 'checked' : ''}>${esc(l)}</label>`;
+  box.innerHTML = `<details class="panel" open style="padding:10px 14px;margin:8px 0"><summary style="cursor:pointer"><b>🎨 Make a recap image</b> <span class="meta">what we predicted vs what happened</span></summary>
+    <div style="display:grid;gap:8px;margin-top:10px">
+      <label class="note">Size <select id="rc-size" style="${MK_SEL}"><option value="post">Feed post (4:5)</option><option value="tall">Story (9:16)</option></select></label>
+      <label class="note">Headline <input id="rc-head" maxlength="24" placeholder="${pickRight(r) ? 'CALLED IT' : 'WE MISSED'} (or write your own)" style="${MK_SEL}"></label>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">${ck('score', 'Our projected score', 1)}${ck('book', 'Sportsbook before the game', 1)}${ck('total', 'Total points', 0)}${ck('note', 'Footer note', 1)}</div>
+      ${PLs.length ? `<div><b class="meta">Players: we said vs. they did (pick up to 4)</b><div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;max-height:220px;overflow:auto">${PLs.map((x, i) => `<label style="display:flex;gap:8px;align-items:center;font-size:15px"><input type="checkbox" data-rp="${i}">${esc(x.name)} <span class="meta">${esc(LBL[x.st] || x.st)}: said ${x.pred >= 10 ? Math.round(x.pred) : (+x.pred).toFixed(1)}, got ${x.act}</span></label>`).join('')}</div></div>` : `<p class="meta">Player numbers aren't available for this game.</p>`}
+      <img id="rc-img" alt="Recap image preview" style="width:100%;max-width:360px;border-radius:12px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="rc-save">Save image</button><button class="btn ghost" type="button" id="rc-copy">Copy post text</button></div>
+    </div></details>`;
+  const q = id => box.querySelector('#' + id);
+  const draw = async () => { const svg = kitRecapCard(A, sp, r, o); try { const bl = await svgPng(svg, 1080, o.tall ? 1920 : 1350); q('rc-img').src = URL.createObjectURL(bl); } catch (x) {} };
+  q('rc-size').onchange = e => { o.tall = e.target.value === 'tall'; draw(); };
+  q('rc-head').oninput = e => { o.head = e.target.value.slice(0, 24); draw(); };
+  box.querySelectorAll('[data-rc]').forEach(c => c.onchange = () => { o[c.dataset.rc] = c.checked; draw(); });
+  box.querySelectorAll('[data-rp]').forEach(c => c.onchange = () => { const on = [...box.querySelectorAll('[data-rp]:checked')]; if (on.length > 4) { c.checked = false; return; } o.players = on.map(x => PLs[+x.dataset.rp]); draw(); });
+  q('rc-save').onclick = e => kitSave({svg: kitRecapCard(A, sp, r, o), w: 1080, h: o.tall ? 1920 : 1350, slug: `${sp}-${r.away}-${r.home}-recap`.toLowerCase(), kind: 'result'}, e.currentTarget);
+  q('rc-copy').onclick = e => copySlipText(recapText(sp, r, o), e.currentTarget);
+  draw();
+}
 /* tap a finished game on Record: score, team stats, top players (ESPN's free box score) */
 async function recordGame(r, tr) {
   const nx = tr.nextElementSibling; if (nx && nx.classList.contains('gstat')) { nx.remove(); return; }
@@ -3569,10 +3645,9 @@ async function recordGame(r, tr) {
     <div class="meta" style="margin:4px 0 8px">Before the game our sims had ${esc(mp)} at ${pct(Math.max(r.p_home, 1 - r.p_home))}${r.mkt_p != null ? `; the line had ${esc(r.mkt_p >= .5 ? r.home : r.away)} at ${pct(Math.max(r.mkt_p, 1 - r.mkt_p))}` : ''}.</div>
     ${T.length === 2 ? `<table style="margin:0 0 8px"><thead><tr><th style="text-align:left"></th><th>${esc(T[0].team.abbreviation)}</th><th>${esc(T[1].team.abbreviation)}</th></tr></thead><tbody>${want.map(w => `<tr><td style="text-align:left">${esc(w)}</td><td>${esc(val(T[0], w))}</td><td>${esc(val(T[1], w))}</td></tr>`).join('')}</tbody></table>` : ''}
     ${lead ? `<div style="font-size:14px">${lead}</div>` : ''}
-    <div style="margin:8px 0"><button class="btn ghost" type="button" data-rimg="1" style="min-height:36px;font-size:14px">Save result image</button> <button class="btn ghost" type="button" data-rtxt="1" style="min-height:36px;font-size:14px">Copy post text</button></div>
+    <div id="rcb"></div>
     </div>`;
-  td.querySelector('[data-rimg]').onclick = async e => { const b = e.currentTarget, A = await kitAssets(); kitSave({svg: kitResultCard(A, sport, r), w: 1080, h: 1350, slug: `${sport}-${r.away}-${r.home}`.toLowerCase(), kind: 'result'}, b); };
-  td.querySelector('[data-rtxt]').onclick = e => copySlipText(resultText(sport, r), e.currentTarget);
+  recapBuilder(td.querySelector('#rcb'), sport, r);
 }
 $('recent').addEventListener('click', e => { const tr = e.target.closest('tr[data-ri]'); if (!tr) return; const r = (D.sports[sport].recent || [])[+tr.dataset.ri]; if (r) recordGame(r, tr); });
 
