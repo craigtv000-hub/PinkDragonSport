@@ -2588,7 +2588,38 @@ function qReplyText(k, g, PL, key) {
 }
 // game posts, version 3: each game gets one "angle" (a different kind of post), rotated through the day so neighbors differ.
 // Fewer numbers per post (two or three), each angle with its own sentence shapes. Team codes become names in qPost.
-function qGameText3(k, g, PL, key) {
+// the post text people copy for a game: what the sims say in one sentence, then "Why <team>" bullets from real season numbers, then the link
+function qGameStory(k, g, key) {
+  const fh = g.p_home >= .5, fs = fh ? 'home' : 'away', ds = fh ? 'away' : 'home', SS = g.sim_split || {}, TM = (D.sports[k] || {}).teams || {}, TS = (D.sports[k] || {}).team_stats || {};
+  if (!SS[fs] || SS[fs].win == null || !SS[ds] || SS[ds].win == null) return null;
+  const one = k === 'ncaab' || k === 'ncaaf', nm = c => TN(k, c), nick = c => (TM[c] || {}).nick || nm(c), the = c => `the ${nick(c)}`, tt = c => one ? nm(c) : `the ${nm(c)}`;
+  const F = nm(g[fs]), U = nm(g[ds]), r1 = v => Math.round(v), f1 = v => (+v).toFixed(1).replace(/\.0$/, ''), sg = v => (v >= 0 ? '+' : '−') + f1(Math.abs(v));
+  const d0 = new Date(g.date), today = etDay(d0) === etDay(new Date()), day = today ? 'today' : d0.toLocaleDateString('en-US', {timeZone: TZ, weekday: 'long'});
+  const tm = d0.toLocaleTimeString('en-US', {timeZone: TZ, hour: 'numeric', minute: '2-digit'}) + ' ET', tv = g.tv || (k === 'nfl' ? nflTV(g) : null), tvs = tv ? ', ' + tv[0].replace(/ \(.*\)$/, '') : '';
+  const rk = c => (c === g.home ? g.home_rank : g.away_rank) ? `#${c === g.home ? g.home_rank : g.away_rank} ` : '';
+  const tens = Math.round(Math.max(g.p_home, 1 - g.p_home) * 10), A = nm(g.away), H = nm(g.home), its = one ? 'its' : 'their', avg = one ? 'averages' : 'average';
+  const meet = g.neutral ? `${rk(g.away)}${A} meets ${rk(g.home)}${H}${g.note ? ` in the ${g.note}` : ''}` : `${rk(g.away)}${A} at ${rk(g.home)}${H}`;
+  const fw = r1(SS[fs].win), fo = r1(SS[fs].opp_win), dw = r1(SS[ds].win);
+  const head = tens >= 10 ? `${meet} ${day} (${tm}${tvs}), and ${the(g[fs])} win more than 9 of 10 sims, averaging ${fw} while holding ${tt(g[ds])} to ${fo} in their wins.`
+    : tens <= 5 ? `${meet} ${day} (${tm}${tvs}) is a dead-even 5-of-10 sim split, with ${tt(g[fs])} averaging ${fw} and holding ${tt(g[ds])} to ${fo} in ${its} wins, while ${tt(g[ds])} ${avg} about ${dw} in upsets.`
+    : `${meet} ${day} (${tm}${tvs}), and ${the(g[fs])} take ${tens} of 10 sims, averaging ${fw} while holding ${tt(g[ds])} to ${fo} in their wins, with ${the(g[ds])} averaging about ${dw} in upsets.`;
+  const L = [], a = TS[g[fs]], b = TS[g[ds]], rec = x => `${x.w}–${x.n - x.w}`;
+  if (a && b && a.all && b.all && a.all.n >= 3 && b.all.n >= 3) {
+    L.push(`Season: ${F} ${rec(a.all)} (${sg(a.all.m)} margin, ${f1(a.all.pf)} for / ${f1(a.all.pa)} against) vs. ${U} ${rec(b.all)} (${sg(b.all.m)})`);
+    const fv = a[fs], dv = b[ds]; if (!g.neutral && fv && dv && fv.n >= 2 && dv.n >= 2) L.push(`Splits: ${F} ${rec(fv)} ${fh ? 'at home' : 'on the road'} (${sg(fv.m)}) | ${U} ${rec(dv)} ${fh ? 'on the road' : 'at home'} (${sg(dv.m)})`);
+    if (a.last5 && b.last5 && a.last5.n >= 3 && b.last5.n >= 3) L.push(`Recent form: ${F} ${sg(a.last5.m)} over last ${a.last5.n} | ${U} ${sg(b.last5.m)}`);
+    if (k === 'nfl' && a.all.pyd != null && b.all.opyd != null) L.push(`Yards matchup: ${F} gain ${f1(a.all.pyd + a.all.ryd)}/game; ${U} allow ${f1(b.all.opyd + b.all.oryd)}`);
+  }
+  const C = [];
+  if (a && a.streak && /^W[3-9]|^W\d\d/.test(a.streak)) C.push(`${F} ${one ? 'has' : 'have'} won ${a.streak.slice(1)} straight`);
+  if (b && b.streak && /^L[3-9]|^L\d\d/.test(b.streak)) C.push(`${U} ${one ? 'has' : 'have'} lost ${b.streak.slice(1)} straight`);
+  if (g.h2h && g.h2h.hs != null) { const h = g.h2h, w = h.hs > h.as_ ? nm(h.home) : nm(h.away); C.push(`last meeting: ${w} won ${Math.max(h.hs, h.as_)}–${Math.min(h.hs, h.as_)}`); }
+  if (g.open_spread != null && g.spread != null && Math.abs(g.spread - g.open_spread) >= 1.5) C.push(`the line has moved ${f1(Math.abs(g.spread - g.open_spread))} points since it opened`);
+  if (C.length) L.push(`Context: ${C.join('; ').replace(/^./, c => c.toUpperCase())}`);
+  return `${head}${L.length ? `\n\nWhy ${F}:\n${L.map(x => '- ' + x).join('\n')}` : ''}\n\nFull sim: https://${kitHost()}/#${gslug(k, g)}`;
+}
+function qGameText3(k, g, PL, key) { const st = qGameStory(k, g, key); if (st) return st; return qGameText3b(k, g, PL, key); }
+function qGameText3b(k, g, PL, key) {
   const r = qRng(key), fh = g.p_home >= .5, fav = fh ? g.home : g.away, dog = fh ? g.away : g.home, fp = Math.max(g.p_home, 1 - g.p_home), dp = 1 - fp;
   const fs = fh ? 'home' : 'away', ds = fh ? 'away' : 'home', pa = g.proj_away, ph = g.proj_home, P = x => ps(x, k), bb = k === 'nba' || k === 'ncaab';
   const SS = g.sim_split || {}, TS = (D.sports[k] || {}).team_stats || {}, w = g.wx, lv = levelPicks(PL), alt = (g.alt || {}).spread || [];
@@ -2752,6 +2783,7 @@ async function renderQueue() {
       let d = null; if (!S.no_props) try { d = await props(k); d.sport = k; } catch (x) {}
       for (const [i, g] of G.sort((a, b) => Date.parse(a.date) - Date.parse(b.date)).entries()) { const tip = Date.parse(g.date), when = (h, f) => Math.max(floor(f), tip - h * 3600e3);
         const held = (S.props_held || []).includes(`${g.away} at ${g.home}`), PL = d && !held && k !== 'ncaaf' ? d.players.filter(P => P.gid === g.id) : [], opt = !keep.has(g.id), R = levelPicks(PL, 1).slice(0, 5);
+        if (shareM.some(m => /\.mp4/.test(m.file) && m.gid === g.id)) continue;   // this game gets a replay video post instead (same text, plus the video)
         add(isPro ? 2 : 3, when(8, 10.5) + i * 6e4, {label: `${opt ? 'Optional · ' : ''}Game: ${qmu(g)}`, opt, kind: 'game', slug: gslug(k, g), w: 1080, h: 1350, make: () => kitGameCard(A, k, g, false), text: qGameText3(k, g, PL, K('g-' + g.id)), reply: qReplyText(k, g, PL, K('g-' + g.id)), key: `feed-${g.id}`, snap: snapOf(k, g)}, tip - 10 * 6e4);
         PG[g.id] = {k, g};
         if (opt) continue;
@@ -2777,7 +2809,10 @@ async function renderQueue() {
       if ((DD.nfl || {}).mock && DD.nfl.mock.length) add(4, at(10, 45), {label: 'NFL mock draft, top 10', kind: 'mock-draft', slug: 'nfl', w: 1080, h: 1350, make: () => kitMockCard(A, DD.nfl.mock), h: Math.max(1350, 360 + Math.min(10, DD.nfl.mock.length) * 92 + 200), text: drPost('nfl', DD.nfl.teams, true), key: 'mock-nfl'});
       [['nfl', 6, at(17, 15)], ['nba', 7, at(11, 15)]].forEach(([k, pr, t]) => { if (DD[k]) add(pr, t, {label: `${SHORTN[k]} draft race`, kind: 'draft-race', slug: k, w: 1080, h: 1350, make: () => kitDraftCard(A, k, DD[k].teams), h: Math.max(1350, 360 + Math.min(10, DD[k].teams.length) * 86 + 200), text: drPost(k, DD[k].teams), key: 'dr-' + k}); }); }
     // 6b. NFL sim replay videos
-    if (D.sports.nfl) D.sports.nfl.games.filter(g => etDay(g.date) === td).forEach(g => { const v = shareM.find(m => /\.mp4/.test(m.file) && m.gid === g.id); if (v) add(4, Date.parse(g.date) - 2 * 3600e3, {label: `Replay video: ${g.away} at ${g.home}`, video: v.file, text: qGameText('nfl', g, K('v-' + g.id)), key: 'vid-' + g.id}, Date.parse(g.date)); });
+    // 6b. sim replay videos, every sport that has one (NFL, college football, ranked college basketball); video posts go ahead of the plain game posts
+    for (const k of ['nfl', 'ncaaf', 'ncaab']) if (D.sports[k]) D.sports[k].games.filter(g => etDay(g.date) === td && new Date(g.date) > now).forEach(g => { const v = shareM.find(m => /\.mp4/.test(m.file) && m.gid === g.id); if (!v) return;
+      const st = qGameStory(k, g, K('v-' + g.id)), sc = `${TN(k, g.away)} ${ps(g.proj_away, k)}, ${TN(k, g.home)} ${ps(g.proj_home, k)}`;
+      add(1, Date.parse(g.date) - 2 * 3600e3, {label: `Replay video: ${qmu(g)}`, video: v.file, text: st ? `🎥 Watch one of our sims play out ${k === 'ncaab' ? 'basket by basket' : 'play by play'}, ending on our projected score: ${sc}.\n\n${st}` : (v.caption || qGameText(k, g, K('v-' + g.id))), key: 'vid-' + g.id}, Date.parse(g.date)); });
     // 7. Beat the Dragon (morning), model vs sportsbook, closest game per sport, Monday's Why We Were Wrong
     { const {day, L} = beatSlate(); if (day === td && L.length >= 3) add(3, at(8, 50), {label: 'Beat the Dragon: today\u2019s game', kind: 'beat-the-dragon', slug: td, w: 1080, h: 1350, make: () => kitBeatCard(A, L), text: qBeatText(L, K('beat')), key: 'beat'}, Date.parse(L[0].g.date)); }
     const I = await insights();
