@@ -849,22 +849,20 @@ const kitLink = (sp, g) => /TBD/i.test(String(g.home) + String(g.away)) || !g.da
 const KC = {pink: '#ee1173', ink: '#22101a', quiet: '#6e5a66', soft: '#a68a99', accent: '#c8005f', rule: '#f3dde8', over: '#0a7a3d', under: '#6b2fa3', light: '#ff8cc4'};
 const kday = d => new Date(d).toLocaleDateString('en-US', {timeZone: TZ, weekday: 'short'}) + ' ' + fmtTime(d);
 function kitFrame(A, W, H, sp, g, body) {
-  // same look as the game image: plum background, dots, pink accents; dark note bars turn pink so they still show
-  const PK = '#EE1173', PL = '#2A1520', chip = g.chip || `${SNAME[sp].toUpperCase()} · ${kday(g.date)}`, cw = Math.min(520, 60 + chip.length * 12.5);
-  body = body.replace(/<rect([^>]*?)fill="#22101a"/g, `<rect$1fill="${PK}"`);
+  // same look as the game image: plum, dots, centered logo, pink title band (kitTitle), white panels; dark note bars turn pink
+  const PK = '#EE1173', PL = '#2A1520', chip = (g.chip || `${SNAME[sp].toUpperCase()} · ${kday(g.date)}`).toUpperCase();
+  body = body.replace(/<rect([^>]*?)fill="#22101a"/g, `<rect$1fill="${PK}"`).replace(/<text x="56" y="286" font-size="(\d+)" fill="#fff">/g, (m, z) => `<text x="${W / 2}" y="290" text-anchor="middle" font-size="${Math.min(+z, 30)}" font-weight="800" fill="#fff">`);
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
 <defs><style>@font-face{font-family:KI;src:url(${A.inter}) format('woff2');font-weight:100 900}@font-face{font-family:KO;src:url(${A.outfit}) format('woff2');font-weight:100 900}
 text{font-family:KI,Inter,Arial,sans-serif}.o{font-family:KO,Outfit,Arial,sans-serif}<\/style>
 <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.6" fill="#fff" opacity=".05"/></pattern></defs>
 <rect width="${W}" height="${H}" fill="${PL}"/><rect width="${W}" height="${H}" fill="url(#dots)"/>
-<path d="M0 ${H * .3} L150 ${H * .3 - 150} L200 ${H * .3 - 150} L0 ${H * .3 + 50}Z M${W} ${H * .7} L${W - 220} ${H * .7 + 220} L${W - 170} ${H * .7 + 220} L${W} ${H * .7 + 50}Z" fill="${PK}" opacity=".15"/>
-<image href="${A.mark}" xlink:href="${A.mark}" x="56" y="40" width="80" height="92"/>
-<text class="o" x="150" y="82" font-size="40" font-weight="800" fill="#fff">PINK DRAGON</text><text class="o" x="150" y="124" font-size="40" font-weight="800" fill="${PK}">SPORTS</text>
-<rect x="${W - 56 - cw}" y="62" width="${cw}" height="52" rx="26" fill="${PK}"/>
-<text x="${W - 56 - cw / 2}" y="96" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">${kx(chip)}</text>
+<path d="M0 ${H * .38} L160 ${H * .38 - 160} L210 ${H * .38 - 160} L0 ${H * .38 + 50}Z M${W} ${H * .74} L${W - 240} ${H * .74 + 240} L${W - 190} ${H * .74 + 240} L${W} ${H * .74 + 50}Z" fill="${PK}" opacity=".18"/>
+<image href="${A.mark}" xlink:href="${A.mark}" x="${W / 2 - 230}" y="18" width="70" height="80"/>
+<text class="o" x="${W / 2 - 146}" y="56" font-size="38" font-weight="800" fill="#fff">PINK DRAGON</text><text class="o" x="${W / 2 - 146}" y="94" font-size="38" font-weight="800" fill="${PK}">SPORTS</text>
 ${body}
-<text x="56" y="${H - 40}" font-size="17" fill="#fff" opacity=".7">Research, not betting advice. 21+. Not affiliated with any league or sportsbook.</text>
-<text x="${W - 56}" y="${H - 40}" text-anchor="end" font-size="22" font-weight="700" fill="${PK}">${kx(kitHost())}</text></svg>`;
+<text x="${W / 2}" y="320" text-anchor="middle" font-size="18" font-weight="800" fill="${PK}" letter-spacing="2">${kx(chip)}</text>
+<text x="56" y="${H - 36}" font-size="22" font-weight="700" fill="#fff">${kx(kitHost())}</text><text x="${W - 56}" y="${H - 36}" text-anchor="end" font-size="17" fill="#fff" opacity=".7">Research, not betting advice. 21+. Not affiliated with any league or sportsbook.</text></svg>`;
 }
 const kpanel = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="26" fill="#fff"/>`;
 const kcolor = (sp, ab, alt) => { const t = (D.sports[sp].teams || {})[ab] || {}; return (alt ? t.alt : t.color) || (alt ? '#999' : KC.ink); };
@@ -894,7 +892,8 @@ function kitLinePanel(g, x, y, w) {
   return [kpanel(x, y, w, h) + `<text x="${x + 40}" y="${y + 50}" font-size="20" font-weight="600" fill="${KC.quiet}">The line</text><text x="${x + w - 40}" y="${y + 50}" text-anchor="end" font-size="20" font-weight="600" fill="${KC.quiet}">In our sims</text>` +
     R.map(([a, b], i) => `<line x1="${x + 40}" x2="${x + w - 40}" y1="${y + 72 + i * 86}" y2="${y + 72 + i * 86}" stroke="${KC.rule}" stroke-width="2"/><text class="o" x="${x + 40}" y="${y + 128 + i * 86}" font-size="38" font-weight="700" fill="${KC.ink}">${kx(a)}</text><text class="o" x="${x + w - 40}" y="${y + 128 + i * 86}" text-anchor="end" font-size="44" font-weight="700" fill="${KC.accent}">${kx(b)}</text>`).join(''), h];
 }
-function kitTitle(x, y, a, b, size) { return `<text class="o" x="${x}" y="${y}" font-size="${size}" font-weight="800" fill="#fff" letter-spacing="-2">${kx(a)} <tspan fill="#EE1173">${kx(b)}</tspan></text>`; }
+function kitTitle(x, y, a, b, size) { const t = `${a} ${b}`.trim().toUpperCase(), z = kfitSize(t, 76, 900, .62, 34);
+  return `<path d="M96 ${y - 82} L1024 ${y - 82} L1004 ${y + 18} L56 ${y + 18}Z" fill="#EE1173"/><text class="o" x="540" y="${y - 32 + z * .36}" text-anchor="middle" font-size="${z}" font-weight="800" fill="#fff">${kx(t)}</text>`; }
 // one-line story for the game image: the most interesting true thing our data says about this game
 function gameStory(sp, g) {
   const fh = g.p_home >= .5, fav = fh ? g.home : g.away, dog = fh ? g.away : g.home, fp = Math.max(g.p_home, 1 - g.p_home), N = c => TN(sp, c).toUpperCase();
