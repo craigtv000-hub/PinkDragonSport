@@ -3125,7 +3125,7 @@ function renderShare() {
 }
 
 /* ---------- make your own image: pick a sport, a stat, a level and games; get a ranked player card and post text ---------- */
-const MK = {sp: null, st: null, lv: null, gid: 'all'};
+const MK = {sp: null, gid: 'all', stats: null, lv: {}, mode: 'auto', picked: new Set(), title: ''};
 const MK_SEL = 'font:500 16px Inter,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink);max-width:100%';
 async function mkPool(sp) {
   const S = D.sports[sp]; if (!S || S.no_props) return null; let d; try { d = await props(sp); } catch (x) { return null; }
@@ -3133,60 +3133,91 @@ async function mkPool(sp) {
   const PL = d.players.filter(P => ids.has(P.gid) && !/out|doubt/i.test(P.status || '') && P.ladder && Object.keys(P.ladder).length);
   return PL.length ? {G: G.filter(g => PL.some(P => P.gid === g.id)).sort((a, b) => Date.parse(a.date) - Date.parse(b.date)), PL} : null;
 }
-const mkLbl = (st, v) => st === 'TD' && v === 1 ? 'Anytime TD' : st === 'PTD' ? `${v}+ passing TD${v > 1 ? 's' : ''}` : `${v}+ ${LBL[st] || st}`;
-function mkRows(pool, st, lv, gid) {
-  return pool.PL.filter(P => (gid === 'all' || P.gid === gid) && (P.ladder[st] || []).length).map(P => {
-    const x = P.ladder[st].find(y => y.v === lv), lg = (P.log || []).filter(z => z[st] != null).slice(-10);
-    const p = x ? x.p : (P.ladder[st][0].v > lv ? .99 : .01);
-    return {P, p, avg: ((P.proj || {})[st] || {}).mean, hits: lg.filter(z => z[st] >= lv).length, n: lg.length}; }).sort((a, b) => b.p - a.p).slice(0, 8);
+const mkLbl = (st, v) => st === 'FANT' ? 'fantasy points (PPR)' : st === 'TD' && v === 1 ? 'Anytime TD' : st === 'PTD' ? `${v}+ passing TD${v > 1 ? 's' : ''}` : `${v}+ ${LBL[st] || st}`;
+const mkStatName = st => st === 'FANT' ? 'Fantasy (PPR)' : st === 'TD' ? 'Touchdowns' : st === 'PTD' ? 'Passing TDs' : (LBL[st] || st)[0].toUpperCase() + (LBL[st] || st).slice(1);
+const mkHas = (P, st) => st === 'FANT' ? !!(P.fp && P.fp.ppr) : (P.ladder[st] || []).length > 0;
+const mkProj = (P, st) => st === 'FANT' ? P.fp.ppr.mean : ((P.proj || {})[st] || {}).mean;
+// importance of a player for a stat: chance of the chosen level, or the projection
+function mkScore(P, st, lv) { if (lv === 'proj' || st === 'FANT') return mkProj(P, st) || 0; const x = P.ladder[st].find(y => y.v === lv); return x ? x.p : (P.ladder[st][0].v > lv ? .99 : 0); }
+function mkRow(P, st, lv) {
+  const proj = lv === 'proj' || st === 'FANT', lg = (P.log || []).filter(z => z[st] != null).slice(-10), szn = st === 'FANT' ? null : ((P.avgs || {})[st] || {}).SZN;
+  const v = mkProj(P, st), big = proj ? (v == null ? '—' : v >= 20 ? String(Math.round(v)) : (+v).toFixed(1)) : pct(mkScore(P, st, lv));
+  const what = proj ? `projected ${st === 'FANT' ? 'fantasy points' : LBL[st] || st}` : mkLbl(st, lv);
+  return {P, st, lv, big, what, sub: `${what}${!proj && lg.length ? ` · ${lg.filter(z => z[st] >= lv).length}/${lg.length} lately` : ''}`, avg: szn == null ? '—' : (+szn).toFixed(1), p: proj ? null : mkScore(P, st, lv)};
 }
-function kitMakerCard(A, sp, title, sub, R) {
-  const W = 1080, H = 1350, x = 56, w = W - 112, y0 = 330, rh = 108, h = 80 + R.length * rh;
-  let s = kitTitle(x, 230, title, '', title.length > 14 ? 76 : 96) + `<text x="${x}" y="286" font-size="30" fill="#fff">${kx(kfit(sub, 62))}</text>` + kpanel(x, y0, w, h);
-  s += `<text x="${x + 40}" y="${y0 + 52}" font-size="20" font-weight="600" fill="${KC.quiet}">Player · last 10 games</text><text x="${x + w - 220}" y="${y0 + 52}" text-anchor="end" font-size="20" font-weight="600" fill="${KC.quiet}">In our sims</text><text x="${x + w - 40}" y="${y0 + 52}" text-anchor="end" font-size="20" font-weight="600" fill="${KC.quiet}">Sim avg</text>`;
+function mkBuild(pool) {
+  const PL = pool.PL.filter(P => MK.gid === 'all' || P.gid === MK.gid), stats = MK.stats.filter(st => PL.some(P => mkHas(P, st)));
+  if (!stats.length) return [];
+  const top = (L, st, n) => L.filter(P => mkHas(P, st)).sort((a, b) => mkScore(b, st, MK.lv[st]) - mkScore(a, st, MK.lv[st])).slice(0, n);
+  let R = [];
+  if (MK.mode === 'pick') { for (const P of PL.filter(P => MK.picked.has(P.pid))) for (const st of stats) if (mkHas(P, st)) R.push(mkRow(P, st, MK.lv[st])); }
+  else if (MK.mode === 'team') { const teams = [...new Set(PL.map(P => P.team))];
+    for (const st of stats) for (const t of teams) for (const P of top(PL.filter(P => P.team === t), st, 1)) R.push(mkRow(P, st, MK.lv[st])); }
+  else { const n = Math.max(1, Math.floor(8 / stats.length)); for (const st of stats) for (const P of top(PL, st, n)) R.push(mkRow(P, st, MK.lv[st])); }
+  return R;
+}
+function kitMakerCard(A, sp, title, sub, R, proj) {
+  const W = 1080, H = 1350, x = 56, w = W - 112, rh = 108, h = 80 + R.length * rh, y0 = 330 + Math.max(0, (8 - R.length) * rh / 2);
+  let s = kitTitle(x, 230, title, '', title.length > 26 ? 60 : title.length > 14 ? 76 : 96) + `<text x="${x}" y="286" font-size="30" fill="#fff">${kx(kfit(sub, 62))}</text>` + kpanel(x, y0, w, h);
+  s += `<text x="${x + 40}" y="${y0 + 52}" font-size="20" font-weight="600" fill="${KC.quiet}">Player</text><text x="${x + w - 220}" y="${y0 + 52}" text-anchor="end" font-size="20" font-weight="600" fill="${KC.quiet}">In our sims</text><text x="${x + w - 40}" y="${y0 + 52}" text-anchor="end" font-size="20" font-weight="600" fill="${KC.quiet}">Season avg</text>`;
   R.forEach((r, i) => { const yy = y0 + 72 + i * rh;
     s += `<line x1="${x + 40}" x2="${x + w - 40}" y1="${yy}" y2="${yy}" stroke="${KC.rule}" stroke-width="2"/>
-<text class="o" x="${x + 40}" y="${yy + 50}" font-size="36" font-weight="700" fill="${KC.ink}">${kx(kfit(r.P.name, 21))}${/quest/i.test(r.P.status || '') ? ' (Q)' : ''}</text>
-<text x="${x + 40}" y="${yy + 86}" font-size="22" fill="${KC.quiet}">${kx(`${r.P.team} vs ${r.P.opp}${r.n ? ` · hit it ${r.hits} of last ${r.n}` : ''}`)}</text>
-<text class="o" x="${x + w - 220}" y="${yy + 70}" text-anchor="end" font-size="48" font-weight="700" fill="${KC.accent}">${pct(r.p)}</text>
-<text class="o" x="${x + w - 40}" y="${yy + 70}" text-anchor="end" font-size="36" font-weight="700" fill="${KC.ink}">${r.avg != null ? (+r.avg).toFixed(1) : '—'}</text>`; });
-  s += `<text x="${x}" y="${H - 100}" font-size="23" fill="#fff">How often each player got there in 10,000 sims. Not a guarantee. 21+</text>`;
-  return kitFrame(A, W, H, sp, {date: new Date().toISOString(), chip: `Sims · ${SNAME[sp].toUpperCase()} · ${kday(new Date().toISOString())}`}, s);
+<text class="o" x="${x + 40}" y="${yy + 48}" font-size="34" font-weight="700" fill="${KC.ink}">${kx(kfit(r.P.name, 22))}${/quest/i.test(r.P.status || '') ? ' (Q)' : ''}</text>
+<text x="${x + 40}" y="${yy + 84}" font-size="21" font-weight="700" fill="${KC.accent}">${kx(kfit(r.sub.toUpperCase(), 40))}</text>
+<text class="o" x="${x + w - 220}" y="${yy + 68}" text-anchor="end" font-size="46" font-weight="700" fill="${KC.accent}">${kx(r.big)}</text>
+<text class="o" x="${x + w - 40}" y="${yy + 68}" text-anchor="end" font-size="34" font-weight="700" fill="${KC.ink}">${kx(r.avg)}</text>`; });
+  s += `<rect x="${x}" y="${H - 168}" width="${w}" height="56" rx="16" fill="#22101a"/><text x="${x + 24}" y="${H - 131}" font-size="21" fill="#fff">${proj ? 'Percent: how often it happened in 10,000 sims. Numbers: the sim average. ' : 'How often each happened in 10,000 sims. '}Not a guarantee.</text>`;
+  return kitFrame(A, W, H, sp, {date: new Date().toISOString(), chip: `${SNAME[sp].toUpperCase()} · ${kday(new Date().toISOString())}`}, s);
 }
 function qMakerText(sp, title, sub, R, link, key) {
-  const r = qRng(key), t = title.replace(/^Anytime TD$/, 'an anytime TD').toLowerCase().replace(/\btd(s?)\b/g, 'TD$1');
-  const hook = qPickU(r, 'mk', [`${title}: who gets there? 10,000 sims each.`, `Most likely, ${sub}: ${t}.`, `${title}. Here's who our sims like.`, `The ${t} board, ${sub}:`, `Who hits ${t}? Our sims ranked them.`, `${title} watch 👀`, `Ranked by our 10,000 sims: ${t}.`, `If you're looking at ${t}, start here:`]);
-  const fm = [x => `${x.P.name}: ${pct(x.p)}`, x => `${pct(x.p)} ${x.P.name} (${x.P.team})`, x => `${x.P.name} ${pct(x.p)}${x.n ? `, ${x.hits}/${x.n} lately` : ''}`][Math.floor(r() * 3)];
-  return qPost(r, hook, R.slice(0, 5).map(fm), link, HT[sp]);
+  const r = qRng(key), hook = qPickU(r, 'mk', [`${title}: what our 10,000 sims say.`, `${title}, ${sub}:`, `${title}. Here's how our sims see it.`, `Ran it 10,000 times. ${title}:`, `${title} 👀`, `If you're looking at ${sub}, start here:`]);
+  return qPost(r, hook, R.slice(0, 8).map(x => `${x.P.name}: ${x.big}${x.p == null ? ' ' + x.what.replace(/^projected /, '') : ' ' + x.what}`), link, HT[sp]);
 }
 async function renderMaker(box) {
   if (!box) return; const sports = [];
   for (const k of TORDER) { const pool = await mkPool(k); if (pool) sports.push([k, pool]); }
   if (!sports.length) { box.innerHTML = ''; return; }
-  if (!sports.some(([k]) => k === MK.sp)) MK.sp = sports.some(([k]) => k === sport) ? sport : sports[0][0];
+  if (!sports.some(([k]) => k === MK.sp)) { MK.sp = sports.some(([k]) => k === sport) ? sport : sports[0][0]; MK.stats = null; }
   const pool = sports.find(([k]) => k === MK.sp)[1];
   if (MK.gid !== 'all' && !pool.G.some(g => g.id === MK.gid)) MK.gid = 'all';
-  const inG = pool.PL.filter(P => MK.gid === 'all' || P.gid === MK.gid), stats = Object.keys(LBL).filter(st => inG.some(P => (P.ladder[st] || []).length));
-  if (!stats.includes(MK.st)) MK.st = ['TD', 'PTS'].find(s => stats.includes(s)) || stats[0];
-  const lvs = [...new Set(inG.flatMap(P => (P.ladder[MK.st] || []).map(y => y.v)))].sort((a, b) => a - b);
-  if (!lvs.includes(MK.lv)) { const top = inG.slice().sort((a, b) => (((b.proj || {})[MK.st] || {}).mean || 0) - (((a.proj || {})[MK.st] || {}).mean || 0))[0];
-    const L = (top.ladder[MK.st] || []).filter(y => y.p >= .5); MK.lv = L.length ? L[L.length - 1].v : lvs[0]; }
-  const g = pool.G.find(x => x.id === MK.gid), title = mkLbl(MK.st, MK.lv), sub = g ? `${g.away_name} at ${g.home_name}` : `${SNAME[MK.sp][0].toUpperCase() + SNAME[MK.sp].slice(1)}, ${pool.G.length > 1 ? `all ${pool.G.length} upcoming games` : 'the next game'}`;
-  const R = mkRows(pool, MK.st, MK.lv, MK.gid), opt = (v, l, on) => `<option value="${esc(String(v))}" ${on ? 'selected' : ''}>${esc(l)}</option>`;
-  box.innerHTML = `<h2 style="margin-top:20px">Make your own image</h2><p class="note">Pick a sport, a stat and a level. You get the players most likely to reach it in our sims, as an image with post text.</p>
+  const inG = pool.PL.filter(P => MK.gid === 'all' || P.gid === MK.gid);
+  const all = [...Object.keys(LBL).filter(st => inG.some(P => (P.ladder[st] || []).length)), ...(inG.some(P => P.fp && P.fp.ppr) ? ['FANT'] : [])];
+  if (!MK.stats || !MK.stats.some(st => all.includes(st))) MK.stats = [['TD', 'PTS'].find(st => all.includes(st)) || all[0]];
+  MK.stats = MK.stats.filter(st => all.includes(st));
+  const lvsOf = st => st === 'FANT' ? [] : [...new Set(inG.flatMap(P => (P.ladder[st] || []).map(y => y.v)))].sort((a, b) => a - b);
+  for (const st of MK.stats) if (MK.lv[st] == null || (MK.lv[st] !== 'proj' && !lvsOf(st).includes(MK.lv[st]))) MK.lv[st] = st === 'TD' && lvsOf(st).includes(1) ? 1 : 'proj';
+  const g = pool.G.find(x => x.id === MK.gid), opt = (v, l, on) => `<option value="${esc(String(v))}" ${on ? 'selected' : ''}>${esc(l)}</option>`;
+  const sub = g ? `${g.away_name} at ${g.home_name}` : `${SNAME[MK.sp][0].toUpperCase() + SNAME[MK.sp].slice(1)}, ${pool.G.length > 1 ? `all ${pool.G.length} upcoming games` : 'the next game'}`;
+  const autoTitle = MK.stats.length === 1 ? (MK.lv[MK.stats[0]] === 'proj' || MK.stats[0] === 'FANT' ? `Projected ${mkStatName(MK.stats[0]).toLowerCase()}` : mkLbl(MK.stats[0], MK.lv[MK.stats[0]])) : g ? `Players to watch` : 'Player sims';
+  const title = (MK.title || '').trim() || autoTitle.replace(/^./, c => c.toUpperCase());
+  const chip = (on, attr, label) => `<label style="display:inline-flex;align-items:center;gap:6px;border:1px solid ${on ? '#EE1173' : 'var(--rule)'};background:${on ? '#fde7f1' : 'var(--card)'};border-radius:999px;padding:6px 12px;font-size:15px;cursor:pointer"><input type="checkbox" ${attr} ${on ? 'checked' : ''}>${esc(label)}</label>`;
+  const byTeam = {}; for (const P of inG) (byTeam[P.team] = byTeam[P.team] || []).push(P);
+  const rel = P => (P.fp && P.fp.ppr ? P.fp.ppr.mean : 0) + (((P.proj || {}).PRA || (P.proj || {}).PTS || {}).mean || 0);
+  box.innerHTML = `<h2 style="margin-top:20px">Make your own image</h2><p class="note">Pick a game, any stats (as many as you want), and the players. Up to 8 rows fit on one image.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
       <select id="mk-sp" aria-label="Sport" style="${MK_SEL}">${sports.map(([k]) => opt(k, SNAME[k], k === MK.sp)).join('')}</select>
-      <select id="mk-st" aria-label="Stat" style="${MK_SEL}">${stats.map(st => opt(st, st === 'TD' ? 'Touchdowns' : st === 'PTD' ? 'Passing TDs' : (LBL[st][0].toUpperCase() + LBL[st].slice(1)), st === MK.st)).join('')}</select>
-      <select id="mk-lv" aria-label="Level" style="${MK_SEL}">${lvs.map(v => opt(v, mkLbl(MK.st, v), v === MK.lv)).join('')}</select>
-      <select id="mk-g" aria-label="Games" style="${MK_SEL}">${opt('all', 'All upcoming games', MK.gid === 'all')}${pool.G.map(x => opt(x.id, `${x.away} at ${x.home}`, x.id === MK.gid)).join('')}</select>
-    </div><div id="mk-out"></div>`;
-  $('mk-sp').onchange = e => { MK.sp = e.target.value; MK.st = MK.lv = null; MK.gid = 'all'; renderMaker(box); };
-  $('mk-st').onchange = e => { MK.st = e.target.value; MK.lv = null; renderMaker(box); };
-  $('mk-lv').onchange = e => { MK.lv = +e.target.value; renderMaker(box); };
-  $('mk-g').onchange = e => { MK.gid = e.target.value; MK.lv = null; renderMaker(box); };
-  if (!R.length) { $('mk-out').innerHTML = '<p class="note">No players for that pick.</p>'; return; }
+      <select id="mk-g" aria-label="Game" style="${MK_SEL}">${opt('all', 'All upcoming games', MK.gid === 'all')}${pool.G.map(x => opt(x.id, `${TN(MK.sp, x.away)} at ${TN(MK.sp, x.home)}`, x.id === MK.gid)).join('')}</select>
+    </div>
+    <p class="meta" style="margin:10px 0 4px;font-weight:700">1. Stats</p><div style="display:flex;gap:6px;flex-wrap:wrap">${all.map(st => chip(MK.stats.includes(st), `data-mst="${st}"`, mkStatName(st))).join('')}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">${MK.stats.map(st => st === 'FANT' ? '' : `<label class="meta" style="display:flex;flex-direction:column;gap:2px">${esc(mkStatName(st))}<select data-mlv="${st}" style="${MK_SEL}">${opt('proj', 'Projection (sim average)', MK.lv[st] === 'proj')}${lvsOf(st).map(v => opt(v, mkLbl(st, v), v === MK.lv[st])).join('')}</select></label>`).join('')}</div>
+    <p class="meta" style="margin:10px 0 4px;font-weight:700">2. Players</p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">${[['auto', 'Top players'], ['team', 'Top player from each team'], ['pick', 'I\u2019ll pick']].map(([k, l]) => `<label style="display:inline-flex;align-items:center;gap:6px;border:1px solid ${MK.mode === k ? '#EE1173' : 'var(--rule)'};background:${MK.mode === k ? '#fde7f1' : 'var(--card)'};border-radius:999px;padding:6px 12px;font-size:15px;cursor:pointer"><input type="radio" name="mkmode" value="${k}" ${MK.mode === k ? 'checked' : ''}>${l}</label>`).join('')}</div>
+    ${MK.mode === 'pick' ? (MK.gid === 'all' ? '<p class="note">Pick a game above to choose players.</p>' : `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:8px">${Object.entries(byTeam).map(([t, L]) => `<div class="panel" style="padding:10px 12px"><b>${esc(TN(MK.sp, t))}</b><div style="display:flex;flex-direction:column;gap:4px;margin-top:6px;max-height:260px;overflow:auto">${L.sort((a, b) => rel(b) - rel(a)).map(P => `<label style="display:flex;gap:8px;align-items:center;font-size:15px"><input type="checkbox" data-mpl="${esc(P.pid)}" ${MK.picked.has(P.pid) ? 'checked' : ''}>${esc(P.name)} <span class="meta">${esc(P.pos || '')}</span></label>`).join('')}</div></div>`).join('')}</div>`) : ''}
+    <p class="meta" style="margin:10px 0 4px;font-weight:700">3. Title (optional)</p><input id="mk-t" maxlength="40" placeholder="${esc(autoTitle)}" value="${esc(MK.title || '')}" style="${MK_SEL};width:340px">
+    <div id="mk-out" style="margin-top:12px"></div>`;
+  const re = () => renderMaker(box);
+  $('mk-sp').onchange = e => { MK.sp = e.target.value; MK.stats = null; MK.gid = 'all'; MK.picked.clear(); re(); };
+  $('mk-g').onchange = e => { MK.gid = e.target.value; MK.picked.clear(); re(); };
+  box.querySelectorAll('[data-mst]').forEach(c => c.onchange = () => { const st = c.dataset.mst; MK.stats = c.checked ? [...MK.stats, st] : MK.stats.filter(x => x !== st); if (!MK.stats.length) MK.stats = [st]; re(); });
+  box.querySelectorAll('[data-mlv]').forEach(c => c.onchange = () => { MK.lv[c.dataset.mlv] = c.value === 'proj' ? 'proj' : +c.value; re(); });
+  box.querySelectorAll('[name=mkmode]').forEach(c => c.onchange = () => { MK.mode = c.value; re(); });
+  box.querySelectorAll('[data-mpl]').forEach(c => c.onchange = () => { c.checked ? MK.picked.add(c.dataset.mpl) : MK.picked.delete(c.dataset.mpl); re(); });
+  $('mk-t').onchange = e => { MK.title = e.target.value.slice(0, 40); re(); };
+  let R = mkBuild(pool); const more = R.length > 8; R = R.slice(0, 8);
+  if (!R.length) { $('mk-out').innerHTML = `<p class="note">${MK.mode === 'pick' ? 'Check some players above.' : 'No players for that pick.'}</p>`; return; }
   const A = await kitAssets(), link = g ? kitLink(MK.sp, g) : `https://${kitHost()}/#props`;
-  kitGallery($('mk-out'), [{label: title, kind: 'custom', w: 1080, h: 1350, svg: kitMakerCard(A, MK.sp, title, sub, R), text: qMakerText(MK.sp, title, g ? `${g.away}–${g.home}` : 'today', R, link, 'mk-' + MK.sp + MK.st + MK.lv + MK.gid + Date.now()), key: 'mk'}]);
+  if (more) $('mk-out').insertAdjacentHTML('beforebegin', '');
+  kitGallery($('mk-out'), [{label: title + (more ? ' (first 8 rows; pick fewer to fit)' : ''), kind: 'custom', w: 1080, h: 1350, svg: kitMakerCard(A, MK.sp, title, sub, R, R.some(r => r.p == null)), text: qMakerText(MK.sp, title, g ? `${TN(MK.sp, g.away)} at ${TN(MK.sp, g.home)}` : 'today', R, link, 'mk-' + MK.sp + MK.stats.join() + MK.gid + Date.now()), key: 'mk'}]);
 }
 
 /* ---------- auditable: three numbers on every game, the live ledger, the Performance Center ---------- */
@@ -3284,7 +3315,7 @@ function imgBuilder(g) {
   const box = $('imgb'); if (!box || g.p_home == null) return;
   const st = gameStories(sport, g), fh = g.p_home >= .5, me = {tall: false, side: fh ? 'home' : 'away', story: st[0] || '', matchup: true, score: true, when: true, showStory: true};
   const opt = (v, l, on) => `<option value="${esc(v)}" ${on ? 'selected' : ''}>${esc(l)}</option>`, sel_ = 'font:500 15px Inter,sans-serif;min-height:40px;padding:0 10px;border:1px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink);max-width:100%';
-  box.innerHTML = `<details class="panel" style="padding:10px 14px;margin:0 0 10px"><summary style="cursor:pointer"><b>🎨 Make a post image</b> <span class="meta">pick what's in it, then save</span></summary>
+  box.innerHTML = `<details class="panel" style="padding:10px 14px;margin:0 0 10px"><summary style="cursor:pointer"><b>🎨 Make a post image</b> <span class="meta">pick what's in it, then save</span></summary><p class="meta" style="margin:8px 0 0">Want players instead? <a href="#share" data-mkgo="1">Make a player image</a>: pick any stats (yards, TDs, fantasy and more) and any players from this game.</p>
     <div style="display:grid;gap:8px;margin-top:10px">
       <label class="note">Size <select id="ib-size" style="${sel_}">${opt('post', 'Feed post (4:5)', 1)}${opt('tall', 'Story (9:16)')}</select></label>
       <label class="note">Big number for <select id="ib-side" style="${sel_}">${opt(fh ? 'home' : 'away', TN(sport, fh ? g.home : g.away) + ' (our pick)', 1)}${opt(fh ? 'away' : 'home', TN(sport, fh ? g.away : g.home) + ' (upset angle)')}</select></label>
@@ -3294,6 +3325,7 @@ function imgBuilder(g) {
       <img id="ib-img" alt="Post image preview" style="width:100%;max-width:420px;border-radius:12px;border:1px solid var(--rule)">
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="ib-save">Save image</button><button class="btn ghost" type="button" id="ib-copy">Copy post text</button><button class="btn ghost" type="button" id="ib-reply">Copy reply</button></div>
     </div></details>`;
+  { const go = box.querySelector('[data-mkgo]'); if (go) go.onclick = () => { MK.sp = sport; MK.gid = g.id; MK.mode = 'pick'; MK.picked.clear(); MK.stats = null; }; }
   let blob = null, t = 0, url = null;
   const draw = async () => { const A = await kitAssets(), svg = kitGameCard(A, sport, g, me.tall, me);
     blob = await svgPng(svg, 1080, me.tall ? 1920 : 1350); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); $('ib-img').src = url; };
